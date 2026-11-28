@@ -46,3 +46,32 @@ export function profilesConfig(env: ProfilesEnv): ProfilesConfig {
 export function isDeskHost(url: URL, config: ProfilesConfig): boolean {
   return url.hostname === new URL(config.appOrigin).hostname;
 }
+
+/**
+ * Where the site pages' links go. Each home page is served on both domains
+ * (the Desk home also at therapysts.com/desk, the profiles home also at
+ * therapysts.app/profiles), so moving between the two homes never leaves the
+ * domain the visitor is on. The app's own pages (sign in, sign up, plans) and
+ * the profile signup (/join) still live on one domain each.
+ */
+export interface SiteLinks {
+  /** The page is being served for the app's own host. */
+  onDesk: boolean;
+  deskHome: string;
+  profilesHome: string;
+  /** A path on the app (therapysts.app), relative when already there. */
+  app(path: string): string;
+  /** A path on the profiles site (therapysts.com), relative when already there. */
+  profiles(path: string): string;
+}
+
+export function siteLinks(url: URL, config: ProfilesConfig): SiteLinks {
+  const onDesk = isDeskHost(url, config);
+  return {
+    onDesk,
+    deskHome: onDesk ? '/' : '/desk',
+    profilesHome: onDesk ? '/profiles' : '/',
+    app: (path) => (onDesk ? path : `${config.appOrigin}${path}`),
+    profiles: (path) => (onDesk ? `${config.publicOrigin}${path}` : path),
+  };
+}

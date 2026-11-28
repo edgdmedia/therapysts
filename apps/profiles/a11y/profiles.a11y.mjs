@@ -8,8 +8,9 @@ import { HANDLES } from './fixtures.mjs';
  * moderate ones are reported but do not, so the gate stays about real barriers.
  */
 // No /pricing: on this site it only redirects to the Desk's pricing in
-// production, and wrangler dev can't serve a page as the app's host.
-const URLS = ['/', ...HANDLES.map((h) => `/${h}`)];
+// production, and wrangler dev can't serve a page as the app's host. The Desk
+// home is covered through its copy here at /desk (the same DeskHome).
+const URLS = ['/', '/desk', ...HANDLES.map((h) => `/${h}`)];
 const BLOCKING = new Set(['serious', 'critical']);
 
 for (const path of URLS) {

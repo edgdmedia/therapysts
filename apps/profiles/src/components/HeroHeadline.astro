@@ -1,0 +1,35 @@
+---
+/*
+ * A home hero's headline that fades through two or three sentences, in CSS
+ * only (no script, so nothing to allow in the CSP). Assistive technology reads
+ * the first sentence, which is the page's real h1; the others are decoration.
+ * With "reduce motion" set, only the first is shown. Anything that moves for
+ * longer than five seconds needs a way to stop it (WCAG 2.2.2): the Pause
+ * switch is a real checkbox, so it works from the keyboard without JavaScript.
+ * The hero's lead, buttons and note go in the slot, so the switch comes after
+ * them in both reading and tab order.
+ */
+interface Line {
+  /** The sentence up to its highlighted end. */
+  text: string;
+  /** The closing words, shown in sand. */
+  hl: string;
+}
+interface Props {
+  id: string;
+  lines: Line[];
+}
+const { id, lines } = Astro.props;
+---
+<h1 id={id} class="rotator">
+  {lines.map((l, i) => (
+    <span class="rotator-item" aria-hidden={i > 0 ? 'true' : undefined}>{l.text} <span class="hl">{l.hl}</span></span>
+  ))}
+</h1>
+<slot />
+{lines.length > 1 && (
+  <label class="rotator-pause">
+    <input type="checkbox" />
+    <span>Pause headlines</span>
+  </label>
+)}
