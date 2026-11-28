@@ -1,0 +1,3 @@
+# The home pages' photos (filenames aren't hashed, so a day rather than immutable).
+/home/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
