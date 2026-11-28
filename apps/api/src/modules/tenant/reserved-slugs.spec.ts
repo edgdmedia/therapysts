@@ -87,7 +87,7 @@ describe('TenantService refuses reserved slugs', () => {
 });
 
 describe('v2 profile-site names (§6.2)', () => {
-  test.each(['profiles', 'directory'])('reserves %s as a practice slug', async (slug) => {
+  test.each(['profiles', 'directory', 'desk'])('reserves %s as a practice slug', async (slug) => {
     const { isReservedSlug } = await import('./reserved-slugs');
     expect(isReservedSlug(slug)).toBe(true);
   });

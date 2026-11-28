@@ -155,7 +155,7 @@ h1,h2,p{margin:0}
 .site{min-height:100vh;display:flex;flex-direction:column;background:var(--ds-bg,#FFFFFF);color:var(--ds-ink,#0F1B33)}
 .site>main{flex:1}
 .site-top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.site-top-inner{max-width:1278px;min-height:78px;margin:0 auto;padding:12px clamp(16px,6vw,100px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.site-top-inner{max-width:1440px;min-height:78px;margin:0 auto;padding:12px clamp(16px,5vw,80px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:inline-flex;align-items:center;padding:6px 0}
 .brand img{display:block;height:32px;width:auto}
 .site-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -172,7 +172,7 @@ h1,h2,p{margin:0}
 /* Home pages (ProfilesHome, DeskHome): the design system's landing pattern
    (README, "Landing pages"): an inset dark hero, a strip, alternating bands,
    a closing dark band. Marketing headlines are Figtree; profiles keep Fraunces. */
-.home{--home-max:1278px;--home-pad:clamp(16px,6vw,100px);--home-gap:clamp(64px,10vw,120px)}
+.home{--home-max:1440px;--home-pad:clamp(16px,5vw,80px);--home-gap:clamp(64px,10vw,120px)}
 .home h1,.home h2{font-family:var(--font);font-variation-settings:normal;margin:0}
 .home h1{font-size:clamp(44px,6.2vw,80px);font-weight:800;letter-spacing:-.045em;line-height:.98}
 .home h2{font-size:clamp(32px,4.4vw,54px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
@@ -193,14 +193,33 @@ h1,h2,p{margin:0}
 .home-hero .lead,.home-close .lead{color:rgba(247,250,254,.85)}
 .hl{color:var(--ds-sand,#E9DCC8)}
 .hero-frame{padding:10px clamp(12px,2.5vw,36px) 0}
-.home-hero{position:relative;isolation:isolate;max-width:1368px;margin:0 auto;min-height:725px;padding:200px clamp(20px,6vw,80px) 72px;display:flex;align-items:flex-end;overflow:hidden}
+.home-hero{position:relative;isolation:isolate;max-width:1840px;margin:0 auto;min-height:725px;padding:200px clamp(20px,5vw,80px) 72px;display:flex;align-items:flex-end;overflow:hidden}
 .home-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(15,27,51,.92) 0%,rgba(15,27,51,.72) 45%,rgba(15,27,51,.12) 100%)}
 .hero-photo,.hero-photo img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:right center}
-.home-hero-copy{max-width:640px;min-width:0;display:flex;flex-direction:column;gap:24px}
+.home-hero-copy{max-width:720px;min-width:0;display:flex;flex-direction:column;gap:24px}
 .home-hero-art{flex:1 1 400px;min-width:0;position:relative;width:460px;max-width:100%;margin:0 auto;padding-bottom:64px;display:flex;justify-content:center}
 .hero-note{font-size:14px;color:rgba(247,250,254,.75)}
 .route-chip{position:absolute;top:36px;right:clamp(20px,4vw,56px);display:flex;align-items:center;gap:10px;background:var(--ds-sand,#E9DCC8);color:var(--ds-ink,#0F1B33);border-radius:999px;padding:10px 18px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .route-arrow{font-weight:700}
+/* The rotating headline (HeroHeadline): every sentence in one grid cell, so the
+   block keeps the tallest one's height and nothing below it jumps. */
+.rotator{display:grid}
+.rotator-item{grid-area:1/1;align-self:end}
+.rotator-item:not(:first-child){visibility:hidden}
+.rotator-pause{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .rotator-item{animation:rotator 15s infinite both}
+  .rotator-item:not(:first-child){visibility:visible}
+  .rotator-item:nth-child(2){animation-delay:5s}
+  .rotator-item:nth-child(3){animation-delay:10s}
+  .home-hero:has(.rotator-pause input:checked) .rotator-item{animation-play-state:paused}
+  .rotator-pause{margin-top:-12px;display:inline-flex;align-self:flex-start;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:600;color:rgba(247,250,254,.8);cursor:pointer}
+  .rotator-pause input{width:18px;height:18px;margin:0;accent-color:var(--ds-sky,#8FB6EC)}
+}
+/* First sentence visible from the start; each holds ~4 s, then fades. */
+@keyframes rotator{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
+.rotator-item:first-child{animation-name:rotator-first}
+@keyframes rotator-first{0%,30%{opacity:1;transform:none}34%,96%{opacity:0;transform:translateY(-10px)}100%{opacity:1;transform:none}}
 @media (max-width:760px){.home-hero{min-height:0;padding-top:28px}.home-hero::after{background:rgba(15,27,51,.8)}.hero-photo img{object-position:72% center}.route-chip{position:static;align-self:flex-start}}
 
 /* Product mockups */
@@ -264,7 +283,7 @@ h1,h2,p{margin:0}
 
 /* The closing band */
 .close-frame{padding:var(--home-gap) clamp(12px,2.5vw,36px)}
-.home-close{max-width:1206px;margin:0 auto;padding:clamp(40px,7vw,96px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:40px}
+.home-close{max-width:1368px;margin:0 auto;padding:clamp(40px,7vw,96px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:40px}
 .home-close-copy{flex:1 1 460px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .home-close .lead{margin:0}
 

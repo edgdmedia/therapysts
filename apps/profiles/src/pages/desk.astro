@@ -1,0 +1,12 @@
+---
+import DeskHome from '../components/DeskHome.astro';
+import { config as loadConfig } from '../lib/env';
+import { isDeskHost } from '../lib/config';
+
+// The Desk home's copy on the profiles site, so "See Therapysts Desk" stays on
+// this domain and loads at once. Its canonical address is the app's `/`
+// (DeskHome sets it), so search engines index the one on the app.
+const config = loadConfig();
+if (isDeskHost(Astro.url, config)) return Astro.redirect('/', 301);
+---
+<DeskHome />
