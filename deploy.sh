@@ -65,7 +65,8 @@ git pull origin main
 
 # 2. Install dependencies
 echo "📦 Installing pnpm monorepo dependencies..."
-pnpm install --frozen-lockfile
+# No TTY over SSH: if pnpm must rebuild node_modules (e.g. after a path change) it would ask and abort.
+pnpm install --frozen-lockfile --config.confirm-modules-purge=false
 
 # 3. Generate Prisma Client
 echo "⚙️ Generating Prisma Client..."
