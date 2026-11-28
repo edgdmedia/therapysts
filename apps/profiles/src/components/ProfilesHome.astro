@@ -1,5 +1,7 @@
 ---
 import SitePage from './SitePage.astro';
+import HeroPhoto from './HeroPhoto.astro';
+import SampleProfileCard from './SampleProfileCard.astro';
 import { config as loadConfig } from '../lib/env';
 import { PAGE_CACHE } from '../lib/security';
 
@@ -7,6 +9,7 @@ import { PAGE_CACHE } from '../lib/security';
  * The profiles site's home: the free therapist profile, and (once there are
  * enough of them) the place clients find a therapist. The practice software
  * has its own home on the app's domain (DeskHome); each home points to the other.
+ * Layout: the design system's landing pattern (README, "Landing pages").
  */
 const config = loadConfig();
 const address = config.publicOrigin.replace(/^https:\/\//, '');
@@ -18,6 +21,7 @@ const reasons = [
   { t: 'Looks like you', d: 'A template for your kind of practice, with a layout and colour palette you choose.' },
   { t: 'Clients trust it', d: 'Qualifications and registration shown clearly, so a new client knows who they are talking to.' },
 ];
+const shows = ['Who you help', 'Your training', 'How you work', 'Your fees', 'Languages', 'How to reach you'];
 ---
 <SitePage
   title="Therapysts · Professional profiles for therapists"
@@ -26,38 +30,42 @@ const reasons = [
   fullNav
 >
   <main id="main" class="home">
-    <section class="home-hero" aria-labelledby="hero-title">
-      <div class="home-hero-copy">
-        <p class="eyebrow">For therapists, counsellors and psychologists</p>
-        <h1 id="hero-title">A professional profile clients can find and trust.</h1>
-        <p class="lead">One free link that tells clients who you are, your training and how you work. Send it instead of an Instagram page, and be ready when clients start searching here.</p>
-        <p class="cta-row">
-          <a class="btn btn-lg" href="/join">Create your free profile</a>
-          <a class="btn btn-lg secondary" href="#desk">Taking bookings?</a>
-        </p>
-        <p class="muted small">Free, forever · No card needed · Your address: {address}/yourname</p>
-      </div>
-      <div class="home-hero-art" aria-hidden="true">
-        <div class="mock-card">
-          <span class="mock-band"></span>
-          <span class="mock-photo"></span>
-          <span class="mock-name">Dr. Folake Adeyemi</span>
-          <span class="mock-kind">Clinical Psychologist · Lagos</span>
-          <span class="mock-line">Helping adults through anxiety, burnout and big life changes.</span>
-          <span class="mock-chips"><span>Anxiety</span><span>Burnout</span><span>Grief</span></span>
-          <span class="mock-btn">Book a session</span>
+    <div class="hero-frame">
+      <section class="home-hero" aria-labelledby="hero-title">
+        <HeroPhoto name="profiles-hero" alt="A therapist taking notes while she listens to a client in a bright living room" />
+        <div class="home-hero-copy">
+          <p class="route-chip" aria-hidden="true"><span>{address}</span><span class="route-arrow">→</span><span>/yourname</span></p>
+          <p class="eyebrow">For therapists, counsellors and psychologists</p>
+          <h1 id="hero-title">A professional profile clients can find and <span class="hl">trust.</span></h1>
+          <p class="lead">One free link that tells clients who you are, your training and how you work. Send it instead of an Instagram page, and be ready when clients start searching here.</p>
+          <p class="cta-row">
+            <a class="btn btn-lg btn-sand" href="/join">Create your free profile</a>
+            <a class="btn btn-lg btn-glass" href="#desk">Taking bookings? <span aria-hidden="true">→</span></a>
+          </p>
+          <p class="hero-note">Free, forever · No card needed · Your address: {address}/yourname</p>
         </div>
-      </div>
+      </section>
+    </div>
+
+    <section class="strip" aria-labelledby="shows-title">
+      <h2 id="shows-title">What every profile tells a client</h2>
+      <ul class="strip-list">
+        {shows.map((s) => <li>{s}</li>)}
+      </ul>
     </section>
 
     <section id="features" class="band" aria-labelledby="features-title">
       <div class="band-inner">
-        <p class="eyebrow">Why a profile</p>
-        <h2 id="features-title">The first thing a new client sees, done properly.</h2>
+        <div class="section-head">
+          <div class="section-title">
+            <p class="eyebrow">Why a profile</p>
+            <h2 id="features-title">The first thing a new client sees, done properly.</h2>
+          </div>
+        </div>
         <ol class="feature-grid">
           {reasons.map((f, i) => (
             <li>
-              <span class="step-n" aria-hidden="true">{i + 1}</span>
+              <span class="feature-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <h3>{f.t}</h3>
               <p class="muted">{f.d}</p>
             </li>
@@ -67,6 +75,9 @@ const reasons = [
     </section>
 
     <section id="profile" class="home-profile" aria-labelledby="profile-title">
+      <div class="home-profile-art">
+        <SampleProfileCard />
+      </div>
       <div class="home-profile-copy">
         <p class="eyebrow">Ten minutes · free</p>
         <h2 id="profile-title">Make yours today</h2>
@@ -79,10 +90,15 @@ const reasons = [
       </div>
     </section>
 
-    <section id="desk" class="home-close" aria-labelledby="desk-title">
-      <h2 id="desk-title">Ready to take bookings?</h2>
-      <p class="lead">Desk adds online booking, payments in naira, video sessions and client notes to your profile. Clients book and pay from the same page. It's at {desk}.</p>
-      <p class="cta-row"><a class="btn btn-lg btn-sky" href={`${config.appOrigin}/`}>See Therapysts Desk</a></p>
-    </section>
+    <div class="close-frame">
+      <section id="desk" class="home-close" aria-labelledby="desk-title">
+        <div class="home-close-copy">
+          <p class="eyebrow">When you're ready</p>
+          <h2 id="desk-title">Ready to take <span class="hl">bookings?</span></h2>
+          <p class="lead">Desk adds online booking, payments in naira, video sessions and client notes to your profile. Clients book and pay from the same page. It's at {desk}.</p>
+        </div>
+        <p class="cta-row"><a class="btn btn-lg btn-sand" href={`${config.appOrigin}/`}>See Therapysts Desk</a></p>
+      </section>
+    </div>
   </main>
 </SitePage>
