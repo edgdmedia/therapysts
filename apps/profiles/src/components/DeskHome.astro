@@ -1,5 +1,7 @@
 ---
 import SitePage from './SitePage.astro';
+import HeroPhoto from './HeroPhoto.astro';
+import SampleProfileCard from './SampleProfileCard.astro';
 import { config as loadConfig } from '../lib/env';
 import { MISS_CACHE, PAGE_CACHE } from '../lib/security';
 import { PLAN_BLURBS, fetchPlans, planHighlights, type Plan } from '../lib/plans';
@@ -46,6 +48,7 @@ const features = [
   { t: 'Notes and assessments', d: 'Encrypted session notes, with PHQ-9 and GAD-7 scored for you.' },
   { t: 'Hours log', d: 'Every session logged for supervision and training requirements.' },
 ];
+const trust = ['No card needed', 'Payments in naira', 'Encrypted session notes', 'PHQ-9 and GAD-7 scored'];
 ---
 <SitePage
   title="Therapysts Desk · Practice software for therapists"
@@ -55,45 +58,60 @@ const features = [
   desk
 >
   <main id="main" class="home">
+    <div class="hero-frame">
     <section class="home-hero" aria-labelledby="hero-title">
+      <HeroPhoto name="desk-hero" alt="A therapist at his desk, talking to a client on a video call" />
       <div class="home-hero-copy">
+        <p class="route-chip" aria-hidden="true"><span>Booked</span><span class="route-arrow">→</span><span>Paid</span><span class="route-arrow">→</span><span>Seen</span></p>
         <p class="eyebrow">For therapists, counsellors and psychologists</p>
-        <h1 id="hero-title">Get booked, get paid, and run your practice in one place.</h1>
+        <h1 id="hero-title">Get booked, get paid, and run your practice <span class="hl">in one place.</span></h1>
         <p class="lead">Online booking, payments in naira, video sessions and client records. It all starts with a free professional profile you'll be proud to share.</p>
         <p class="cta-row">
-          <a class="btn btn-lg" href="/signup">Start free</a>
-          <a class="btn btn-lg secondary" href="#pricing">See pricing</a>
+          <a class="btn btn-lg btn-sand" href="/signup">Start free</a>
+          <a class="btn btn-lg btn-glass" href="#pricing">See pricing <span aria-hidden="true">→</span></a>
         </p>
-        <p class="muted small">Free profile, forever · No card needed · Upgrade when the practice grows</p>
+        <p class="hero-note">Free profile, forever · No card needed · Upgrade when the practice grows</p>
       </div>
-      <div class="home-hero-art" aria-hidden="true">
-        <div class="hero-dash">
-          <span class="hero-dash-side">
-            <svg width="22" height="22" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"><path d="M26 18 C28 42 42 58 64 61"/><path d="M74 18 C74 52 62 76 38 88"/></svg>
-            <span class="on"></span><span></span><span></span><span></span>
-          </span>
-          <span class="hero-dash-main">
-            <span class="hero-kicker">Sessions today</span>
-            <span class="hero-row"><b>Adaeze Okonkwo</b><i>10:00 · Video</i></span>
-            <span class="hero-row"><b>Ibrahim Sani</b><i>13:30 · In person</i></span>
-            <span class="hero-paid"><span class="hero-kicker">Paid this month</span><b>{naira(SESSION_FEE * 2)}</b></span>
-          </span>
-        </div>
-        <div class="hero-profile">
-          <span class="hero-avatar">{initials}</span>
-          <span class="hero-profile-text"><b>{sample.name}</b><i>{address}/{sample.handle}</i></span>
-        </div>
-      </div>
+    </section>
+    </div>
+
+    <section class="strip" aria-labelledby="trust-title">
+      <h2 id="trust-title">Built for practices in Nigeria</h2>
+      <ul class="strip-list">
+        {trust.map((s) => <li>{s}</li>)}
+      </ul>
     </section>
 
     <section id="features" class="band" aria-labelledby="features-title">
       <div class="band-inner">
-        <p class="eyebrow">Everything your practice runs on</p>
-        <h2 id="features-title">One calm place for the work around your sessions, so you can spend your time with clients.</h2>
+        <div class="section-head">
+          <div class="section-title">
+            <p class="eyebrow">Everything your practice runs on</p>
+            <h2 id="features-title">One calm place for the work around your sessions, so you can spend your time with clients.</h2>
+          </div>
+          <div class="home-hero-art dash-art" aria-hidden="true">
+            <div class="hero-dash">
+              <span class="hero-dash-side">
+                <svg width="22" height="22" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"><path d="M26 18 C28 42 42 58 64 61"/><path d="M74 18 C74 52 62 76 38 88"/></svg>
+                <span class="on"></span><span></span><span></span><span></span>
+              </span>
+              <span class="hero-dash-main">
+                <span class="hero-kicker">Sessions today</span>
+                <span class="hero-row"><b>Adaeze Okonkwo</b><i>10:00 · Video</i></span>
+                <span class="hero-row"><b>Ibrahim Sani</b><i>13:30 · In person</i></span>
+                <span class="hero-paid"><span class="hero-kicker">Paid this month</span><b>{naira(SESSION_FEE * 2)}</b></span>
+              </span>
+            </div>
+            <div class="hero-profile">
+              <span class="hero-avatar">{initials}</span>
+              <span class="hero-profile-text"><b>{sample.name}</b><i>{address}/{sample.handle}</i></span>
+            </div>
+          </div>
+        </div>
         <ol class="feature-grid">
           {features.map((f, i) => (
             <li>
-              <span class="step-n" aria-hidden="true">{i + 1}</span>
+              <span class="feature-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <h3>{f.t}</h3>
               <p class="muted">{f.d}</p>
             </li>
@@ -104,15 +122,7 @@ const features = [
 
     <section id="profile" class="home-profile" aria-labelledby="profile-title">
       <div class="home-profile-art" aria-hidden="true">
-        <div class="mock-card">
-          <span class="mock-band"></span>
-          <span class="mock-photo"></span>
-          <span class="mock-name">Dr. Folake Adeyemi</span>
-          <span class="mock-kind">Clinical Psychologist · Lagos</span>
-          <span class="mock-line">Helping adults through anxiety, burnout and big life changes.</span>
-          <span class="mock-chips"><span>Anxiety</span><span>Burnout</span><span>Grief</span></span>
-          <span class="mock-btn">Book a session</span>
-        </div>
+        <SampleProfileCard />
       </div>
       <div class="home-profile-copy">
         <p class="eyebrow">Included · free · on {address}</p>
@@ -130,8 +140,13 @@ const features = [
 
     <section id="pricing" class="band" aria-labelledby="pricing-title">
       <div class="band-inner">
-        <h2 id="pricing-title">Start free. Upgrade when the practice grows.</h2>
-        <p class="lead">{lowestFree ? `No commission on payments from ${lowestFree.name} up.` : 'Paid plans when the practice grows.'} <a href="/pricing">Compare plans</a></p>
+        <div class="section-head">
+          <div class="section-title">
+            <p class="eyebrow">Pricing</p>
+            <h2 id="pricing-title">Start free. Upgrade when the practice grows.</h2>
+          </div>
+          <p class="lead">{lowestFree ? `No commission on payments from ${lowestFree.name} up.` : 'Paid plans when the practice grows.'} <a href="/pricing">Compare plans</a></p>
+        </div>
         {plans && (
           <ul class="plans">
             {plans.map((p, i) => (
@@ -149,10 +164,18 @@ const features = [
       </div>
     </section>
 
-    <section class="home-close" aria-labelledby="close-title">
-      <h2 id="close-title">Your practice, in one calm place.</h2>
-      <p class="lead">Start free today. Switch on booking whenever you're ready.</p>
-      <p class="cta-row"><a class="btn btn-lg btn-sky" href="/signup">Start free</a></p>
-    </section>
+    <div class="close-frame">
+      <section class="home-close" aria-labelledby="close-title">
+        <div class="home-close-copy">
+          <p class="eyebrow">Start with your profile</p>
+          <h2 id="close-title">Your practice, in <span class="hl">one calm place.</span></h2>
+          <p class="lead">Start free today. Switch on booking whenever you're ready.</p>
+        </div>
+        <p class="cta-row">
+          <a class="btn btn-lg btn-sand" href="/signup">Start free</a>
+          <a class="btn btn-lg btn-glass" href={`${config.publicOrigin}/`}>See free profiles <span aria-hidden="true">→</span></a>
+        </p>
+      </section>
+    </div>
   </main>
 </SitePage>

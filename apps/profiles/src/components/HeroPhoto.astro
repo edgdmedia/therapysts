@@ -1,0 +1,19 @@
+---
+/*
+ * The photograph behind a home page's hero (design system README,
+ * "Photography"). Files come from scripts/make-home-photos.py: WebP at three
+ * widths for the srcset, a JPEG for browsers without WebP.
+ */
+interface Props {
+  /** The file name stem in public/home, e.g. 'profiles-hero'. */
+  name: string;
+  /** Describes the scene, not the marketing message. */
+  alt: string;
+}
+const { name, alt } = Astro.props;
+const srcset = [800, 1440, 2880].map((w) => `/home/${name}-${w}.webp ${w}w`).join(', ');
+---
+<picture class="hero-photo">
+  <source type="image/webp" srcset={srcset} sizes="(min-width: 1440px) 1368px, 100vw" />
+  <img src={`/home/${name}.jpg`} alt={alt} width="1440" height="720" fetchpriority="high" decoding="async" />
+</picture>

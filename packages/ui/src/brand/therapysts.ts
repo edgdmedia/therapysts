@@ -110,6 +110,7 @@ export const THERAPYSTS_RADIUS = {
   "radius-md": "16px",
   "radius-lg": "24px",
   "radius-xl": "28px",
+  "radius-hero": "36px",
   "radius-pill": "999px"
 } as const;
 export const THERAPYSTS_SHADOW = {
