@@ -10,8 +10,11 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The Desk home's pages and the profiles build's own files (/_astro, /themes.css).
-    "run_worker_first": ["/", "/pricing", "/_astro/*", "/themes.css", "/site.webmanifest"],
+    // The Desk home's pages (/, /pricing, and the profiles home's copy at
+    // /profiles) and the profiles build's own files (/_astro, /themes.css,
+    // the home pages' photos and script under /home). A path missing here is
+    // answered by the app's index.html instead (worker.test.ts checks them).
+    "run_worker_first": ["/", "/pricing", "/profiles", "/_astro/*", "/home/*", "/themes.css", "/site.webmanifest"],
     // Any path that isn't a file gets index.html, so client routes load.
     "not_found_handling": "single-page-application"
   },

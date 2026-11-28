@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import worker, { type Env } from '../worker';
 
@@ -9,6 +11,15 @@ describe('app worker', () => {
   it('serves the Desk home on the app host', async () => {
     expect(await served('https://therapysts.app/')).toBe('desk');
     expect(await served('https://therapysts.app/pricing')).toBe('desk');
+    expect(await served('https://therapysts.app/profiles')).toBe('desk');
+  });
+
+  it('runs first for every path the Desk pages need', () => {
+    // Only these paths reach the worker; anything else gets the app's index.html,
+    // which is how the home photos once failed to load on the app's domain.
+    const config = readFileSync(resolve(__dirname, '../../../wrangler.jsonc'), 'utf8');
+    const paths = JSON.parse(config.match(/"run_worker_first":\s*(\[[^\]]*\])/)![1]);
+    expect(paths).toEqual(expect.arrayContaining(['/', '/pricing', '/profiles', '/_astro/*', '/home/*', '/themes.css']));
   });
 
   it('keeps a practice page (fetched through workers.dev) as the app', async () => {

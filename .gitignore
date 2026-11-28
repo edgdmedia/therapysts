@@ -40,6 +40,12 @@ deploy/*.pub
 .superpowers/
 .layout-screens/
 
+# Security audit artifacts
+.security-audit/
+
+# Playwright's per-user transform cache
+playwright-transform-cache-*/
+
 # End-to-end test output
 e2e/custom-domain/.logs/
 test-results/

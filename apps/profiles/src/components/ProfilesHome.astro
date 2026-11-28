@@ -1,8 +1,10 @@
 ---
 import SitePage from './SitePage.astro';
+import HeroHeadline from './HeroHeadline.astro';
 import HeroPhoto from './HeroPhoto.astro';
 import SampleProfileCard from './SampleProfileCard.astro';
 import { config as loadConfig } from '../lib/env';
+import { siteLinks } from '../lib/config';
 import { PAGE_CACHE } from '../lib/security';
 
 /*
@@ -12,6 +14,7 @@ import { PAGE_CACHE } from '../lib/security';
  * Layout: the design system's landing pattern (README, "Landing pages").
  */
 const config = loadConfig();
+const links = siteLinks(Astro.url, config);
 const address = config.publicOrigin.replace(/^https:\/\//, '');
 const desk = config.appOrigin.replace(/^https:\/\//, '');
 Astro.response.headers.set('Cache-Control', PAGE_CACHE);
@@ -36,13 +39,18 @@ const shows = ['Who you help', 'Your training', 'How you work', 'Your fees', 'La
         <div class="home-hero-copy">
           <p class="route-chip" aria-hidden="true"><span>{address}</span><span class="route-arrow">→</span><span>/yourname</span></p>
           <p class="eyebrow">For therapists, counsellors and psychologists</p>
-          <h1 id="hero-title">A professional profile clients can find and <span class="hl">trust.</span></h1>
-          <p class="lead">One free link that tells clients who you are, your training and how you work. Send it instead of an Instagram page, and be ready when clients start searching here.</p>
-          <p class="cta-row">
-            <a class="btn btn-lg btn-sand" href="/join">Create your free profile</a>
-            <a class="btn btn-lg btn-glass" href="#desk">Taking bookings? <span aria-hidden="true">→</span></a>
-          </p>
-          <p class="hero-note">Free, forever · No card needed · Your address: {address}/yourname</p>
+          <HeroHeadline id="hero-title" lines={[
+            { text: 'A professional profile clients can find and', hl: 'trust.' },
+            { text: 'One link that says who you are and', hl: 'how you work.' },
+            { text: 'Share it anywhere you meet clients.', hl: 'Free, forever.' },
+          ]}>
+            <p class="lead">One free link that tells clients who you are, your training and how you work. Send it instead of an Instagram page, and be ready when clients start searching here.</p>
+            <p class="cta-row">
+              <a class="btn btn-lg btn-sand" href={links.profiles('/join')}>Create your free profile</a>
+              <a class="btn btn-lg btn-glass" href="#desk">Taking bookings? <span aria-hidden="true">→</span></a>
+            </p>
+            <p class="hero-note">Free, forever · No card needed · Your address: {address}/yourname</p>
+          </HeroHeadline>
         </div>
       </section>
     </div>
@@ -86,7 +94,7 @@ const shows = ['Who you help', 'Your training', 'How you work', 'Your fees', 'La
           <li><span class="step-n" aria-hidden="true">2</span><span><b>Make it look like you</b> with a layout and colour palette.</span></li>
           <li><span class="step-n" aria-hidden="true">3</span><span><b>Share your link</b> on WhatsApp, Instagram, a QR code or your email signature.</span></li>
         </ol>
-        <p class="cta-row"><a class="btn btn-lg" href="/join">Create your free profile</a></p>
+        <p class="cta-row"><a class="btn btn-lg" href={links.profiles('/join')}>Create your free profile</a></p>
       </div>
     </section>
 
@@ -97,7 +105,7 @@ const shows = ['Who you help', 'Your training', 'How you work', 'Your fees', 'La
           <h2 id="desk-title">Ready to take <span class="hl">bookings?</span></h2>
           <p class="lead">Desk adds online booking, payments in naira, video sessions and client notes to your profile. Clients book and pay from the same page. It's at {desk}.</p>
         </div>
-        <p class="cta-row"><a class="btn btn-lg btn-sand" href={`${config.appOrigin}/`}>See Therapysts Desk</a></p>
+        <p class="cta-row"><a class="btn btn-lg btn-sand" href={links.deskHome}>See Therapysts Desk</a></p>
       </section>
     </div>
   </main>

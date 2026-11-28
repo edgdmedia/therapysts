@@ -1,0 +1,12 @@
+---
+import ProfilesHome from '../components/ProfilesHome.astro';
+import { config as loadConfig } from '../lib/env';
+import { isDeskHost } from '../lib/config';
+
+// The profiles home's copy on the app's domain (the app Worker hands /profiles
+// to the DeskSite entrypoint), so "See free profiles" stays on that domain.
+// Its canonical address is the profiles site's `/` (ProfilesHome sets it).
+const config = loadConfig();
+if (!isDeskHost(Astro.url, config)) return Astro.redirect('/', 301);
+---
+<ProfilesHome />

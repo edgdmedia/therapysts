@@ -49,6 +49,9 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // as subdomains, so no practice may take them.
   'profiles',
   'directory',
+  // /desk on the profiles site is the Desk home's copy there, so no
+  // profile may take it as a handle.
+  'desk',
 ]);
 
 /** The one normalisation every slug path uses, so they cannot disagree. */

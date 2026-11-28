@@ -12,7 +12,7 @@ import { writeFileSync } from 'node:fs';
 
 const base = process.env.A11Y_BASE_URL || 'http://127.0.0.1:4398';
 // Home and one profile: enough to verify the score threshold.
-const urls = [`${base}/`, `${base}/classic-calm`];
+const urls = [`${base}/`, `${base}/desk`, `${base}/classic-calm`];
 
 const config = {
   ci: {
