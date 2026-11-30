@@ -519,13 +519,18 @@ export class AuthService {
     if (!profile) throw new BadRequestException('Profile not found');
     const wasVerified = profile.emailVerified === true;
 
+    // Verification proves the address and ends the wait of a profile created
+    // pending it; nothing more. It once set every profile of the account to
+    // active, so a staff member a practice had switched off was let back in
+    // by verifying an email for another account on the same address.
+    const now = new Date();
     await this.prisma.profile.updateMany({
-      where: { userId: user.id },
-      data: {
-        emailVerified: true,
-        emailVerifiedAt: new Date(),
-        status: 'active',
-      },
+      where: { userId: user.id, emailVerified: false },
+      data: { emailVerified: true, emailVerifiedAt: now },
+    });
+    await this.prisma.profile.updateMany({
+      where: { userId: user.id, status: 'pending' },
+      data: { status: 'active' },
     });
 
     const updatedProfiles = await this.prisma.profile.findMany({
