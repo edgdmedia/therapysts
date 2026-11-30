@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { CalendarX, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { Button, SegmentedControl } from '@therapysts/ui';
 import {
@@ -76,6 +76,14 @@ export function TimeStep({
     dispatch({ type: 'setWeek', weekIndex: week });
     dispatch({ type: 'chooseDate', date: day });
   }
+
+  // Open on the first day that has times, so the step never starts as an
+  // empty list waiting for a tap.
+  const firstDay = useMemo(() => serviceSlots.map((s) => dayKeyWAT(s.startsAt)).sort()[0] ?? null, [serviceSlots]);
+  useEffect(() => {
+    if (!state.date && firstDay) goTo(firstDay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.date, firstDay]);
 
   return (
     <div className="flex flex-col gap-[18px]">
