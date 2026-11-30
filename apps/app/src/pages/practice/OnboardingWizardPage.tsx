@@ -465,7 +465,8 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
           name, address: locAddress.trim(), city: locCity.trim(), directions: locDirections.trim() || null,
         })).id;
       }
-      await api.patch('/v1/consult/therapist/profile', {
+      // The API takes POST here (consult.controller.ts); PATCH was a 404.
+      await api.post('/v1/consult/therapist/profile', {
         offersOnline: seesClients !== 'IN_PERSON',
         offersInPerson: inPerson,
         locationIds: locationId ? [locationId] : [],

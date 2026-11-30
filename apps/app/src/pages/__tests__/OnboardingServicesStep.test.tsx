@@ -59,8 +59,9 @@ describe('setup: how do you see clients', () => {
     fireEvent.click(screen.getByRole('button', { name: /continue|next/i }));
     await waitFor(() => expect(post).toHaveBeenCalledWith('/v1/tenant/locations', expect.objectContaining({ name: 'Smith Therapy', address: '12 Admiralty Way', city: 'Lagos' })));
     await waitFor(() =>
-      expect(patch).toHaveBeenCalledWith('/v1/consult/therapist/profile', expect.objectContaining({ offersOnline: true, offersInPerson: true, locationIds: ['7'] })),
+      expect(post).toHaveBeenCalledWith('/v1/consult/therapist/profile', expect.objectContaining({ offersOnline: true, offersInPerson: true, locationIds: ['7'] })),
     );
+    expect(patch).not.toHaveBeenCalledWith('/v1/consult/therapist/profile', expect.anything());
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/v1/consult/services', expect.objectContaining({
         formats: [
