@@ -175,9 +175,14 @@ the full **S3 API** endpoint.
 
 **4. Install the CLI on the server.**
 
+Ubuntu 24.04 has no `awscli` package, so use Amazon's installer (x86_64; on an
+ARM server use `awscli-exe-linux-aarch64.zip`):
+
 ```bash
-sudo apt-get update && sudo apt-get install -y awscli
-aws --version
+sudo apt-get install -y unzip
+cd /tmp && curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
+unzip -q awscliv2.zip && sudo ./aws/install && rm -rf aws awscliv2.zip
+aws --version   # aws-cli/2.x
 ```
 
 **5. Make the encryption passphrase.** Every dump is encrypted (AES-256) before
@@ -191,7 +196,16 @@ openssl rand -base64 48
 Keep it out of the bucket and out of Cloudflare: whoever takes the bucket must
 not also have the key.
 
-**6. Add the five variables** to `/home/therapysts/app/.env`:
+**6. Add the five variables** to `/home/therapysts/app/.env`. The easy way does
+steps 5 and 6 together: it asks for the bucket, endpoint and keys, makes the
+passphrase (or keeps the one set), waits until you confirm you saved it, then
+writes the lines, backs up the old `.env`, sets it to 600 and runs `--check`:
+
+```bash
+cd /home/therapysts/app && ./scripts/setup-backup-env.sh
+```
+
+By hand, the lines are:
 
 ```ini
 BACKUP_S3_BUCKET=therapysts-backups
