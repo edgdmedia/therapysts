@@ -45,9 +45,11 @@ export function resolveApiBase(hostname: string, origin: string): string {
 export const API_BASE =
   typeof window === 'undefined' ? CONFIGURED_API_BASE : resolveApiBase(window.location.hostname, window.location.origin);
 
+// Not `demo`: the demo workspace owns that slug (the API's reserved-slugs.ts
+// keeps it from anyone else), and its booking page is a practice page.
 const RESERVED_SUBDOMAINS = new Set([
   'www', 'app', 'os', 'admin', 'api', 'book', 'mail', 'docs', 'help', 'blog',
-  'status', 'support', 'cdn', 'assets', 'static', 'dev', 'staging', 'test', 'demo', 'ns1', 'ns2', 'profiles', 'directory'
+  'status', 'support', 'cdn', 'assets', 'static', 'dev', 'staging', 'test', 'ns1', 'ns2', 'profiles', 'directory'
 ]);
 
 /**

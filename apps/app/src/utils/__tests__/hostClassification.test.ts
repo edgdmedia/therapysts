@@ -36,6 +36,14 @@ describe('host classification', () => {
     expect(getSubdomainTenantSlug()).toBe('dr-smith');
   });
 
+  // The demo workspace holds the slug `demo` (the API reserves it against new
+  // signups); its booking page must load like any practice's.
+  it('reads demo.<root> as the demo practice', async () => {
+    const { getAppType, getSubdomainTenantSlug } = await onHost(`demo.${TENANT_ROOT_DOMAIN}`);
+    expect(getAppType()).toBe('booking');
+    expect(getSubdomainTenantSlug()).toBe('demo');
+  });
+
   it('has no admin host: admin.<root> is a reserved name, not the admin app or a practice', async () => {
     const { getAppType, getSubdomainTenantSlug } = await onHost(`admin.${TENANT_ROOT_DOMAIN}`);
     expect(getAppType()).not.toBe('app');
