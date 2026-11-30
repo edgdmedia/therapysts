@@ -12,7 +12,6 @@ export * from './components/ColorField';
 export * from './components/Eyebrow';
 export * from './components/IconButton';
 export * from './components/Input';
-export * from './components/Logo';
 export * from './data/MetricTile';
 export * from './components/NavItem';
 export * from './components/ProgressRow';
