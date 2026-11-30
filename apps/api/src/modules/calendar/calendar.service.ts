@@ -170,6 +170,38 @@ export class CalendarService {
     this.logger.log(`Google Calendar connected for therapist ${profileId}`);
   }
 
+  /**
+   * The therapist takes their Google account back: the grant is revoked at
+   * Google and the token deleted here, as the privacy policy says. Meet needs
+   * the connection, so a therapist on Meet moves back to Therapysts video.
+   * Events already on their calendar stay there; they are the therapist's.
+   */
+  async disconnect(tenantId: bigint, profileId: bigint) {
+    const row = await this.prisma.consultTherapistProfile.findFirst({
+      where: { tenantId, profileId },
+      select: { googleRefreshToken: true, videoProvider: true },
+    });
+    if (!row?.googleRefreshToken) return { disconnected: true };
+
+    try {
+      await (await this.oauthClient()).revokeToken(row.googleRefreshToken);
+    } catch (err) {
+      // Already revoked from the Google side, or Google unreachable: the token
+      // is deleted below either way, so it can no longer be used from here.
+      this.logger.warn(`Could not revoke Google token for therapist ${profileId}: ${(err as Error).message}`);
+    }
+
+    await this.prisma.consultTherapistProfile.updateMany({
+      where: { tenantId, profileId },
+      data: {
+        googleRefreshToken: null,
+        ...(row.videoProvider === 'GOOGLE_MEET' ? { videoProvider: 'BUILT_IN' } : {}),
+      },
+    });
+    this.logger.log(`Google Calendar disconnected for therapist ${profileId}`);
+    return { disconnected: true };
+  }
+
   /** VID-01: the session's room in the app, or the therapist's Google Meet. */
   private getVideoRoomLink(booking: { id: bigint; videoRoomName: string | null; tenant: Parameters<typeof tenantWebOrigin>[0] }): string {
     return joinLinkFor(tenantWebOrigin(booking.tenant), booking);

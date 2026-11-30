@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req, Res, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Query, Req, Res, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CalendarService } from './calendar.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -25,6 +25,15 @@ export class CalendarController {
       String(req.user.userId),
     );
     return { url };
+  }
+
+  @Permissions('clinical.record')
+  @Post('google/disconnect')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Disconnect Google Calendar: revoke the grant at Google and delete the stored token' })
+  disconnectGoogle(@Req() req: any) {
+    return this.calendarService.disconnect(authenticatedTenantId(req), authenticatedProfileId(req));
   }
 
   @Get('google/callback')

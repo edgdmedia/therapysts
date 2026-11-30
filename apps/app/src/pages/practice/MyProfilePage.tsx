@@ -81,6 +81,18 @@ export function MyProfilePage({
     }
   }
 
+  /** Takes the Google grant back: revoked at Google, token deleted. Meet falls back to Therapysts video. */
+  async function disconnectGoogle() {
+    if (!window.confirm('Disconnect Google Calendar? New bookings will no longer be added to it, and Google Meet will switch back to Therapysts video. Events already on your calendar stay there.')) return;
+    try {
+      await api.post('/v1/calendar/google/disconnect', {});
+      setProfile((p) => ({ ...p, googleConnected: false, videoProvider: p.videoProvider === 'GOOGLE_MEET' ? 'BUILT_IN' : p.videoProvider }));
+      toast.success('Google Calendar disconnected');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not disconnect Google Calendar');
+    }
+  }
+
   async function handleSave() {
     setSaving(true);
     setError(null);
@@ -221,7 +233,14 @@ export function MyProfilePage({
                           Connect Google Calendar
                         </button>
                       </p>
-                    ) : null}
+                    ) : (
+                      <p className="text-[11.5px] text-[var(--desk-text-muted)] mt-2 font-medium">
+                        Google Calendar is connected.{' '}
+                        <button type="button" onClick={() => void disconnectGoogle()} className="font-bold text-[var(--desk-pine-600)] underline cursor-pointer">
+                          Disconnect
+                        </button>
+                      </p>
+                    )}
                   </fieldset>
                 </div>
               </div>

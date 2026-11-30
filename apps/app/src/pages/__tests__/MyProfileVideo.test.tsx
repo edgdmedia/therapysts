@@ -55,4 +55,16 @@ describe('video sessions on my profile', () => {
     fireEvent.click(meet);
     expect(meet.checked).toBe(true);
   });
+
+  // Google's review and the privacy policy: the therapist can take the grant back here.
+  it('disconnects Google Calendar and falls back from Meet to Therapysts video', async () => {
+    serve({ googleConnected: true, videoProvider: 'GOOGLE_MEET' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderWithApp(<MyProfilePage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/v1/calendar/google/disconnect', {}));
+    expect(await screen.findByRole('button', { name: 'Connect Google Calendar' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: /Therapysts video/ }) as HTMLInputElement).checked).toBe(true);
+    confirm.mockRestore();
+  });
 });
