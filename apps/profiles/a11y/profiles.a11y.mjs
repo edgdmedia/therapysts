@@ -10,7 +10,7 @@ import { HANDLES } from './fixtures.mjs';
 // No /pricing: on this site it only redirects to the Desk's pricing in
 // production, and wrangler dev can't serve a page as the app's host. The Desk
 // home is covered through its copy here at /desk (the same DeskHome).
-const URLS = ['/', '/desk', ...HANDLES.map((h) => `/${h}`)];
+const URLS = ['/', '/desk', '/privacy', '/terms', ...HANDLES.map((h) => `/${h}`)];
 const BLOCKING = new Set(['serious', 'critical']);
 
 for (const path of URLS) {
@@ -30,5 +30,19 @@ for (const path of URLS) {
       blocking.map((v) => `${v.id} (${v.impact}): ${v.help}`),
       `serious/critical violations on ${path}`,
     ).toEqual([]);
+  });
+}
+
+// WCAG 1.4.10 reflow: no sideways scrolling on a phone. The privacy policy's
+// tables once made its page 560px wide at 390px.
+for (const path of ['/privacy', '/terms']) {
+  test(`${path} fits a phone screen without sideways scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path, { waitUntil: 'load' });
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth, `${path} is wider than the screen`).toBeLessThanOrEqual(clientWidth);
   });
 }

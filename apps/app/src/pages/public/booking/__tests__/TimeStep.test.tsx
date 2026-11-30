@@ -68,8 +68,14 @@ describe('TimeStep', () => {
     expect(screen.getByText('14 Admiralty Way, Lekki Phase 1, Lagos')).toBeTruthy();
   });
 
-  it('points to the next free day when this week has none', () => {
+  it('opens on the first day that has times', () => {
     renderWithApp(<Harness slots={[s('a', '2026-10-13T09:00:00Z')]} />);
+    expect(screen.getByText('8 Oct – 14 Oct')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /10:00 AM/ })).toBeTruthy();
+  });
+
+  it('points to the next free day when the week the client is on has none', () => {
+    renderWithApp(<Harness slots={[s('a', '2026-10-13T09:00:00Z')]} start={{ date: '2026-10-01' }} />);
     expect(screen.getByText('No times this week')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Go to Tue, 13 Oct →' }));
     expect(screen.getByText('8 Oct – 14 Oct')).toBeTruthy();

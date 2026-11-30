@@ -146,7 +146,9 @@ export function BrandSettingsPage() {
             onFullScreen={() => window.open(bookingUrl, '_blank')}
             className="h-full"
           >
-            {previewTab === 'booking' ? <BookingWizardPage previewSlug={slug} /> : <BookingConfirmedPage />}
+            {/* Not before the slug loads: without it the preview asks the public
+                endpoints for no practice and gets a 404 from each. */}
+            {previewTab === 'booking' ? (slug ? <BookingWizardPage previewSlug={slug} /> : null) : <BookingConfirmedPage />}
           </ScaledPreview>
         </div>
       </div>

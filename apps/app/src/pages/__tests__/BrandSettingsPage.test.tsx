@@ -39,6 +39,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Brand settings', () => {
+  // Without the slug the preview asked the public endpoints for no practice: a 404 each.
+  it('does not load the booking preview before the practice slug is known', async () => {
+    get.mockImplementation((url: string) => (url === '/v1/tenant/brand' ? new Promise(() => {}) : Promise.resolve([])));
+    renderWithApp(<BrandSettingsPage />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(get.mock.calls.map((c) => c[0]).filter((u: string) => u.includes('/public/'))).toEqual([]);
+  });
+
   it("shows what setup saved: logo, colours and booking link", async () => {
     renderWithApp(<BrandSettingsPage />);
     expect(((await screen.findByLabelText('Primary colour')) as HTMLInputElement).value.toLowerCase()).toBe('#1e1b4b');

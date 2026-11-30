@@ -23,6 +23,8 @@
     "POST /v1/auth/sessions/revoke-others",
     "DELETE /v1/auth/sessions/:id",
     "POST /v1/auth/me/tour-complete",
+    "POST /v1/auth/booking-code",
+    "POST /v1/auth/booking-code/verify",
 
     "GET /v1/consult/public/therapists",
     "GET /v1/consult/public/services",

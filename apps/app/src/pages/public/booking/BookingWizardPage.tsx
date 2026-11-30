@@ -23,6 +23,7 @@ import { TimeStep } from './TimeStep';
 import { DetailsStep, type BookingClient } from './DetailsStep';
 import { ReviewPayStep, totalKobo } from './ReviewPayStep';
 import { ConfirmationStep, type ConfirmedBooking } from './ConfirmationStep';
+import { EmailCodePanel } from './EmailCodePanel';
 
 type BookingResponse = ConfirmedBooking & {
   status: string;
@@ -113,6 +114,8 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A free booking was refused until the client confirms their email (EmailCodePanel).
+  const [needsCode, setNeedsCode] = useState(false);
   const [confirmed, setConfirmed] = useState<{ booking: ConfirmedBooking; mode: 'paid' | 'transfer' } | null>(null);
   const lastBooking = useRef<BookingResponse | null>(null);
 
@@ -137,7 +140,9 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   useEffect(() => {
     if (!data.online && data.bankTransfer && state.payMethod === 'online') dispatch({ type: 'setPayMethod', method: 'transfer' });
   }, [data.online, data.bankTransfer, state.payMethod]);
-  const cannotPay = BigInt(total || '0') > 0n && state.payMethod === 'online' && !data.online;
+  // Free or fully discounted: nothing to pay, the booking confirms straight away.
+  const free = service !== null && BigInt(total || '0') === 0n;
+  const cannotPay = !free && state.payMethod === 'online' && !data.online;
   const needsFormat = Boolean(slot && slotFormats(slot).length > 1);
 
   function bookingBody(extra: Record<string, unknown> = {}) {
@@ -201,6 +206,11 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
       dispatch({ type: 'paid' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong';
+      // A free session waits for the client to confirm their email; nothing is held yet.
+      if ((err as { code?: string })?.code === 'EMAIL_CODE_REQUIRED') {
+        setNeedsCode(true);
+        return;
+      }
       if (/no longer available/i.test(message)) {
         dispatch({ type: 'slotTaken' });
       } else if (state.bookingId || lastBooking.current) {
@@ -246,15 +256,17 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   const step = state.step as 1 | 2 | 3 | 4;
   const ctaLabel =
     step === 3
-      ? 'Continue to payment'
+      ? free ? 'Continue' : 'Continue to payment'
       : step === 4
-        ? state.payMethod === 'transfer'
+        ? free
+          ? 'Confirm booking'
+          : state.payMethod === 'transfer'
           ? 'Hold my time'
           : state.paymentStatus === 'failed'
             ? `Try again · ${naira(total ?? '0')}`
             : `Pay ${naira(total ?? '0')}`
         : 'Continue';
-  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0) || (step === 4 && cannotPay);
+  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0) || (step === 4 && (cannotPay || needsCode));
   // Signed out on step 3, the account form's own button is how the client moves on.
   const showCta = !(step === 1 && data.services.length === 0) && !(step === 3 && !me);
   const onBack = state.step > state.firstStep ? () => dispatch({ type: 'back' }) : undefined;
@@ -305,6 +317,15 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
           cancellationHours={practice.cancellationHours}
           showSummary={layout !== 'desktop'}
         />
+        {needsCode ? (
+          <EmailCodePanel
+            email={me?.email}
+            onVerified={() => {
+              setNeedsCode(false);
+              void pay();
+            }}
+          />
+        ) : null}
       </>
     ) : null;
 
@@ -326,7 +347,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
         <div className={layout === 'desktop' ? 'max-w-[960px] mx-auto grid gap-6 grid-cols-[minmax(0,1fr)_340px] items-start' : 'max-w-[640px] mx-auto'}>
           <div className="flex flex-col gap-[18px] min-w-0">
             <BookingProgress step={state.step as Step} firstStep={state.firstStep} onGoTo={(s) => dispatch({ type: 'goTo', step: s })} />
-            <StepCard step={step} title={TITLES[step]} sub={subs[step]} onBack={onBack} footer={desktopNav}>
+            <StepCard step={step} title={step === 4 && free ? 'Review and confirm' : TITLES[step]} sub={subs[step]} onBack={onBack} footer={desktopNav}>
               {body}
             </StepCard>
             <PoweredBy />

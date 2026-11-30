@@ -36,6 +36,9 @@ const CLIENT_SURFACE = [
   'DELETE /v1/auth/sessions/:id',
   // ONB-06: the walkthrough belongs to the signed-in person, clients included.
   'POST /v1/auth/me/tour-complete',
+  // Launch audit 10: the code a client enters before a free booking.
+  'POST /v1/auth/booking-code',
+  'POST /v1/auth/booking-code/verify',
 
   // BKG-06: a client's own outstanding forms, for the portal and the wizard.
   'GET /v1/intake/mine/forms',

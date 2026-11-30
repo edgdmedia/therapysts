@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { MapPin, Star } from 'lucide-react';
 import { useBrand } from '@therapysts/ui';
 import { api, getSubdomainTenantSlug } from '../../utils/apiClient';
+import { useAuth } from '../../context/AuthContext';
 import { PublicProfilePreview, type PublicProfilePreviewProps } from './PublicProfilePreview';
 
 type PublicTenantInfo = {
@@ -55,6 +56,9 @@ function formatSlotTime(value: string) {
 export function PublicProfilePage() {
   const navigate = useNavigate();
   const brand = useBrand();
+  const { profile } = useAuth();
+  // The booking wizard's rule for "this is a signed-in client".
+  const signedIn = Boolean(profile && (profile.role === 'CLIENT' || profile.type === 'user'));
   const slug = getSubdomainTenantSlug() || '';
   const tenantInfoPath = slug ? `/v1/tenant/public/info/${slug}` : '/v1/tenant/public/info';
 
@@ -154,7 +158,7 @@ export function PublicProfilePage() {
 
   return (
     <div className="min-h-screen bg-[var(--desk-surface)] flex flex-col font-sans">
-      <PublicProfilePreview {...previewProps!} interactive={true} />
+      <PublicProfilePreview {...previewProps!} interactive={true} signedIn={signedIn} />
     </div>
   );
 }

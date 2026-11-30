@@ -94,6 +94,38 @@ describe('BookingWizardPage', () => {
     expect(post).toHaveBeenCalledWith('/v1/consult/public/bookings/900/confirm-payment', {});
   });
 
+  // Launch audit 10: a free session waits for the client to confirm their email.
+  it('asks for the emailed code on a free session, then books it', async () => {
+    network({ services: [{ id: '2', title: 'Individual therapy', durationMinutes: 50, priceKobo: '0' }] });
+    let bookingCalls = 0;
+    post.mockImplementation(async (url: string) => {
+      if (url === '/v1/consult/public/bookings') {
+        bookingCalls += 1;
+        if (bookingCalls === 1) throw Object.assign(new Error('Confirm your email to book this free session.'), { code: 'EMAIL_CODE_REQUIRED' });
+        return { ...booked, status: 'CONFIRMED', accessCode: null };
+      }
+      if (url === '/v1/auth/booking-code') return { sent: true };
+      if (url === '/v1/auth/booking-code/verify') return { verified: true };
+      throw new Error(`unexpected ${url}`);
+    });
+    renderWithApp(<BookingWizardPage />, { route: '/book' });
+    expect(await screen.findByRole('heading', { name: 'Pick a time' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /11:30 AM/ }));
+    fireEvent.click(cta('Continue'));
+    await screen.findByRole('heading', { name: 'Your details' });
+    fireEvent.click(cta('Continue'));
+    await screen.findByRole('heading', { name: 'Review and confirm' });
+    fireEvent.click(cta('Confirm booking'));
+
+    expect(await screen.findByText('Confirm your email to book')).toBeTruthy();
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/v1/auth/booking-code', {}));
+    fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } });
+    fireEvent.click(cta('Confirm and book'));
+    expect(await screen.findByRole('heading', { name: "You're booked" })).toBeTruthy();
+    expect(post).toHaveBeenCalledWith('/v1/auth/booking-code/verify', { code: '123456' });
+    expect(bookingCalls).toBe(2);
+  });
+
   it('opens on the times when the practice has one service, with no way to change it', async () => {
     network({ services: [twoServices[1]] });
     renderWithApp(<BookingWizardPage />, { route: '/book' });

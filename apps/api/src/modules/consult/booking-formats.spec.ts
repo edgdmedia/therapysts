@@ -42,7 +42,7 @@ function makeService({ slots = [onlineSlot, bothSlot], svc = svcRow([{ format: '
   const notifications = { sendEmail: vi.fn().mockResolvedValue({ success: true }), notify: vi.fn().mockResolvedValue([]) };
   const billing = { calculateSplitPayout: vi.fn(async (_t: unknown, amountKobo: bigint) => ({ platformFeeKobo: '0', therapistPayoutKobo: amountKobo.toString(), tier: 'PRO', paystackSubaccountCode: 'ACCT_1' })) };
   const paystack = { initializeTransaction: vi.fn().mockResolvedValue({ authorization_url: 'https://checkout.paystack.com/x', access_code: 'ac_1' }) };
-  const service_ = new ConsultService(prisma, notifications as any, { validateDiscount: vi.fn().mockResolvedValue({ finalKobo: '3150000' }) } as any, billing as any, paystack as any, { pushBookingToGoogle: vi.fn() } as any, { announce: vi.fn() } as any);
+  const service_ = new ConsultService(prisma, notifications as any, { validateDiscount: vi.fn().mockResolvedValue({ finalKobo: '3150000' }) } as any, billing as any, paystack as any, { pushBookingToGoogle: vi.fn().mockResolvedValue(undefined) } as any, { announce: vi.fn() } as any);
   return { service: service_, prisma, tx, notifications, paystack };
 }
 
@@ -64,6 +64,34 @@ describe('public availability with formats', () => {
     const { service } = makeService({ svc: svcRow([{ format: 'ONLINE', priceKobo: 3000000n, isActive: true }]) });
     const list = await service.getPublicAvailability(TENANT, undefined, 20n, 'IN_PERSON');
     expect(list).toEqual([]);
+  });
+});
+
+// Launch audit 10: a free session costs nothing to grab, so the client proves
+// their email first. Paid sessions are gated by Paystack and are not asked.
+describe('booking a free session', () => {
+  const free = () => makeService({ svc: svcRow([{ format: 'ONLINE', priceKobo: 0n, isActive: true }]) });
+
+  it('waits for the client to confirm their email, before anything is held', async () => {
+    const { service, prisma, tx } = free();
+    await expect(service.createBooking(TENANT, CLIENT, { serviceId: '20', availabilityId: '3' } as any)).rejects.toMatchObject({
+      response: { code: 'EMAIL_CODE_REQUIRED' },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.consultAvailability.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('confirms once the email is proven', async () => {
+    const { service, prisma } = free();
+    prisma.profile.findFirst.mockResolvedValue({ id: CLIENT, email: 'ada@example.com', firstName: 'Ada', lastName: 'O', phone: '080', emailVerifiedAt: new Date() });
+    const res: any = await service.createBooking(TENANT, CLIENT, { serviceId: '20', availabilityId: '3' } as any);
+    expect(res.status).toBe('CONFIRMED');
+  });
+
+  it('does not ask on a paid session', async () => {
+    const { service, paystack } = makeService({ svc: svcRow([{ format: 'ONLINE', priceKobo: 3000000n, isActive: true }]) });
+    await service.createBooking(TENANT, CLIENT, { serviceId: '20', availabilityId: '3' } as any);
+    expect(paystack.initializeTransaction).toHaveBeenCalled();
   });
 });
 

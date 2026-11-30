@@ -255,6 +255,27 @@ export class AuthController {
     return this.authService.completeTour(BigInt(req.user.profileId || req.user.userId));
   }
 
+  // A free booking asks the client to prove their email (launch audit 10).
+  @Permissions('any.authenticated')
+  @Post('booking-code')
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Email the signed-in client a code that confirms their address before a free booking' })
+  async sendBookingCode(@Req() req: any) {
+    return this.authService.sendBookingCode(authenticatedProfileId(req));
+  }
+
+  @Permissions('any.authenticated')
+  @Post('booking-code/verify')
+  @Throttle({ default: { limit: 5, ttl: 60000, blockDuration: 300000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Confirm the signed-in client owns their email, with the code just sent' })
+  async verifyBookingCode(@Req() req: any, @Body() dto: { code?: string }) {
+    return this.authService.verifyBookingCode(authenticatedProfileId(req), dto?.code);
+  }
+
   // Staff only: clients never hold platform roles, so they get no route here.
   @Permissions('practice.staff')
   @Post('switch/admin')

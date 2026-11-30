@@ -14,6 +14,9 @@ vi.mock('../../utils/apiClient', () => ({
   getSubdomainTenantSlug: () => getSubdomainTenantSlug(),
 }));
 
+let signedInProfile: Record<string, unknown> | null = null;
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ profile: signedInProfile, isLoading: false }) }));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
   return {
@@ -29,6 +32,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  signedInProfile = null;
   navigate.mockReset();
   apiGet.mockReset().mockResolvedValue([]);
 });
@@ -135,5 +139,14 @@ describe('PublicProfilePage', () => {
     apiGet.mockImplementation(() => Promise.resolve([]));
     renderPage();
     await waitFor(() => expect(screen.getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/login'));
+  });
+
+  it('sends a signed-in client to their sessions instead of Log in', async () => {
+    signedInProfile = { id: '14', role: 'CLIENT', type: 'user', firstName: 'Ada' };
+    getSubdomainTenantSlug.mockReturnValue('demo');
+    apiGet.mockImplementation(() => Promise.resolve([]));
+    renderPage();
+    await waitFor(() => expect(screen.getByRole('link', { name: 'My sessions' }).getAttribute('href')).toBe('/portal'));
+    expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull();
   });
 });
