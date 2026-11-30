@@ -48,6 +48,16 @@ describe('ReviewPayStep', () => {
     expect(screen.getByText('In person')).toBeTruthy();
   });
 
+  it('asks nothing about payment for a free session', () => {
+    function Free() {
+      const [state, dispatch] = useReducer(wizardReducer, { ...initialState({}), serviceId: '2', slotId: 't1', step: 4 } as any);
+      return <ReviewPayStep service={{ ...service, priceKobo: '0' }} slot={slot} state={state} dispatch={dispatch} bankTransfer online={false} tenantId="27" />;
+    }
+    renderWithApp(<Free />);
+    expect(screen.queryByRole('radiogroup', { name: /how you'd like to pay/i })).toBeNull();
+    expect(screen.queryByText("This practice isn't taking payments online yet")).toBeNull();
+  });
+
   // No payout account: a card payment would land in the platform's account.
   it('offers no card payment when the practice has no payout account', () => {
     renderWithApp(<Harness online={false} bankTransfer={false} />);

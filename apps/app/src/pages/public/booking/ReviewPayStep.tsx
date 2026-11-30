@@ -188,6 +188,8 @@ export function ReviewPayStep({
         </AlertBanner>
       ) : null}
 
+      {/* Nothing to pay on a free (or fully discounted) session. */}
+      {BigInt(total || '0') > 0n ? (
       <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="How you'd like to pay">
         <Eyebrow>How you'd like to pay</Eyebrow>
         {online ? (
@@ -201,8 +203,9 @@ export function ReviewPayStep({
           </PayOption>
         ) : null}
       </div>
+      ) : null}
 
-      {bankTransfer && state.payMethod === 'transfer' ? (
+      {bankTransfer && state.payMethod === 'transfer' && BigInt(total || '0') > 0n ? (
         <div className="rounded-[20px] bg-[var(--desk-surface)] p-4 text-[13.5px] leading-[1.55] text-[var(--desk-text-body)]">
           We'll hold your time for 48 hours. Transfer {naira(total)} using the reference we give you on the next screen, and the practice will confirm once it arrives.
         </div>

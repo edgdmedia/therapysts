@@ -137,7 +137,9 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   useEffect(() => {
     if (!data.online && data.bankTransfer && state.payMethod === 'online') dispatch({ type: 'setPayMethod', method: 'transfer' });
   }, [data.online, data.bankTransfer, state.payMethod]);
-  const cannotPay = BigInt(total || '0') > 0n && state.payMethod === 'online' && !data.online;
+  // Free or fully discounted: nothing to pay, the booking confirms straight away.
+  const free = service !== null && BigInt(total || '0') === 0n;
+  const cannotPay = !free && state.payMethod === 'online' && !data.online;
   const needsFormat = Boolean(slot && slotFormats(slot).length > 1);
 
   function bookingBody(extra: Record<string, unknown> = {}) {
@@ -246,9 +248,11 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   const step = state.step as 1 | 2 | 3 | 4;
   const ctaLabel =
     step === 3
-      ? 'Continue to payment'
+      ? free ? 'Continue' : 'Continue to payment'
       : step === 4
-        ? state.payMethod === 'transfer'
+        ? free
+          ? 'Confirm booking'
+          : state.payMethod === 'transfer'
           ? 'Hold my time'
           : state.paymentStatus === 'failed'
             ? `Try again · ${naira(total ?? '0')}`
@@ -326,7 +330,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
         <div className={layout === 'desktop' ? 'max-w-[960px] mx-auto grid gap-6 grid-cols-[minmax(0,1fr)_340px] items-start' : 'max-w-[640px] mx-auto'}>
           <div className="flex flex-col gap-[18px] min-w-0">
             <BookingProgress step={state.step as Step} firstStep={state.firstStep} onGoTo={(s) => dispatch({ type: 'goTo', step: s })} />
-            <StepCard step={step} title={TITLES[step]} sub={subs[step]} onBack={onBack} footer={desktopNav}>
+            <StepCard step={step} title={step === 4 && free ? 'Review and confirm' : TITLES[step]} sub={subs[step]} onBack={onBack} footer={desktopNav}>
               {body}
             </StepCard>
             <PoweredBy />
