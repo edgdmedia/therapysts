@@ -54,6 +54,8 @@ export interface PublicProfilePreviewProps {
   hasAbout: boolean;
   /** Whether buttons are interactive (real page) or disabled (preview) */
   interactive?: boolean;
+  /** A client is signed in: the header leads to their sessions, not to Log in. */
+  signedIn?: boolean;
 }
 
 function formatSlotDate(value: string) {
@@ -76,6 +78,7 @@ export function PublicProfilePreview({
   reviews,
   hasAbout,
   interactive = false,
+  signedIn = false,
 }: PublicProfilePreviewProps) {
   const brand = useBrand();
   const primaryColor = tenant?.primaryColor || brand.primaryColor || '#0F3A53';
@@ -123,11 +126,11 @@ export function PublicProfilePreview({
           <span className="text-[15px] font-bold tracking-[-0.01em] text-[var(--desk-text)] truncate">{practiceName || 'Therapysts'}</span>
         </div>
         <a
-          href="/login"
+          href={signedIn ? '/portal' : '/login'}
           className="h-[36px] md:h-[40px] px-3 md:px-4 rounded-[10px] md:rounded-[12px] bg-white border border-[var(--desk-pine-200)] text-[12px] md:text-[13px] font-bold flex items-center"
           style={{ color: primaryColor }}
         >
-          Log in
+          {signedIn ? 'My sessions' : 'Log in'}
         </a>
       </header>
 
