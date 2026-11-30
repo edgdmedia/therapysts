@@ -16,7 +16,11 @@
     // answered by the app's index.html instead (worker.test.ts checks them).
     "run_worker_first": ["/", "/pricing", "/profiles", "/_astro/*", "/home/*", "/themes.css", "/site.webmanifest"],
     // Any path that isn't a file gets index.html, so client routes load.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // The service worker precaches /index.html as the app shell. The default
+    // (auto-trailing-slash) answers it with a 307 to /, which on this host is
+    // the Desk home, so every app page turned into the marketing page.
+    "html_handling": "none"
   },
   // The tenant router fetches the app shell for practice subdomains from
   // therapysts-app.therapysts.workers.dev (ORIGIN_HOST in apps/tenant-router).

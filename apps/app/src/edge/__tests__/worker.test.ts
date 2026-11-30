@@ -22,6 +22,12 @@ describe('app worker', () => {
     expect(paths).toEqual(expect.arrayContaining(['/', '/pricing', '/profiles', '/_astro/*', '/home/*', '/themes.css']));
   });
 
+  it('serves /index.html itself, so the service worker caches the app shell', () => {
+    // auto-trailing-slash redirects /index.html to /, which is the Desk home here.
+    const config = readFileSync(resolve(__dirname, '../../../wrangler.jsonc'), 'utf8');
+    expect(config).toMatch(/"html_handling":\s*"none"/);
+  });
+
   it('keeps a practice page (fetched through workers.dev) as the app', async () => {
     expect(await served('https://therapysts-app.therapysts.workers.dev/')).toBe('app');
   });
