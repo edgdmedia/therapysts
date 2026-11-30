@@ -18,11 +18,8 @@ export function ForgotPasswordPage() {
     setInfo('');
     setSending(true);
     try {
-      const result = await api.post<{ email_sent?: boolean | null; message?: string }>('/v1/auth/forgot-password', { email });
-      if (result.email_sent === false) {
-        setError(result.message || 'We could not send a reset email right now. Please try again.');
-        return;
-      }
+      // Same answer for every address, so the page can't reveal who has an account.
+      const result = await api.post<{ message?: string }>('/v1/auth/forgot-password', { email });
       setInfo(result.message || 'Check your inbox for instructions. The link is good for one hour.');
       setSent(true);
     } catch (err) {

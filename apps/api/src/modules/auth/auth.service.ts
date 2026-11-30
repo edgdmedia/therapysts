@@ -542,19 +542,19 @@ export class AuthService {
 
   async resendVerification(dto: { email: string }) {
     const email = dto.email.toLowerCase().trim();
+    // One answer whether or not the account exists or is verified: who has a
+    // therapy account is itself sensitive. Delivery failures go to the log.
+    const generic = { message: 'If this email still needs verifying, a new code is on its way.', success: true };
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user) throw new BadRequestException('No account found for this email');
+    if (!user) return generic;
 
     const profile = await this.prisma.profile.findFirst({
       where: { userId: user.id },
       orderBy: [{ emailVerified: 'asc' }, { createdAt: 'desc' }],
     });
-    if (!profile || profile.emailVerified) {
-      return { message: 'Email already verified', success: true, alreadyVerified: true };
-    }
+    if (!profile || profile.emailVerified) return generic;
 
     const code = await this.createEmailVerificationCode(user.id);
-    let emailSent = false;
     try {
       const result = await this.notifications.sendEmail({
         to: email,
@@ -565,12 +565,14 @@ export class AuthService {
         tenantId: profile.tenantId,
         profileId: profile.id,
       });
-      emailSent = result.success === true;
+      if (result.success !== true) {
+        this.logger.warn(`Verification email delivery failed for ${email}: ${result.error || 'unknown delivery failure'}`);
+      }
     } catch (err) {
       this.logger.warn(`Failed to resend verification email to ${email}: ${(err as Error).message}`);
     }
 
-    return { message: 'Verification code sent', success: true, email_sent: emailSent, alreadyVerified: false };
+    return generic;
   }
 
   async forgotPassword(dto: { email: string }) {
@@ -578,11 +580,12 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     // Always answer the same way so the endpoint can't be used to enumerate
-    // which emails have Therapysts accounts.
+    // which emails have Therapysts accounts. That includes delivery failures:
+    // a "could not send" only ever happens for a real account, so it is logged,
+    // not returned.
     const generic = {
       message: 'If an account exists for this email, a reset link has been sent.',
       success: true,
-      email_sent: null as boolean | null,
     };
     if (!user) return generic;
 
@@ -596,7 +599,6 @@ export class AuthService {
     const baseUrl = appOrigin();
     const resetLink = `${baseUrl}/reset-password/${token}`;
 
-    let emailSent = false;
     try {
       const result = await this.notifications.sendEmail({
         to: email,
@@ -608,7 +610,6 @@ export class AuthService {
         tenantId: profile?.tenantId ?? null,
         profileId: profile?.id ?? null,
       });
-      emailSent = result.success;
       // The link was printed here in full. It is a bearer credential for the
       // account: whoever reads it owns the account, no password required.
       this.logger.log(
@@ -623,13 +624,7 @@ export class AuthService {
       this.logger.warn(`Failed to send password reset email to ${email}: ${(err as Error).message}`);
     }
 
-    return {
-      ...generic,
-      email_sent: emailSent,
-      message: emailSent
-        ? generic.message
-        : 'We could not send a reset email right now. Please try again in a moment.',
-    };
+    return generic;
   }
 
   async resetPassword(dto: { token: string; newPassword: string }) {

@@ -82,12 +82,9 @@ export function VerifyEmailPage() {
     }
     setResending(true);
     try {
-      const result = await api.post<{ email_sent?: boolean }>('/v1/auth/resend-verification', { email: normalized });
-      if (result.email_sent === false) {
-        setInfo('We still could not deliver the verification code. Check the server mail configuration and try again.');
-      } else {
-        setInfo('A fresh verification code has been sent.');
-      }
+      // Same answer for every address, so the page can't reveal who has an account.
+      const result = await api.post<{ message?: string }>('/v1/auth/resend-verification', { email: normalized });
+      setInfo(result.message || 'If this email still needs verifying, a new code is on its way.');
       startCooldown();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to resend the code. Please try again.');
