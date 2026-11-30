@@ -29,6 +29,8 @@ export interface BookingData {
   slots: Slot[];
   reviews: Reviews;
   bankTransfer: boolean;
+  /** The practice has a working payout account, so clients can pay by card. */
+  online: boolean;
   /** The practice has used this month's bookings on its plan: show "Fully booked", not the wizard. */
   fullyBooked: boolean;
   /** Fetches the times again, e.g. before moving on from step 2 or before paying. */
@@ -47,6 +49,7 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
   const [slots, setSlots] = useState<Slot[]>([]);
   const [reviews, setReviews] = useState<Reviews>({ averageRating: null, count: 0 });
   const [bankTransfer, setBankTransfer] = useState(false);
+  const [online, setOnline] = useState(true);
   const [fullyBooked, setFullyBooked] = useState(false);
 
   const get = useCallback(
@@ -63,7 +66,9 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
       get<PublicService[]>('/v1/consult/public/services'),
       get<Slot[]>('/v1/consult/public/availability'),
       get<Reviews>('/v1/intake/public/reviews').catch(() => ({ averageRating: null, count: 0 })),
-      get<{ bankTransfer?: boolean; fullyBookedThisMonth?: boolean }>('/v1/consult/public/payment-options').catch(() => ({
+      get<{ online?: boolean; bankTransfer?: boolean; fullyBookedThisMonth?: boolean }>('/v1/consult/public/payment-options').catch(() => ({
+        // Unknown: offer card and let the API refuse if the practice cannot take it.
+        online: true,
         bankTransfer: false,
         fullyBookedThisMonth: false,
       })),
@@ -75,6 +80,7 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
         setSlots(a ?? []);
         setReviews({ averageRating: r?.averageRating ?? null, count: r?.count ?? 0 });
         setBankTransfer(Boolean(options?.bankTransfer));
+        setOnline(options?.online !== false);
         setFullyBooked(Boolean(options?.fullyBookedThisMonth));
         setStatus('ready');
       })
@@ -92,5 +98,5 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
     return fresh;
   }, [get]);
 
-  return { status, practice, services, slots, reviews, bankTransfer, fullyBooked, reloadSlots };
+  return { status, practice, services, slots, reviews, bankTransfer, online, fullyBooked, reloadSlots };
 }

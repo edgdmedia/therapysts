@@ -40,7 +40,7 @@ function makeService({ slots = [onlineSlot, bothSlot], svc = svcRow([{ format: '
     $transaction: vi.fn(async (cb: any) => cb(tx)),
   };
   const notifications = { sendEmail: vi.fn().mockResolvedValue({ success: true }), notify: vi.fn().mockResolvedValue([]) };
-  const billing = { calculateSplitPayout: vi.fn(async (_t: unknown, amountKobo: bigint) => ({ platformFeeKobo: '0', therapistPayoutKobo: amountKobo.toString(), tier: 'PRO' })) };
+  const billing = { calculateSplitPayout: vi.fn(async (_t: unknown, amountKobo: bigint) => ({ platformFeeKobo: '0', therapistPayoutKobo: amountKobo.toString(), tier: 'PRO', paystackSubaccountCode: 'ACCT_1' })) };
   const paystack = { initializeTransaction: vi.fn().mockResolvedValue({ authorization_url: 'https://checkout.paystack.com/x', access_code: 'ac_1' }) };
   const service_ = new ConsultService(prisma, notifications as any, { validateDiscount: vi.fn().mockResolvedValue({ finalKobo: '3150000' }) } as any, billing as any, paystack as any, { pushBookingToGoogle: vi.fn() } as any, { announce: vi.fn() } as any);
   return { service: service_, prisma, tx, notifications, paystack };
