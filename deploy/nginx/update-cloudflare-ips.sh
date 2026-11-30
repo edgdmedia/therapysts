@@ -51,6 +51,8 @@ for f in "$REALIP" "$GEO"; do
 done
 cp "$TMP_REALIP" "$REALIP"
 cp "$TMP_GEO" "$GEO"
+# mktemp files are 0600, and cp gives a new file that mode.
+chmod 644 "$REALIP" "$GEO"
 if nginx -t 2>/dev/null; then
     systemctl reload nginx
     echo "Updated $REALIP and $GEO and reloaded nginx."
