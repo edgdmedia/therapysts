@@ -133,6 +133,11 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   const service = data.services.find((s) => s.id === state.serviceId) ?? null;
   const slot = data.slots.find((s) => s.id === state.slotId) ?? null;
   const total = service ? totalKobo(service, state, slot) : null;
+  // No payout account: card is off, and bank transfer (when offered) is the way to pay.
+  useEffect(() => {
+    if (!data.online && data.bankTransfer && state.payMethod === 'online') dispatch({ type: 'setPayMethod', method: 'transfer' });
+  }, [data.online, data.bankTransfer, state.payMethod]);
+  const cannotPay = BigInt(total || '0') > 0n && state.payMethod === 'online' && !data.online;
   const needsFormat = Boolean(slot && slotFormats(slot).length > 1);
 
   function bookingBody(extra: Record<string, unknown> = {}) {
@@ -249,7 +254,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
             ? `Try again · ${naira(total ?? '0')}`
             : `Pay ${naira(total ?? '0')}`
         : 'Continue';
-  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0);
+  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0) || (step === 4 && cannotPay);
   // Signed out on step 3, the account form's own button is how the client moves on.
   const showCta = !(step === 1 && data.services.length === 0) && !(step === 3 && !me);
   const onBack = state.step > state.firstStep ? () => dispatch({ type: 'back' }) : undefined;
@@ -295,6 +300,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
           state={state}
           dispatch={dispatch}
           bankTransfer={data.bankTransfer}
+          online={data.online}
           tenantId={practice.id}
           cancellationHours={practice.cancellationHours}
           showSummary={layout !== 'desktop'}

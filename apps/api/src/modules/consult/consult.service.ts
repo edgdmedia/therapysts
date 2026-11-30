@@ -32,6 +32,9 @@ import { profileTag, queuePurge } from '../practitioner-profile/profile-purge.jo
 /** A Paystack checkout: the page to send the payer to, and the code its pop-up opens with. */
 type StartedPayment = { url: string; accessCode: string };
 
+const NO_ONLINE_PAYMENTS =
+  "This practice isn't taking payments online yet. Please contact them to book, or choose bank transfer if it is offered.";
+
 /** Monday first, matching TherapistWeeklyTime.weekday. */
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -1570,12 +1573,17 @@ export class ConsultService {
     if (split.payoutAccountBroken) {
       throw new BadRequestException(await this.billing.payoutAccountRejected(tenantId, 'previously rejected'));
     }
+    // Without a payout subaccount Paystack settles the whole charge into the
+    // platform's own account, so the practice's money would sit with us.
+    if (!split.paystackSubaccountCode) {
+      throw new BadRequestException(NO_ONLINE_PAYMENTS);
+    }
     try {
       const pTx = await this.paystack.initializeTransaction({
         amount: Number(split.therapistPayoutKobo) + Number(split.platformFeeKobo),
         email,
         reference,
-        subaccount: split.paystackSubaccountCode || undefined,
+        subaccount: split.paystackSubaccountCode,
         bearer: 'subaccount',
         split: split.platformFeeBps / 100,
         callback_url: callbackUrl,
@@ -1589,6 +1597,12 @@ export class ConsultService {
       }
       throw new BadRequestException('Failed to initialize payment: ' + (message || 'Unknown error'));
     }
+  }
+
+  /** Clients can pay online only into a practice's own working payout account. */
+  async onlinePaymentsReady(tenantId: bigint): Promise<boolean> {
+    const split = await this.billing.calculateSplitPayout(tenantId, 0n);
+    return Boolean(split.paystackSubaccountCode) && !split.payoutAccountBroken;
   }
 
   async getBookingPaymentUrl(tenantId: bigint, bookingId: bigint, email: string) {

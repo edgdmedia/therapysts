@@ -71,6 +71,7 @@ export function ReviewPayStep({
   state,
   dispatch,
   bankTransfer,
+  online = true,
   tenantId,
   cancellationHours,
   showSummary = true,
@@ -80,6 +81,8 @@ export function ReviewPayStep({
   state: WizardState;
   dispatch: React.Dispatch<WizardAction>;
   bankTransfer: boolean;
+  /** False until the practice adds a payout account: card payments are refused. */
+  online?: boolean;
   tenantId: string;
   cancellationHours?: number | null;
   /** False on desktop, where the side card is the summary. */
@@ -179,11 +182,19 @@ export function ReviewPayStep({
       {/* BKG-09: once the booking exists, the time is held for 35 minutes while they pay. */}
       {state.holdExpiresAt && state.payMethod === 'online' ? <HoldCountdown expiresAt={state.holdExpiresAt} /> : null}
 
+      {BigInt(total || '0') > 0n && !online && !bankTransfer ? (
+        <AlertBanner title="This practice isn't taking payments online yet">
+          Please contact the practice to book this session.
+        </AlertBanner>
+      ) : null}
+
       <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="How you'd like to pay">
         <Eyebrow>How you'd like to pay</Eyebrow>
-        <PayOption checked={state.payMethod === 'online'} onChoose={() => dispatch({ type: 'setPayMethod', method: 'online' })} title="Pay online">
-          Card or bank, through Paystack. Payments processed securely by Paystack.
-        </PayOption>
+        {online ? (
+          <PayOption checked={state.payMethod === 'online'} onChoose={() => dispatch({ type: 'setPayMethod', method: 'online' })} title="Pay online">
+            Card or bank, through Paystack. Payments processed securely by Paystack.
+          </PayOption>
+        ) : null}
         {bankTransfer ? (
           <PayOption checked={state.payMethod === 'transfer'} onChoose={() => dispatch({ type: 'setPayMethod', method: 'transfer' })} title="Bank transfer">
             Your time is held for 48 hours while you transfer.

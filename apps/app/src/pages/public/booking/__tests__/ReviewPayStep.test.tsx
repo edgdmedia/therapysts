@@ -10,9 +10,9 @@ const { initialState, wizardReducer } = await import('../bookingWizard');
 const service = { id: '2', title: 'Individual therapy', durationMinutes: 50, priceKobo: '3500000' };
 const slot = { id: 't1', serviceId: null, therapistName: 'Sarah Smith', startsAt: '2026-10-06T10:30:00Z', endsAt: '', channel: 'VIDEO' };
 
-function Harness({ bankTransfer = true, start = {}, showSummary = true }: { bankTransfer?: boolean; start?: Record<string, unknown>; showSummary?: boolean }) {
+function Harness({ bankTransfer = true, online = true, start = {}, showSummary = true }: { bankTransfer?: boolean; online?: boolean; start?: Record<string, unknown>; showSummary?: boolean }) {
   const [state, dispatch] = useReducer(wizardReducer, { ...initialState({}), serviceId: '2', slotId: 't1', step: 4, ...start } as any);
-  return <ReviewPayStep service={service} slot={slot} state={state} dispatch={dispatch} bankTransfer={bankTransfer} tenantId="27" cancellationHours={24} showSummary={showSummary} />;
+  return <ReviewPayStep service={service} slot={slot} state={state} dispatch={dispatch} bankTransfer={bankTransfer} online={online} tenantId="27" cancellationHours={24} showSummary={showSummary} />;
 }
 
 beforeEach(() => post.mockReset());
@@ -46,6 +46,20 @@ describe('ReviewPayStep', () => {
   it('shows the chosen format on the summary line', () => {
     renderWithApp(<BothHarness start={{ format: 'IN_PERSON' }} />);
     expect(screen.getByText('In person')).toBeTruthy();
+  });
+
+  // No payout account: a card payment would land in the platform's account.
+  it('offers no card payment when the practice has no payout account', () => {
+    renderWithApp(<Harness online={false} bankTransfer={false} />);
+    expect(screen.queryByRole('radio', { name: /pay online/i })).toBeNull();
+    expect(screen.getByText("This practice isn't taking payments online yet")).toBeTruthy();
+  });
+
+  it('leaves bank transfer as the way to pay when card is off', () => {
+    renderWithApp(<Harness online={false} bankTransfer />);
+    expect(screen.queryByRole('radio', { name: /pay online/i })).toBeNull();
+    expect(screen.getByRole('radio', { name: /bank transfer/i })).toBeTruthy();
+    expect(screen.queryByText("This practice isn't taking payments online yet")).toBeNull();
   });
 
   it('summarises the session and the total', () => {

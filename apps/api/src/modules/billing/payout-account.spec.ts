@@ -61,7 +61,7 @@ describe('saving a payout account', () => {
 });
 
 describe('a subaccount Paystack rejects', () => {
-  function consult({ broken = false, rejects = true } = {}) {
+  function consult({ broken = false, rejects = true, code = 'ACCT_old' as string | null } = {}) {
     const prisma: any = {
       consultBooking: {
         findFirst: vi.fn().mockResolvedValue({ id: 7n, status: 'PENDING_PAYMENT', amountKobo: 2_500_000n, service: { priceKobo: 2_500_000n }, client: { email: 'c@x.ng' }, availability: { startsAt: new Date(Date.now() + 86_400_000), createdForBooking: false } }),
@@ -70,7 +70,7 @@ describe('a subaccount Paystack rejects', () => {
       tenant: { findUnique: vi.fn().mockResolvedValue({ slug: 'calm', customDomain: null, customDomainStatus: null }) },
     };
     const billing: any = {
-      calculateSplitPayout: vi.fn().mockResolvedValue({ therapistPayoutKobo: '2500000', platformFeeKobo: '0', paystackSubaccountCode: 'ACCT_old', tier: 'PRO', payoutAccountBroken: broken }),
+      calculateSplitPayout: vi.fn().mockResolvedValue({ therapistPayoutKobo: '2500000', platformFeeKobo: '0', paystackSubaccountCode: code, tier: 'PRO', payoutAccountBroken: broken }),
       payoutAccountRejected: vi.fn().mockResolvedValue("Online payment isn't available for this practice right now."),
     };
     const paystack: any = {
@@ -93,6 +93,20 @@ describe('a subaccount Paystack rejects', () => {
     const { service, paystack } = consult({ broken: true });
     await expect(service.getBookingPaymentUrl(1n, 7n, 'c@x.ng')).rejects.toThrow(/isn't available/);
     expect(paystack.initializeTransaction).not.toHaveBeenCalled();
+  });
+
+  // No subaccount at all: Paystack would settle the whole charge to the platform.
+  it('refuses to charge a practice with no payout account', async () => {
+    const { service, paystack, prisma } = consult({ code: null, rejects: false });
+    await expect(service.getBookingPaymentUrl(1n, 7n, 'c@x.ng')).rejects.toThrow(/isn't taking payments online yet/);
+    expect(paystack.initializeTransaction).not.toHaveBeenCalled();
+    expect(prisma.consultBooking.update).not.toHaveBeenCalled();
+  });
+
+  it('tells the booking page whether card payment is possible', async () => {
+    expect(await consult({ code: null }).service.onlinePaymentsReady(1n)).toBe(false);
+    expect(await consult({ broken: true }).service.onlinePaymentsReady(1n)).toBe(false);
+    expect(await consult().service.onlinePaymentsReady(1n)).toBe(true);
   });
 
   it('flags the account and notifies owners and admins only once', async () => {
