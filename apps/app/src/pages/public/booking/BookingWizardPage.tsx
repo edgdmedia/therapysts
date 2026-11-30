@@ -23,6 +23,7 @@ import { TimeStep } from './TimeStep';
 import { DetailsStep, type BookingClient } from './DetailsStep';
 import { ReviewPayStep, totalKobo } from './ReviewPayStep';
 import { ConfirmationStep, type ConfirmedBooking } from './ConfirmationStep';
+import { EmailCodePanel } from './EmailCodePanel';
 
 type BookingResponse = ConfirmedBooking & {
   status: string;
@@ -113,6 +114,8 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A free booking was refused until the client confirms their email (EmailCodePanel).
+  const [needsCode, setNeedsCode] = useState(false);
   const [confirmed, setConfirmed] = useState<{ booking: ConfirmedBooking; mode: 'paid' | 'transfer' } | null>(null);
   const lastBooking = useRef<BookingResponse | null>(null);
 
@@ -203,6 +206,11 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
       dispatch({ type: 'paid' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong';
+      // A free session waits for the client to confirm their email; nothing is held yet.
+      if ((err as { code?: string })?.code === 'EMAIL_CODE_REQUIRED') {
+        setNeedsCode(true);
+        return;
+      }
       if (/no longer available/i.test(message)) {
         dispatch({ type: 'slotTaken' });
       } else if (state.bookingId || lastBooking.current) {
@@ -258,7 +266,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
             ? `Try again · ${naira(total ?? '0')}`
             : `Pay ${naira(total ?? '0')}`
         : 'Continue';
-  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0) || (step === 4 && cannotPay);
+  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0) || (step === 4 && (cannotPay || needsCode));
   // Signed out on step 3, the account form's own button is how the client moves on.
   const showCta = !(step === 1 && data.services.length === 0) && !(step === 3 && !me);
   const onBack = state.step > state.firstStep ? () => dispatch({ type: 'back' }) : undefined;
@@ -309,6 +317,15 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
           cancellationHours={practice.cancellationHours}
           showSummary={layout !== 'desktop'}
         />
+        {needsCode ? (
+          <EmailCodePanel
+            email={me?.email}
+            onVerified={() => {
+              setNeedsCode(false);
+              void pay();
+            }}
+          />
+        ) : null}
       </>
     ) : null;
 

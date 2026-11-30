@@ -421,6 +421,36 @@ export class AuthService {
     }
   }
 
+  /**
+   * Free bookings ask a client to prove the email is theirs (launch audit 10):
+   * a client account is usable on creation, so without this anyone could book
+   * free sessions under any address. Proof is per practice profile, recorded
+   * in emailVerifiedAt; emailVerified (the login gate) is not touched.
+   */
+  async sendBookingCode(profileId: bigint) {
+    const profile = await this.prisma.profile.findUnique({
+      where: { id: profileId },
+      select: { id: true, email: true, tenantId: true, userId: true, emailVerifiedAt: true },
+    });
+    if (!profile?.userId) throw new NotFoundException('Sign in to book.');
+    if (profile.emailVerifiedAt) return { alreadyVerified: true };
+    await this.sendVerificationCode(profile.userId, profile, 'Enter this code to confirm your booking. It expires in 30 minutes.');
+    return { sent: true };
+  }
+
+  async verifyBookingCode(profileId: bigint, code: unknown) {
+    const profile = await this.prisma.profile.findUnique({ where: { id: profileId }, select: { id: true, userId: true } });
+    if (!profile?.userId) throw new NotFoundException('Sign in to book.');
+    const token = await this.prisma.token.findFirst({
+      where: { userId: profile.userId, type: 'email_verification', tokenHash: this.hashToken(String(code ?? '').trim()) },
+    });
+    if (!token) throw new BadRequestException('That code is not right. Check the email and try again.');
+    if (token.expiresAt < new Date()) throw new BadRequestException('That code has expired. Ask for a new one.');
+    await this.prisma.profile.update({ where: { id: profile.id }, data: { emailVerifiedAt: new Date() } });
+    await this.prisma.token.deleteMany({ where: { userId: profile.userId, type: 'email_verification' } });
+    return { verified: true };
+  }
+
   private async createEmailVerificationCode(userId: bigint) {
     const code = verificationCode();
     const tokenHash = this.hashToken(code);

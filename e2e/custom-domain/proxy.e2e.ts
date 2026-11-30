@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { PrismaClient } from '@prisma/client';
 
 /**
  * A client signs in and books on a practice's custom domain, with the API
@@ -83,6 +84,18 @@ test('a client signs up, stays signed in and books through the custom-domain pro
 
   const withoutCsrf = await call(page, 'POST', '/api/v1/consult/public/bookings', { body: booking, csrf: false });
   expect(withoutCsrf.status).toBe(403);
+
+  // A free session waits until the client proves the email is theirs.
+  const unconfirmed = await call(page, 'POST', '/api/v1/consult/public/bookings', { body: booking });
+  expect(unconfirmed.status, unconfirmed.body).toBe(403);
+  expect(JSON.parse(unconfirmed.body)).toMatchObject({ code: 'EMAIL_CODE_REQUIRED' });
+  const sent = await call(page, 'POST', '/api/v1/auth/booking-code');
+  expect(sent.status, sent.body).toBeLessThan(300);
+  // The code goes out by email, which this run cannot read: record the proof
+  // the way /v1/auth/booking-code/verify does.
+  const prisma = new PrismaClient();
+  await prisma.profile.updateMany({ where: { email: EMAIL }, data: { emailVerifiedAt: new Date() } });
+  await prisma.$disconnect();
 
   const booked = await call(page, 'POST', '/api/v1/consult/public/bookings', { body: booking });
   expect(booked.status, booked.body).toBe(201);

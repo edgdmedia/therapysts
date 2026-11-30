@@ -1307,7 +1307,7 @@ export class ConsultService {
     // are the profile's own.
     const client = await this.prisma.profile.findFirst({
       where: { id: clientProfileId, tenantId, role: 'CLIENT', status: 'active' },
-      select: { id: true, email: true, firstName: true, lastName: true, phone: true },
+      select: { id: true, email: true, firstName: true, lastName: true, phone: true, emailVerifiedAt: true },
     });
     if (!client) throw new ForbiddenException('Sign in as the client to book a session.');
     const serviceId = BigInt(dto.serviceId);
@@ -1380,6 +1380,17 @@ export class ConsultService {
     let discountResult = null;
     if (dto.discountCode) {
       discountResult = await this.discountService.validateDiscount(tenantId, dto.discountCode, price);
+    }
+
+    // A free session costs nothing to grab, so the client proves the email is
+    // theirs first (once per practice). Paid bookings are gated by Paystack.
+    // Checked before anything is held; the page sends a code and retries.
+    const free = (discountResult ? BigInt(discountResult.finalKobo) : BigInt(price ?? 0)) === 0n;
+    if (free && !client.emailVerifiedAt) {
+      throw new ForbiddenException({
+        message: 'Confirm your email to book this free session. We have a code for you.',
+        code: 'EMAIL_CODE_REQUIRED',
+      });
     }
 
     await assertWithinMonthlyLimit(this.prisma, tenantId, slot.tenant);

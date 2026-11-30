@@ -150,3 +150,44 @@ describe('the account invite on createClient', () => {
     expect(notifications.sendEmail).not.toHaveBeenCalled();
   });
 });
+
+// Launch audit 10: the code a client enters before a free booking.
+describe('booking code', () => {
+  function codeService(profile: Record<string, unknown> | null, token: Record<string, unknown> | null = null) {
+    const prisma: any = {
+      profile: { findUnique: vi.fn().mockResolvedValue(profile), update: vi.fn() },
+      token: { findFirst: vi.fn().mockResolvedValue(token), create: vi.fn(), deleteMany: vi.fn() },
+    };
+    const notifications: any = { sendEmail: vi.fn().mockResolvedValue({ success: true }) };
+    const service = new AuthService(prisma, { sign: vi.fn() } as any, notifications, {} as any, {} as any);
+    return { service, prisma, notifications };
+  }
+  const client = { id: 88n, email: 'ada@x.com', tenantId: TENANT, userId: 5n, emailVerifiedAt: null };
+
+  it('emails a code to a client who has not proven their email', async () => {
+    const { service, notifications, prisma } = codeService(client);
+    await expect(service.sendBookingCode(88n)).resolves.toEqual({ sent: true });
+    expect(prisma.token.create.mock.calls[0][0].data).toMatchObject({ userId: 5n, type: 'email_verification' });
+    expect(notifications.sendEmail.mock.calls[0][0]).toMatchObject({ to: 'ada@x.com', code: expect.stringMatching(/^\d{6}$/) });
+  });
+
+  it('sends nothing once the email is proven', async () => {
+    const { service, notifications } = codeService({ ...client, emailVerifiedAt: new Date() });
+    await expect(service.sendBookingCode(88n)).resolves.toEqual({ alreadyVerified: true });
+    expect(notifications.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('records the proof on this profile only, and spends the code', async () => {
+    const { service, prisma } = codeService(client, { id: 't', expiresAt: new Date(Date.now() + 60_000) });
+    await expect(service.verifyBookingCode(88n, '123456')).resolves.toEqual({ verified: true });
+    expect(prisma.profile.update).toHaveBeenCalledWith({ where: { id: 88n }, data: { emailVerifiedAt: expect.any(Date) } });
+    expect(prisma.token.deleteMany).toHaveBeenCalledWith({ where: { userId: 5n, type: 'email_verification' } });
+  });
+
+  it('refuses a wrong or expired code', async () => {
+    await expect(codeService(client, null).service.verifyBookingCode(88n, '000000')).rejects.toBeInstanceOf(BadRequestException);
+    const expired = codeService(client, { id: 't', expiresAt: new Date(Date.now() - 1000) });
+    await expect(expired.service.verifyBookingCode(88n, '123456')).rejects.toBeInstanceOf(BadRequestException);
+    expect(expired.prisma.profile.update).not.toHaveBeenCalled();
+  });
+});

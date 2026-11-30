@@ -23,7 +23,7 @@ function makeService({ claimCount = 1 }: { claimCount?: number } = {}) {
       update: vi.fn(),
     },
     profile: {
-      findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com' }),
+      findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0) }),
       create: vi.fn(),
     },
     consultBooking: { create: vi.fn().mockResolvedValue({ id: 100n }), update: vi.fn() },
@@ -44,7 +44,7 @@ function makeService({ claimCount = 1 }: { claimCount?: number } = {}) {
       }),
     },
     consultBooking: { count: vi.fn().mockResolvedValue(0) },
-    profile: { findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', firstName: 'Ada', lastName: 'Obi', phone: '080' }) },
+    profile: { findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0), firstName: 'Ada', lastName: 'Obi', phone: '080' }) },
     timeOff: { findMany: vi.fn().mockResolvedValue([]) },
     $transaction: vi.fn(async (cb: any) => cb(tx)),
   };
