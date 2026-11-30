@@ -141,7 +141,7 @@ this server — so a disk failure takes the database and every backup with it.
 `scripts/backup-database.sh` writes a second copy somewhere else.
 
 ```bash
-cd /home/unclutterdesk/app
+cd /home/therapysts/app
 
 # Report configuration without writing anything. Probes the database rather
 # than assuming: a URL being set says nothing about whether pg_dump can read it.
@@ -157,13 +157,13 @@ uploads off-host if configured, and prunes: 14 days locally, 90 days remote.
 ### Sending backups off the box — Cloudflare R2
 
 **1. Create the bucket.** Cloudflare dashboard → **R2 object storage** →
-**Create bucket**. Name it `unclutterdesk-backups`. Location can stay automatic.
+**Create bucket**. Name it `therapysts-backups`. Location can stay automatic.
 
 **2. Create a scoped API token.** On the R2 overview page → **Manage R2 API
 Tokens** → **Create API token**:
 
 - Permission: **Object Read & Write**
-- Scope it to `unclutterdesk-backups` only, not all buckets — this token lives
+- Scope it to `therapysts-backups` only, not all buckets — this token lives
   on the same server as the database, so it should not be able to touch anything
   else if that server is compromised.
 
@@ -175,19 +175,48 @@ the full **S3 API** endpoint.
 
 **4. Install the CLI on the server.**
 
+Ubuntu 24.04 has no `awscli` package, so use Amazon's installer (x86_64; on an
+ARM server use `awscli-exe-linux-aarch64.zip`):
+
 ```bash
-sudo apt-get update && sudo apt-get install -y awscli
-aws --version
+sudo apt-get install -y unzip
+cd /tmp && curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
+unzip -q awscliv2.zip && sudo ./aws/install && rm -rf aws awscliv2.zip
+aws --version   # aws-cli/2.x
 ```
 
-**5. Add the four variables** to `/home/unclutterdesk/app/.env`:
+**5. Make the encryption passphrase.** Every dump is encrypted (AES-256) before
+it leaves the server. Without the passphrase no backup can ever be opened, so
+store it in your password manager **before** anything else:
+
+```bash
+openssl rand -base64 48
+```
+
+Keep it out of the bucket and out of Cloudflare: whoever takes the bucket must
+not also have the key.
+
+**6. Add the five variables** to `/home/therapysts/app/.env`. The easy way does
+steps 5 and 6 together: it asks for the bucket, endpoint and keys, makes the
+passphrase (or keeps the one set), waits until you confirm you saved it, then
+writes the lines, backs up the old `.env`, sets it to 600 and runs `--check`:
+
+```bash
+cd /home/therapysts/app && ./scripts/setup-backup-env.sh
+```
+
+By hand, the lines are:
 
 ```ini
-BACKUP_S3_BUCKET=unclutterdesk-backups
+BACKUP_S3_BUCKET=therapysts-backups
 BACKUP_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 AWS_ACCESS_KEY_ID=<r2 access key id>
 AWS_SECRET_ACCESS_KEY=<r2 secret access key>
+BACKUP_ENCRYPTION_PASSPHRASE=<the passphrase from step 5>
 ```
+
+`chmod 600 /home/therapysts/app/.env` if it is not already: it now holds the key
+to every backup.
 
 Note `BACKUP_S3_ENDPOINT` is the account endpoint and does **not** include the
 bucket name — the script appends it.
@@ -198,13 +227,13 @@ run without one; and `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`, because
 aws-cli 2.23+ sends a CRC32 full-object checksum by default and R2 accepts CRC32
 only as a composite checksum, so uploads fail with the default.
 
-**6. Confirm and run one for real.**
+**7. Confirm and run one for real.**
 
 ```bash
-cd /home/unclutterdesk/app
+cd /home/therapysts/app
 ./scripts/backup-database.sh --check     # should name the bucket, not "NOT CONFIGURED"
 ./scripts/backup-database.sh             # dump, verify, upload
-aws s3 ls s3://unclutterdesk-backups/ --endpoint-url "$BACKUP_S3_ENDPOINT"
+aws s3 ls s3://therapysts-backups/ --endpoint-url "$BACKUP_S3_ENDPOINT"
 ```
 
 The listing should show one `nightly-*.dump`. If the upload fails, the local
@@ -222,13 +251,13 @@ crontab -e
 ```cron
 # Nightly at 02:15 UTC. cron runs with a minimal environment and does not read
 # .env, so the script's own loader is relied on — hence the cd.
-15 2 * * * cd /home/unclutterdesk/app && ./scripts/backup-database.sh >> /home/unclutterdesk/app/logs/backup.log 2>&1
+15 2 * * * cd /home/therapysts/app && ./scripts/backup-database.sh >> /home/therapysts/app/logs/backup.log 2>&1
 ```
 
 Two things to get right:
 
 ```bash
-mkdir -p /home/unclutterdesk/app/logs   # cron will not create it
+mkdir -p /home/therapysts/app/logs   # cron will not create it
 timedatectl | grep "Time zone"          # cron uses the server clock, not UTC
 ```
 
@@ -238,7 +267,7 @@ set the schedule accordingly. Confirm the entry took with `crontab -l`.
 Check it actually ran the next morning:
 
 ```bash
-tail -20 /home/unclutterdesk/app/logs/backup.log
+tail -20 /home/therapysts/app/logs/backup.log
 ```
 
 A silent log the morning after means cron did not run it — the usual causes are
@@ -254,16 +283,35 @@ heartbeat if you want to be told.
 **A backup you have never restored is not a backup.** Do this once, now, while
 nothing is wrong:
 
+Restore from the **off-host** copy, since that is the one you will need after a
+disk failure. As the `therapysts` user:
+
 ```bash
-createdb unclutterdesk_restore_test
-pg_restore --dbname=unclutterdesk_restore_test --no-owner --no-acl \
-  "$HOME/backups/unclutterdesk/$(ls -t "$HOME/backups/unclutterdesk" | head -1)"
+cd /home/therapysts/app && set -a && . ./.env && set +a
+export AWS_DEFAULT_REGION=auto
 
-psql unclutterdesk_restore_test -c 'SELECT count(*) FROM "Tenant";'
-psql unclutterdesk_restore_test -c 'SELECT count(*) FROM "ClinicalNote";'
+# Fetch the newest encrypted backup from R2
+LATEST=$(aws s3 ls "s3://$BACKUP_S3_BUCKET/" --endpoint-url "$BACKUP_S3_ENDPOINT" | awk '{print $4}' | grep '^nightly-' | sort | tail -1)
+aws s3 cp "s3://$BACKUP_S3_BUCKET/$LATEST" /tmp/restore-test.dump.enc --endpoint-url "$BACKUP_S3_ENDPOINT"
 
-dropdb unclutterdesk_restore_test
+# Decrypt with the passphrase (the same settings the script encrypts with)
+printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+  -in /tmp/restore-test.dump.enc -out /tmp/restore-test.dump -pass stdin
+
+# Restore into a scratch database and compare with production
+createdb therapysts_restore_test
+pg_restore --dbname=therapysts_restore_test --no-owner --no-acl /tmp/restore-test.dump
+psql therapysts_restore_test -c 'SELECT count(*) FROM "Tenant";'
+psql therapysts_restore_test -c 'SELECT count(*) FROM "ClinicalNote";'
+psql therapysts -c 'SELECT count(*) FROM "Tenant";'
+psql therapysts -c 'SELECT count(*) FROM "ClinicalNote";'
+
+# Clean up: the decrypted file is every clinical note in the clear
+dropdb therapysts_restore_test
+rm -f /tmp/restore-test.dump /tmp/restore-test.dump.enc
 ```
 
-The counts should match production. If `pg_restore` errors, the backups have
-been failing quietly and now is a much better time to find out.
+The counts should match production (give or take what changed since the
+backup). If decryption or `pg_restore` fails, the backups have been failing
+quietly and now is a much better time to find out. Repeat the drill every few
+months, and whenever the passphrase or the bucket changes.

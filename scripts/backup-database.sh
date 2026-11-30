@@ -78,7 +78,9 @@ read_from_env_file() {
     return 0
 }
 
-for setting in DATABASE_URL BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT BACKUP_ENCRYPTION_PASSPHRASE; do
+# The R2 keys too: the runbook puts them in .env, and cron has no other way to
+# get them, so without these the nightly upload failed for want of credentials.
+for setting in DATABASE_URL BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT BACKUP_ENCRYPTION_PASSPHRASE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
     read_from_env_file "$setting"
 done
 
