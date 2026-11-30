@@ -243,3 +243,46 @@ describe('the verbose auth trace', () => {
     });
   });
 });
+
+// Who has an account on a therapy platform is sensitive: a client's account
+// says they see a therapist. These answers must not differ by account state.
+describe('password reset and resend-verification do not reveal accounts', () => {
+  const unverified = { id: 4n, tenantId: 1n, userId: 7n, email: 'ada@practice.ng', emailVerified: false };
+
+  it('forgot-password answers an unknown email, a real one and a failed send the same', async () => {
+    const unknown = await makeService({ user: { findUnique: vi.fn().mockResolvedValue(null) } });
+    const real = await makeService();
+    const failing = await makeService();
+    failing.notifications.sendEmail.mockResolvedValue({ success: false, error: 'smtp down' });
+
+    const answers = await Promise.all([
+      unknown.service.forgotPassword({ email: 'nobody@example.com' }),
+      real.service.forgotPassword({ email: 'ada@practice.ng' }),
+      failing.service.forgotPassword({ email: 'ada@practice.ng' }),
+    ]);
+    expect(answers[1]).toEqual(answers[0]);
+    expect(answers[2]).toEqual(answers[0]);
+    expect(real.notifications.sendEmail).toHaveBeenCalled();
+    expect(captured()).toMatch(/delivery failed/);
+  });
+
+  it('resend-verification answers unknown, verified, unverified and a failed send the same', async () => {
+    const unknown = await makeService({ user: { findUnique: vi.fn().mockResolvedValue(null) } });
+    const verified = await makeService();
+    const pending = await makeService();
+    pending.prisma.profile.findFirst.mockResolvedValue(unverified);
+    const failing = await makeService();
+    failing.prisma.profile.findFirst.mockResolvedValue(unverified);
+    failing.notifications.sendEmail.mockResolvedValue({ success: false, error: 'smtp down' });
+
+    const answers = await Promise.all([
+      unknown.service.resendVerification({ email: 'nobody@example.com' }),
+      verified.service.resendVerification({ email: 'ada@practice.ng' }),
+      pending.service.resendVerification({ email: 'ada@practice.ng' }),
+      failing.service.resendVerification({ email: 'ada@practice.ng' }),
+    ]);
+    for (const a of answers) expect(a).toEqual(answers[0]);
+    expect(pending.notifications.sendEmail).toHaveBeenCalled();
+    expect(verified.notifications.sendEmail).not.toHaveBeenCalled();
+  });
+});
