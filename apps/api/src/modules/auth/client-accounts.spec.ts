@@ -71,6 +71,31 @@ describe('clientSignup', () => {
     });
     await expect(service.clientSignup(TENANT, { firstName: 'A', lastName: '', email: 'ada@x.com', password: 'password1234' }, {} as any)).rejects.toBeInstanceOf(ConflictException);
   });
+
+  // An account from another practice: typing its email must not be enough to
+  // get a session on it.
+  it('refuses another practice’s account without that account’s password', async () => {
+    const hash = await (await import('bcryptjs')).hash('the-real-password', 4);
+    const { service, prisma, sessions } = make({
+      userEmail: 'ada@x.com',
+      user: { id: 5n, password: hash, status: 'active', profiles: [] },
+    });
+    await expect(service.clientSignup(TENANT, { firstName: 'Mallory', lastName: '', email: 'ada@x.com', password: 'guessed12345' }, {} as any)).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.profile.create).not.toHaveBeenCalled();
+    expect(sessions.startSession).not.toHaveBeenCalled();
+  });
+
+  it('adds this practice to an existing account when its password is right', async () => {
+    const hash = await (await import('bcryptjs')).hash('the-real-password', 4);
+    const { service, prisma, sessions } = make({
+      userEmail: 'ada@x.com',
+      user: { id: 5n, password: hash, status: 'active', profiles: [] },
+    });
+    await service.clientSignup(TENANT, { firstName: 'Ada', lastName: 'O', email: 'ada@x.com', password: 'the-real-password' }, {} as any);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(prisma.profile.create.mock.calls[0][0].data).toMatchObject({ tenantId: TENANT, userId: 5n });
+    expect(sessions.startSession).toHaveBeenCalled();
+  });
 });
 
 describe('clientSetPassword', () => {

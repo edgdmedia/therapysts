@@ -1325,6 +1325,15 @@ export class AuthService {
     if (existingUser && existingUser.profiles.length) {
       throw new ConflictException('You already have an account at this practice. Sign in to continue.');
     }
+    // An account from another practice joins this one only with its own
+    // password. Without this check, anyone typing someone else's email got a
+    // session on that person's account: bookings in their name, their device
+    // list, and "sign out everywhere" against them.
+    if (existingUser && !(existingUser.password && (await bcrypt.compare(password, existingUser.password)))) {
+      throw new ConflictException(
+        'This email already has a Therapysts account. Enter that account’s password here to add this practice, or reset it if you have forgotten it.',
+      );
+    }
 
     const hash = await bcrypt.hash(password, 10);
     const user =
