@@ -16,6 +16,10 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/(pricing\/?)?$/],
         // Otherwise the precache answers / with index.html before the denylist is checked.
         directoryIndex: null,
+        // New cache name: browsers that stored the Desk home as index.html
+        // (before wrangler.jsonc's html_handling fix) would keep it, since
+        // index.html's own revision hash did not change.
+        cacheId: 'therapysts-shell-v2',
       },
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'],
       manifest: {
