@@ -1,10 +1,11 @@
-import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { createHmac, timingSafeEqual, randomBytes, randomUUID, createHash } from 'crypto';
 import { JWT_SECRET } from '../../common/auth.config';
 import type { auth as authNs } from '@googleapis/calendar';
 type OAuth2Client = InstanceType<typeof authNs.OAuth2>;
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { lazyModule } from '../../common/lazy-module';
+import { decryptField, encryptField, isEncrypted } from '../../common/field-encryption';
 import { apiOrigin, ICAL_UID_DOMAIN, tenantWebOrigin } from '../../common/origins';
 import { joinLinkFor } from '../video/room-links';
 import { PLAN_SELECT, practiceEntitlements, requiredTierFor } from '../entitlements/entitlements';
@@ -19,8 +20,35 @@ import { EntitlementError } from '../entitlements/entitlement.error';
 const loadGoogle = lazyModule<typeof import('@googleapis/calendar')>(() => import('@googleapis/calendar'), (m) => (m?.calendar ? m : m.default));
 
 @Injectable()
-export class CalendarService {
+export class CalendarService implements OnModuleInit {
   private readonly logger = new Logger(CalendarService.name);
+
+  /**
+   * Tokens saved before encryption are plaintext; encrypt them in place.
+   * Idempotent (encrypted values are skipped) and never fatal: decryptField
+   * still reads a plaintext token, so a failure here only delays the rewrite.
+   */
+  async onModuleInit() {
+    try {
+      const plain = await this.prisma.consultTherapistProfile.findMany({
+        where: { googleRefreshToken: { not: null }, NOT: { googleRefreshToken: { startsWith: 'enc.v1.' } } },
+        select: { tenantId: true, profileId: true, googleRefreshToken: true },
+      });
+      for (const row of plain) {
+        const sealed = encryptField(row.googleRefreshToken);
+        if (sealed && isEncrypted(sealed)) {
+          // Only if still that same plaintext: a reconnect meanwhile wins.
+          await this.prisma.consultTherapistProfile.updateMany({
+            where: { tenantId: row.tenantId, profileId: row.profileId, googleRefreshToken: row.googleRefreshToken },
+            data: { googleRefreshToken: sealed },
+          });
+        }
+      }
+      if (plain.length) this.logger.log(`Encrypted ${plain.length} stored Google refresh token(s)`);
+    } catch (err) {
+      this.logger.warn(`Could not encrypt stored Google refresh tokens: ${(err as Error).message}`);
+    }
+  }
 
   constructor(private readonly prisma: PrismaService) {
     // Must match an "Authorized redirect URI" on the Google OAuth client
@@ -39,7 +67,8 @@ export class CalendarService {
   private async oauthClient(refreshToken?: string): Promise<OAuth2Client> {
     const google = await loadGoogle();
     const client = new google.auth.OAuth2(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, CalendarService.redirectUri());
-    if (refreshToken) client.setCredentials({ refresh_token: refreshToken });
+    // Stored encrypted (encryptField); a token saved before that is plaintext and passes through.
+    if (refreshToken) client.setCredentials({ refresh_token: decryptField(refreshToken) ?? undefined });
     return client;
   }
 
@@ -160,7 +189,9 @@ export class CalendarService {
     // profile in another practice.
     const updated = await this.prisma.consultTherapistProfile.updateMany({
       where: { tenantId, profileId },
-      data: { googleRefreshToken: tokens.refresh_token },
+      // Encrypted at rest: with this token anyone holding a copy of the
+      // database could read and change the therapist's calendar.
+      data: { googleRefreshToken: encryptField(tokens.refresh_token) },
     });
 
     if (updated.count === 0) {
@@ -184,7 +215,7 @@ export class CalendarService {
     if (!row?.googleRefreshToken) return { disconnected: true };
 
     try {
-      await (await this.oauthClient()).revokeToken(row.googleRefreshToken);
+      await (await this.oauthClient()).revokeToken(decryptField(row.googleRefreshToken)!);
     } catch (err) {
       // Already revoked from the Google side, or Google unreachable: the token
       // is deleted below either way, so it can no longer be used from here.
