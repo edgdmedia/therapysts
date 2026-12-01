@@ -98,23 +98,53 @@ verified this app" and at most 100 new users can connect.
 > events, and the broader calendar scope would also allow changing calendars and
 > their sharing, which we do not need. We do not read or use any other event.
 
-**Demo video** (upload to YouTube as **Unlisted**, in English, 2 to 4 minutes,
-showing the browser address bar):
+### Demo video
 
-1. Sign in to Therapysts as a therapist and open **My profile → Video sessions**.
-2. Click **Connect Google Calendar**. Show the Google consent screen with the app
-   name "Therapysts" and the calendar permission, and grant it.
-3. Back in Therapysts, choose **Google Meet** and save.
-4. As a client, book a session on the practice's booking page.
-5. Open Google Calendar: show the new event, its time, description and Meet link.
-6. Reschedule the booking in Therapysts; show the event moved in Google Calendar.
-7. Cancel it; show the event removed.
-8. Back in My profile, click **Disconnect**; show the confirmation and that Google
-   Meet is now unavailable.
+Google wants one continuous, real screen recording: the real app, the real
+consent screen, the address bar visible. No AI-made or animated video.
+Upload to YouTube as **Unlisted**, in English, 2 to 4 minutes.
 
-Say out loud, or show as captions, what each step demonstrates, especially that
-the app only touches events it created. Reviewers reject videos that do not tie
-the scope to what is on screen, and links they cannot open.
+**Before you record**
+
+- The app is **In production** (Audience → Publish app), so the consent screen
+  is the one reviewers will see. If you record while it is in Testing, the
+  Google account you use must be a listed test user.
+- The therapist account's practice is on a plan with Google Meet (Starter or
+  above, or complimentary).
+- If that therapist is already connected, click **Disconnect** first, so the
+  video starts from "not connected".
+- A second email you can open, for the client (a free session asks the client
+  for an emailed code; a paid one needs a real card, so use a free service).
+- Two browser windows side by side, each with its address bar visible:
+  - **Window A:** a normal window, signed in to Therapysts as the therapist.
+  - **Window B:** a private window, for the client and Google Calendar.
+- Google Calendar is open in a tab of window A, signed in to the **same** Google
+  account you will connect, on the week of the booking.
+- macOS: **Cmd + Shift + 5 → Record Selected Portion** around both windows,
+  **Options → Microphone** if you narrate.
+
+**Recording, step by step** (say each line, or leave it for the captions)
+
+| # | Do | Say / caption |
+|---|---|---|
+| 1 | Window A: `https://therapysts.app/dashboard/profile`, tab **This practice**. Scroll to **Video sessions**. | "Therapysts is practice software for therapists. Connecting Google Calendar is optional." |
+| 2 | Click **Connect Google Calendar**. | "The therapist chooses to connect their own Google account." |
+| 3 | On Google's screen, pick the account. **Pause** on the consent screen so the name **Therapysts** and the calendar permission are readable, then **Continue / Allow**. | "Therapysts asks for one permission: to manage calendar events." |
+| 4 | Back in Therapysts, it says "Google Calendar is connected". Choose **Google Meet**, click **Save**. | "Connected. The therapist picks Google Meet for video sessions." |
+| 5 | Window B: open the practice's booking page (`https://<slug>.therapysts.app/book`), choose the free service and a time, create the client account, enter the emailed code, **Confirm booking**. | "A client books a session." |
+| 6 | Window A → Google Calendar tab, refresh. Open the new event: title, time, description, **Join with Google Meet**. | "Therapysts added the booking to the therapist's calendar, with a Meet link." |
+| 7 | Therapysts → **Sessions**, open the session, **Move**, pick another time, save. Back to Google Calendar, refresh: the event moved. | "When the session moves in Therapysts, the event moves too." |
+| 8 | Open the session again, **Cancel session**, confirm. Google Calendar, refresh: the event is gone. | "When it is cancelled, the event is removed." |
+| 9 | Google Calendar: show another event of yours, untouched. | "Therapysts only touches events it created for its bookings. It never reads or changes anything else." |
+| 10 | Therapysts → My profile → **This practice** → **Disconnect**, confirm. It shows "Connect Google Calendar" again and Google Meet is unavailable. | "The therapist can disconnect at any time. Access is revoked at Google and the token deleted." |
+| 11 | Optional: open `https://myaccount.google.com/connections`, show Therapysts no longer listed. | "Access is gone from the Google account as well." |
+
+Then send the raw recording (`.mov`) to have captions and an opening and closing
+card added, if you did not narrate. Keep the footage unedited apart from
+trimming the start and end: cutting mid-flow can look staged.
+
+Reviewers reject videos that do not tie the scope to what is on screen, and
+links they cannot open (check the Unlisted link in a private window first).
 
 Google replies by email to the developer contact. Answer follow-ups from that
 thread; the review continues there.
