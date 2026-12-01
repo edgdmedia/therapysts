@@ -16,6 +16,7 @@ import {
   planHighlights,
   type Plan,
 } from '../lib/plans';
+import { DESK_FEATURES, DESK_TRUST } from '../lib/home';
 
 /*
  * The Desk's home, served on the app's own domain (the app Worker hands its
@@ -54,15 +55,8 @@ const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
 const sample = { name: 'Dr. Folake Adeyemi', handle: 'folake' };
 const initials = sample.name.replace(/^Dr\.\s*/, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2);
 
-const features = [
-  { t: 'Online booking', d: 'Your hours, services and fees. Clients pick a time straight from your profile.' },
-  { t: 'Payments in naira', d: 'Paystack card payments on every plan, and bank transfer from Starter up.' },
-  { t: 'Video sessions', d: 'A secure session link with every booking. No extra app for your clients.' },
-  { t: 'Intake and consent', d: 'Forms clients fill before the first session, kept with their record.' },
-  { t: 'Notes and assessments', d: 'Encrypted session notes, with PHQ-9 and GAD-7 scored for you.' },
-  { t: 'Hours log', d: 'Every session logged for supervision and training requirements.' },
-];
-const trust = ['No card needed', 'Payments in naira', 'Encrypted session notes', 'PHQ-9 and GAD-7 scored'];
+const features = DESK_FEATURES;
+const trust = DESK_TRUST;
 ---
 <SitePage
   title="Therapysts Desk · Practice software for therapists"
@@ -127,7 +121,7 @@ const trust = ['No card needed', 'Payments in naira', 'Encrypted session notes',
             </div>
           </div>
         </div>
-        <ol class="feature-grid">
+        <ol class="feature-grid feature-grid-2">
           {features.map((f, i) => (
             <li>
               <span class="feature-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
