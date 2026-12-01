@@ -105,6 +105,27 @@ the main nav (and in the mobile bottom nav/More list, line ~154, if that has
 an order). Keep its `tourId: 'nav-settings'`; check the product tour
 (`git grep -n nav-settings`) still points at it.
 
+### B4. The active menu item is still Unclutter Desk green
+The owner sees the selected sidebar item in the old Unclutter Desk green.
+The base tokens are already Therapysts blue (`packages/ui/src/tokens/colors.css`:
+`--desk-sidebar-active` #1E3F7A, `--desk-pine-400` #6189CC,
+`--desk-nav-active-bg` in `elevation.css`), so find the real source first:
+- the practice brand colour applied through `BrandProvider` (`apps/app/src/App.tsx`
+  `practiceBrand`, `packages/ui` brand slots): a default or fallback primary
+  colour that is still Unclutter green, in code, the tenant default, or the
+  seed/demo data;
+- `--desk-active` (#1F7A4D, a green success token) or any other green used for
+  an active/selected nav state in `NavItem.tsx`, `Sidebar.tsx`, `BottomNav`,
+  the settings tab hub, or `apps/app/src/index.css`;
+- `git grep -niE "1F7A4D|#2e7d5b|unclutter.*(green|primary)|emerald|green-[0-9]"`
+  in shell/nav code.
+Fix it at the source so the active state uses the Therapysts brand (see
+`packages/ui/src/brand/therapysts/tokens.json`), keeping 4.5:1 contrast.
+If the green is a practice's own chosen brand colour, the nav should not use
+it for the active state on the dark sidebar unless that is the documented
+design; say in the report which it was. Don't change `--desk-active` itself
+where it means "success" (badges, confirmations).
+
 ## Rules
 - Use the existing design tokens (`packages/ui/src/tokens`) and components;
   no new colours, fonts or libraries.
