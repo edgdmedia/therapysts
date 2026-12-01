@@ -46,3 +46,23 @@ for (const path of ['/privacy', '/terms']) {
     expect(scrollWidth, `${path} is wider than the screen`).toBeLessThanOrEqual(clientWidth);
   });
 }
+
+/* ── The 1 Dec 2026 design adjustments, on the pages as they are served ─────
+   These are about markup a unit test can't see (does the list actually render
+   as a list, does the comparison table have its headers), so they run here,
+   against the built Worker, not against a copy of the component source. */
+
+const HOMES = ['/', '/desk'];
+
+for (const path of HOMES) {
+  test(`${path}: the hero's headline rotates without a pause control and rests on one line when motion is reduced`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path, { waitUntil: 'load' });
+    expect(await page.locator('.rotator-pause').count()).toBe(0);
+    expect(await page.getByText('Pause headlines').count()).toBe(0);
+    const items = page.locator('.rotator-item');
+    expect(await items.count()).toBeGreaterThan(1);
+    await expect(items.nth(0)).toBeVisible();
+    await expect(items.nth(1)).toBeHidden();
+  });
+}
