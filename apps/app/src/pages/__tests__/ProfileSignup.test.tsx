@@ -28,8 +28,19 @@ function Where() {
   return <p data-testid="where">{`${location.pathname} ${JSON.stringify(location.state ?? {})}`}</p>;
 }
 
+const NOTICE = {
+  key: 'staff',
+  version: '2026-12-01',
+  heading: 'Where your data is stored.',
+  body: 'Therapysts stores your account data on servers in Germany.',
+  checkboxes: [{ type: 'transfer_staff', label: 'I consent to my personal data being transferred outside Nigeria as described above.' }],
+  footer: null,
+  hash: 'h',
+};
+
 beforeEach(() => {
   get.mockImplementation(async (url: string) => {
+    if (url === '/v1/consents/notice/staff') return NOTICE;
     if (url === '/v1/auth/profile-templates') return [{ key: 'private-practice-counsellor', title: 'Counsellor in private practice', description: '' }];
     if (url.startsWith('/v1/auth/handle-check')) {
       const handle = new URL(url, 'https://x').searchParams.get('handle');
@@ -52,7 +63,11 @@ function fill() {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'folake@example.com' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Str0ng!pass' } });
   fireEvent.change(screen.getByLabelText('What kind of practitioner are you?'), { target: { value: 'PSYCHOLOGIST' } });
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByLabelText(/I agree to the/));
+}
+
+async function consent() {
+  fireEvent.click(await screen.findByLabelText(/transferred outside Nigeria/));
 }
 
 describe('profile-first signup', () => {
@@ -69,7 +84,11 @@ describe('profile-first signup', () => {
     await screen.findByText(/is yours to take/);
     fireEvent.change(await screen.findByLabelText('Start from a template (optional)'), { target: { value: 'private-practice-counsellor' } });
 
+    // GAID Art. 18(1): the transfer notice, unticked, keeps the button off until it is ticked.
     const submit = screen.getByRole('button', { name: 'Create my free profile' }) as HTMLButtonElement;
+    expect(((await screen.findByLabelText(/transferred outside Nigeria/)) as HTMLInputElement).checked).toBe(false);
+    expect(submit.disabled).toBe(true);
+    await consent();
     expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
 
@@ -77,6 +96,7 @@ describe('profile-first signup', () => {
       expect(post).toHaveBeenCalledWith('/v1/auth/register-profile', {
         firstName: 'Folake', lastName: 'Adeyemi', email: 'folake@example.com', password: 'Str0ng!pass',
         handle: 'folake-adeyemi', kind: 'PSYCHOLOGIST', templateKey: 'private-practice-counsellor',
+        consent: { version: '2026-12-01', accepted: ['transfer_staff'] },
       }),
     );
     expect((await screen.findByTestId('where')).textContent).toBe('/verify-email {"email":"folake@example.com","emailSent":true,"returnTo":"/dashboard/profile"}');
@@ -102,6 +122,7 @@ describe('profile-first signup', () => {
     post.mockRejectedValue(new Error('An account with this email already exists. Please log in or reset your password.'));
     renderWithApp(<ProfileSignupPage />, { route: '/signup?intent=profile' });
     fill();
+    await consent();
     await screen.findByText(/is yours to take/);
     fireEvent.click(screen.getByRole('button', { name: 'Create my free profile' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/already exists/);

@@ -1,3 +1,4 @@
+import { ConsentModule } from '../consent/consent.module';
 import { Module } from '@nestjs/common';
 import { IntakeController } from './intake.controller';
 import { IntakeService } from './intake.service';
@@ -7,7 +8,7 @@ import { RequestModule } from '../requests/request.module';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Module({
-  imports: [RequestModule],
+  imports: [RequestModule, ConsentModule],
   controllers: [IntakeController],
   providers: [IntakeService, DefaultFormsService, FormTemplateService, PrismaService],
   exports: [IntakeService, DefaultFormsService, FormTemplateService],

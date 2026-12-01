@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { ConsentNotice, consentComplete, useMyConsents, type GivenConsent } from '../../../components/consent/ConsentNotice';
 import { useSearchParams } from 'react-router-dom';
 import { Button, tenantBrandStyle } from '@therapysts/ui';
 import { API_BASE, api, getSubdomainTenantSlug } from '../../../utils/apiClient';
@@ -133,6 +134,11 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
     profile && (profile.role === 'CLIENT' || profile.type === 'user')
       ? { firstName: profile.firstName, lastName: profile.lastName, email: profile.email, phone: (profile as { phone?: string | null }).phone ?? null }
       : null;
+  // GAID Art. 18(1): health data and transfers abroad, asked once per practice, before payment.
+  const consents = useMyConsents(Boolean(me));
+  const [consent, setConsent] = useState<GivenConsent | null>(null);
+  const consentNeeded = consents.missing.length > 0;
+  const consentReady = !consentNeeded || consentComplete(consents.notice, consent, consents.missing);
   const service = data.services.find((s) => s.id === state.serviceId) ?? null;
   const slot = data.slots.find((s) => s.id === state.slotId) ?? null;
   const total = service ? totalKobo(service, state, slot) : null;
@@ -153,6 +159,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
       notes: state.note.trim() || undefined,
       format: state.format ?? undefined,
       discountCode: state.discount.status === 'applied' ? state.discount.code : undefined,
+      ...(consentNeeded && consent ? { consent } : {}),
       ...extra,
     };
   }
@@ -211,6 +218,13 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
         setNeedsCode(true);
         return;
       }
+      // The notice changed while the page was open: show the new one.
+      if ((err as { code?: string })?.code === 'CONSENT_REQUIRED') {
+        consents.reload();
+        setConsent(null);
+        setError(message);
+        return;
+      }
       if (/no longer available/i.test(message)) {
         dispatch({ type: 'slotTaken' });
       } else if (state.bookingId || lastBooking.current) {
@@ -266,7 +280,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
             ? `Try again · ${naira(total ?? '0')}`
             : `Pay ${naira(total ?? '0')}`
         : 'Continue';
-  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0) || (step === 4 && (cannotPay || needsCode));
+  const ctaDisabled = !canContinue(state, Boolean(me), needsFormat) || (step === 1 && data.services.length === 0) || (step === 4 && (cannotPay || needsCode || !consents.loaded || !consentReady));
   // Signed out on step 3, the account form's own button is how the client moves on.
   const showCta = !(step === 1 && data.services.length === 0) && !(step === 3 && !me);
   const onBack = state.step > state.firstStep ? () => dispatch({ type: 'back' }) : undefined;
@@ -317,6 +331,9 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
           cancellationHours={practice.cancellationHours}
           showSummary={layout !== 'desktop'}
         />
+        {consentNeeded && consents.notice ? (
+          <ConsentNotice notice={consents.notice} value={consent} onChange={setConsent} only={consents.missing} idPrefix="booking-consent" />
+        ) : null}
         {needsCode ? (
           <EmailCodePanel
             email={me?.email}

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConsentService } from '../consent/consent.service';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -43,7 +44,18 @@ export class AssessmentService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationService,
     private readonly instruments: InstrumentService,
+    @Optional() private readonly consents?: ConsentService,
   ) {}
+
+  /** No assessment is sent to a client who has not consented to health data being recorded, or withdrew it. */
+  private async assertHealthConsent(tenantId: bigint, clientProfileId: bigint) {
+    if (!this.consents) return;
+    if (!(await this.consents.active('client', clientProfileId, tenantId)).has('health_client')) {
+      throw new BadRequestException(
+        "This client hasn't consented to health information being recorded, so assessments can't be sent. Record their consent on the client's page first.",
+      );
+    }
+  }
 
   private async plan(tenantId: bigint): Promise<PracticeEntitlements> {
     const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: PLAN_SELECT });
@@ -129,6 +141,7 @@ export class AssessmentService {
     bookingId: bigint,
     keys: string[],
   ): Promise<SessionAssessment[]> {
+    await this.assertHealthConsent(tenantId, clientProfileId);
     const plan = await this.plan(tenantId);
     const existing = await this.prisma.assessmentAssignment.findMany({
       where: { tenantId, clientProfileId, bookingId, status: { in: ['SENT', 'COMPLETED'] } },
@@ -192,6 +205,7 @@ export class AssessmentService {
     });
     if (!client) throw new NotFoundException('That client could not be found.');
     if (!client.email) throw new BadRequestException('This client has no email address to send the assessment to.');
+    await this.assertHealthConsent(tenantId, client.id);
 
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },

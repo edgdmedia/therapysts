@@ -9,9 +9,12 @@ import { VideoRouter } from './video-router.service';
 import { VideoRoomService } from './video-room.service';
 import { VideoController } from './video.controller';
 import { VideoWebhookController } from './video-webhook.controller';
+import { ConsentModule } from '../consent/consent.module';
+import { NotificationsModule } from '../notifications/notification.module';
 
 /** VID-01: session video rooms (Daily, then JaaS, then a link) and their usage. */
 @Module({
+  imports: [ConsentModule, NotificationsModule],
   controllers: [VideoController, VideoWebhookController],
   providers: [
     PrismaService,

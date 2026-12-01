@@ -47,7 +47,7 @@ export class AuthController {
     @Req() req: TenantRequest,
     @Body() dto: any,
   ) {
-    const result = await this.authService.register(req.tenantId, dto);
+    const result = await this.authService.register(req.tenantId, dto, deviceOf(req));
     return result;
   }
 
@@ -55,8 +55,8 @@ export class AuthController {
   @Post('register-profile')
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @ApiOperation({ summary: 'Sign up for a free therapist profile' })
-  async registerProfile(@Body() dto: Record<string, unknown>) {
-    return this.authService.registerProfile(dto ?? {});
+  async registerProfile(@Req() req: TenantRequest, @Body() dto: Record<string, unknown>) {
+    return this.authService.registerProfile(dto ?? {}, deviceOf(req));
   }
 
   /** Live feedback on the signup form: is this handle free? Says nothing about who holds a taken one. */

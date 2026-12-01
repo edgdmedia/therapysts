@@ -1,3 +1,6 @@
+import { CLIENT_CONSENTS, ConsentService, type GivenConsent } from '../consent/consent.service';
+import type { ConsentType } from '../consent/consent-notices';
+import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, NotFoundException, Optional } from '@nestjs/common';
 import { BookingNotifier } from '../notifications/booking-notifier.service';
 import { reviewInviteTokenValid } from '../consult/review-invite';
@@ -36,6 +39,7 @@ export class IntakeService {
     private readonly prisma: PrismaService,
     @Optional() private readonly notifier?: BookingNotifier,
     @Optional() private readonly jobs?: JobsService,
+    @Optional() private readonly consents?: ConsentService,
   ) {}
 
   /**
@@ -325,9 +329,10 @@ export class IntakeService {
     clientEmail?: string;
     clientName?: string;
     answersJson: Record<string, any>;
-  }) {
+    consent?: GivenConsent;
+  }, device?: DeviceInfo) {
     const { clientProfileId: _ignored, ...rest } = dto as typeof dto & { clientProfileId?: unknown };
-    return this.recordSubmission(tenantId, rest, null);
+    return this.recordSubmission(tenantId, rest, null, device);
   }
 
   /**
@@ -370,14 +375,16 @@ export class IntakeService {
     formId: string;
     bookingId?: string;
     answersJson: Record<string, any>;
-  }) {
-    return this.recordSubmission(tenantId, dto, clientProfileId);
+    consent?: GivenConsent;
+  }, device?: DeviceInfo) {
+    return this.recordSubmission(tenantId, dto, clientProfileId, device);
   }
 
   private async recordSubmission(
     tenantId: bigint,
-    dto: { formId: string; bookingId?: string; clientEmail?: string; clientName?: string; answersJson: Record<string, any> },
+    dto: { formId: string; bookingId?: string; clientEmail?: string; clientName?: string; answersJson: Record<string, any>; consent?: GivenConsent },
     trustedClientId: bigint | null,
+    device?: DeviceInfo,
   ) {
     const formId = BigInt(dto.formId);
     const email = String(dto.clientEmail ?? '').toLowerCase().trim();
@@ -399,6 +406,16 @@ export class IntakeService {
         where: { tenantId, email },
       });
     }
+
+    // GAID Art. 18(1): health answers only with the client's consent to this
+    // practice recording them and to transfers abroad. Checked before anything
+    // is created. Reviews are not health data.
+    let consentMissing: ConsentType[] = [];
+    if (this.consents && form.targetType !== 'REVIEW') {
+      consentMissing = clientProfile ? await this.consents.clientMissing(tenantId, clientProfile.id) : [...CLIENT_CONSENTS];
+      if (consentMissing.length) this.consents.parse(dto.consent, consentMissing, 'client', await this.consents.practiceName(tenantId));
+    }
+
     if (!clientProfile) {
       clientProfile = await this.prisma.profile.create({
         data: {
@@ -431,6 +448,13 @@ export class IntakeService {
         select: { id: true },
       });
       if (!booking) throw new NotFoundException('Booking not found');
+    }
+
+    if (consentMissing.length) {
+      await this.consents!.record({
+        subjectType: 'client', subjectId: clientProfile.id, tenantId, types: consentMissing, method: 'checkbox_intake',
+        noticeFor: 'client', practiceName: await this.consents!.practiceName(tenantId), device,
+      });
     }
 
     const status = form.targetType === 'REVIEW' && form.reviewPublicationMode === 'AUTO' ? 'PUBLISHED' : 'UNREAD';

@@ -7,6 +7,7 @@ import { SWRConfig } from 'swr';
 import useSWR from 'swr';
 import { BrandProvider } from '@therapysts/ui';
 import { PracticeShell } from './components/shell/PracticeShell';
+import { StaffConsentPrompt } from './components/consent/StaffConsentPrompt';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PracticeBrandProvider, usePracticeBrand } from './context/PracticeBrandContext';
 import { api, getSubdomainTenantSlug, getAppType } from './utils/apiClient';
@@ -274,7 +275,7 @@ function PageFallback() {
 
 
 function AppLayout() {
-  const { profile, isAuthenticated, isLoading } = useAuth();
+  const { profile, isAuthenticated, isLoading, logout } = useAuth();
   const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'PAUSED'>('ACTIVE');
   const { brand: savedBrand } = usePracticeBrand();
   const primaryColor = savedBrand?.primaryColor || '#0F3A53';
@@ -460,6 +461,7 @@ function AppLayout() {
           ) : null
         }
       >
+        <StaffConsentPrompt enabled={isAuthenticated && Boolean(profile)} onSignOut={() => void logout()} />
            <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route

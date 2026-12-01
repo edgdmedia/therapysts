@@ -55,6 +55,7 @@ function makeService(over: Record<string, any> = {}) {
     clinicalNote: { findMany: vi.fn().mockResolvedValue(over.notes ?? []) },
     notification: { findMany: vi.fn().mockResolvedValue(over.notifications ?? []) },
     journalSharedEntry: { findMany: vi.fn().mockResolvedValue(over.journalShared ?? []) },
+    consent: { findMany: vi.fn().mockResolvedValue(over.consents ?? []) },
   };
   return { service: new DataExportService(prisma), prisma };
 }
