@@ -3,6 +3,7 @@ import SitePage from './SitePage.astro';
 import HeroHeadline from './HeroHeadline.astro';
 import HeroPhoto from './HeroPhoto.astro';
 import SampleProfileCard from './SampleProfileCard.astro';
+import Check from './Check.astro';
 import { config as loadConfig } from '../lib/env';
 import { siteLinks } from '../lib/config';
 import { PAGE_CACHE } from '../lib/security';
@@ -58,7 +59,7 @@ const shows = ['Who you help', 'Your training', 'How you work', 'Your fees', 'La
     <section class="strip" aria-labelledby="shows-title">
       <h2 id="shows-title">What every profile tells a client</h2>
       <ul class="strip-list">
-        {shows.map((s) => <li>{s}</li>)}
+        {shows.map((s) => <li><Check />{s}</li>)}
       </ul>
     </section>
 

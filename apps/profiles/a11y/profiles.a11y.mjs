@@ -83,4 +83,19 @@ for (const path of HOMES) {
       await expect(page.locator('.strip h2'), `next heading at ${size.width}x${size.height}`).toBeInViewport();
     }
   });
+
+  test(`${path}: its run-on facts are a real list with a marker on every item`, async ({ page }) => {
+    await page.goto(path, { waitUntil: 'load' });
+    const list = page.locator('.strip-list');
+    await expect(list).toHaveCount(1);
+    expect(await list.evaluate((el) => el.tagName)).toBe('UL');
+    const items = list.locator('li');
+    const count = await items.count();
+    expect(count).toBeGreaterThanOrEqual(4);
+    for (let i = 0; i < count; i += 1) {
+      const item = items.nth(i);
+      expect(await item.evaluate((el) => el.querySelector('svg') !== null), `marker on item ${i}`).toBe(true);
+      expect((await item.innerText()).trim().length, `text on item ${i}`).toBeGreaterThan(0);
+    }
+  });
 }
