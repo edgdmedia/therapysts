@@ -287,3 +287,17 @@ describe('describeDevice', () => {
     expect(describeDevice(null)).toBe('Unknown device');
   });
 });
+
+// The privacy policy keeps a sign-in's IP and device for 30 days after it ends.
+describe('SessionService.purgeEnded', () => {
+  it('deletes sessions expired or signed out more than 30 days ago, and nothing else', async () => {
+    const { service, prisma } = makeService();
+    prisma.token.deleteMany = vi.fn().mockResolvedValue({ count: 2 });
+    const now = new Date('2026-12-31T00:00:00Z');
+    await expect(service.purgeEnded(now)).resolves.toBe(2);
+    const cutoff = new Date('2026-12-01T00:00:00Z');
+    expect(prisma.token.deleteMany).toHaveBeenCalledWith({
+      where: { type: 'refresh', OR: [{ expiresAt: { lt: cutoff } }, { revokedAt: { lt: cutoff } }] },
+    });
+  });
+});

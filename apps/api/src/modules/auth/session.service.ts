@@ -33,6 +33,19 @@ export class SessionService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Deletes sign-in records (with their IP address and device) 30 days after
+   * the session expired or was signed out, as the privacy policy promises.
+   */
+  async purgeEnded(now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const { count } = await this.prisma.token.deleteMany({
+      where: { type: REFRESH_TOKEN_TYPE, OR: [{ expiresAt: { lt: cutoff } }, { revokedAt: { lt: cutoff } }] },
+    });
+    if (count) this.logger.log(`Deleted ${count} sign-in record(s) ended more than 30 days ago`);
+    return count;
+  }
+
   static hash(token: string): string {
     return createHash('sha256').update(token).digest('hex');
   }

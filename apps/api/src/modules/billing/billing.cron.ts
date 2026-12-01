@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { SubscriptionLapseService } from './subscription-lapse.service';
 import { UnverifiedSignupsService } from '../auth/unverified-signups.service';
+import { SessionService } from '../auth/session.service';
 
 @Injectable()
 export class BillingCron {
@@ -10,6 +11,7 @@ export class BillingCron {
   constructor(
     private readonly lapse: SubscriptionLapseService,
     private readonly unverified: UnverifiedSignupsService,
+    private readonly sessions: SessionService,
   ) {}
 
   /** Daily: starts lapse timelines the webhooks didn't, and moves practices whose notice has ended to FREE (§5.4a). */
@@ -27,6 +29,11 @@ export class BillingCron {
       await this.unverified.run();
     } catch (err) {
       this.logger.error('Failed to release unverified signups', err as Error);
+    }
+    try {
+      await this.sessions.purgeEnded();
+    } catch (err) {
+      this.logger.error('Failed to delete ended sign-in records', err as Error);
     }
   }
 }
