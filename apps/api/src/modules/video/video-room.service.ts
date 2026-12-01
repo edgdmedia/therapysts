@@ -1,9 +1,11 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { VideoRouter } from './video-router.service';
 import { VideoUsageService } from './video-usage.service';
 import { JoinCredentials, VideoProvider } from './video-provider';
 import { joinWindow } from './join-window';
+import { ConsentService } from '../consent/consent.service';
+import { NotificationService } from '../notifications/notification.service';
 
 export type RoomRole = 'THERAPIST' | 'CLIENT' | 'STAFF';
 export type JoinResult = JoinCredentials & { participantId: string | null; closesAt: string; role: RoomRole };
@@ -21,10 +23,14 @@ const watTime = (d: Date) =>
  */
 @Injectable()
 export class VideoRoomService {
+  private readonly logger = new Logger(VideoRoomService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly router: VideoRouter,
     private readonly usage: VideoUsageService,
+    @Optional() private readonly consents?: ConsentService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {}
 
   private load(tenantId: bigint, bookingId: bigint) {
@@ -32,7 +38,7 @@ export class VideoRoomService {
       where: { id: bookingId, tenantId },
       include: {
         client: { select: { firstName: true, lastName: true } },
-        tenant: { select: { joinOpensMinutesBefore: true } },
+        tenant: { select: { joinOpensMinutesBefore: true, allowPublicJitsi: true } },
         availability: {
           select: {
             startsAt: true,
@@ -100,6 +106,7 @@ export class VideoRoomService {
     let provider: VideoProvider = await this.router.choose(now);
     let roomName: string | null = null;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      if (provider.key === 'LINK') await this.assertPublicLinkAllowed(booking, tenantId);
       try {
         roomName = await provider.createRoom(booking.id, window);
         break;
@@ -119,5 +126,31 @@ export class VideoRoomService {
     const winner = await this.load(tenantId, booking.id);
     if (!winner?.videoProvider || !winner.videoRoomName) throw new ForbiddenException('The room could not be prepared. Try again.');
     return { provider: this.router.byKey(winner.videoProvider), roomName: winner.videoRoomName as string };
+  }
+
+  /**
+   * meet.jit.si is public and no agreement with 8x8 covers it, so it is used
+   * only when the practice has turned it on AND the client has consented
+   * (video_public_client). Otherwise no link is made and the therapist is told.
+   */
+  private async assertPublicLinkAllowed(booking: any, tenantId: bigint) {
+    const allowed =
+      booking.tenant?.allowPublicJitsi === true &&
+      !!this.consents &&
+      (await this.consents.active('client', booking.clientProfileId, tenantId)).has('video_public_client');
+    if (allowed) return;
+    this.logger.warn(`No video room for booking ${booking.id}: providers unavailable and meet.jit.si not permitted`);
+    await this.notifications
+      ?.notify({
+        tenantId,
+        profileIds: [booking.availability.providerProfileId],
+        type: 'video.unavailable',
+        title: 'Video room could not be opened',
+        message: 'The video service is unavailable for this session, and meet.jit.si is not allowed for this client. Contact the client to arrange another way to meet.',
+        link: `/dashboard/sessions/${booking.id}`,
+        channels: { in_app: true, email: true, push: true },
+      })
+      .catch(() => undefined);
+    throw new ForbiddenException('The video room is unavailable right now. Your therapist has been told and will contact you.');
   }
 }

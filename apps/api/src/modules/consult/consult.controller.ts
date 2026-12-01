@@ -1,3 +1,4 @@
+import { deviceOf } from '../consent/consent.controller';
 import { Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, Req, UseGuards, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ConsultService } from './consult.service';
@@ -316,6 +317,7 @@ export class ConsultController {
       authenticatedTenantId(req),
       authenticatedProfileId(req),
       dto,
+      deviceOf(req),
     );
   }
 

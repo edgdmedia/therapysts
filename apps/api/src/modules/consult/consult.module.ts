@@ -1,3 +1,4 @@
+import { ConsentModule } from '../consent/consent.module';
 import { Module } from '@nestjs/common';
 import { ConsultController } from './consult.controller';
 import { ConsultService } from './consult.service';
@@ -18,7 +19,7 @@ import { CalendarModule } from '../calendar/calendar.module';
 import { PractitionerProfileModule } from '../practitioner-profile/practitioner-profile.module';
 
 @Module({
-  imports: [NotificationsModule, DiscountModule, BillingModule, CalendarModule, PractitionerProfileModule, AssessmentModule],
+  imports: [ConsentModule, NotificationsModule, DiscountModule, BillingModule, CalendarModule, PractitionerProfileModule, AssessmentModule],
   controllers: [ConsultController],
   providers: [ConsultService, ConsultCron, SessionReminderService, ManualPaymentService, StaffBookingService, SessionDirectoryService, ReviewRequestService, PlanSessionService, SessionRecapService, PrismaService],
   exports: [ConsultService],

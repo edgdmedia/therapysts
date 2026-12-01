@@ -1,3 +1,4 @@
+import { ConsentModule } from '../consent/consent.module';
 import { UnverifiedSignupsService } from './unverified-signups.service';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -16,6 +17,7 @@ import { JWT_SECRET, JWT_EXPIRES_IN } from '../../common/auth.config';
 
 @Module({
   imports: [
+    ConsentModule,
     IntakeModule,
     InviteModule,
     PractitionerProfileModule,

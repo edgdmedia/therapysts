@@ -1,3 +1,4 @@
+import { ConsentService, type GivenConsent } from '../consent/consent.service';
 import {
   Injectable,
   BadRequestException,
@@ -77,6 +78,7 @@ export class AuthService {
     private readonly invites?: InviteService,
     @Optional() private readonly defaultForms?: DefaultFormsService,
     @Optional() private readonly practitionerProfiles?: PractitionerProfileService,
+    @Optional() private readonly consents?: ConsentService,
   ) {}
 
   /** `base`, or `base-xxxx` when an account already has that username. */
@@ -100,8 +102,12 @@ export class AuthService {
     type?: string; // "user", "therapist", "admin"
     alsoTherapist?: boolean; // Practice owner who also provides services
     inviteCode?: string; // Platform invite: a paid plan free for a while
-  }) {
+    consent?: GivenConsent;
+  }, device: DeviceInfo = {}) {
     const email = dto.email.toLowerCase().trim();
+    // A practice owner or staff member (not a client: clients consent when they book).
+    const needsStaffConsent = !tenantId || (!!dto.type && dto.type !== 'user');
+    if (needsStaffConsent) this.consents?.parse(dto.consent, ['transfer_staff'], 'staff', null);
     // Only a new practice's owner can bring an invite code, and a bad one is
     // refused before anything is created, so the person can fix it and retry.
     const inviteCode = !tenantId && dto.inviteCode?.trim() ? dto.inviteCode.trim() : null;
@@ -230,6 +236,10 @@ export class AuthService {
       }
     }
 
+    if (needsStaffConsent) {
+      await this.consents?.record({ subjectType: 'user', subjectId: user.id, tenantId: targetTenantId ?? null, types: ['transfer_staff'], method: 'checkbox_signup', noticeFor: 'staff', practiceName: null, device });
+    }
+
     this.authDebug('register', {
       email,
       tenantId: targetTenantId?.toString() ?? null,
@@ -329,7 +339,8 @@ export class AuthService {
     handle?: unknown;
     kind?: unknown;
     templateKey?: unknown;
-  }) {
+    consent?: GivenConsent;
+  }, device: DeviceInfo = {}) {
     const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
     const firstName = text(dto.firstName, 60);
     const lastName = text(dto.lastName, 60);
@@ -355,6 +366,9 @@ export class AuthService {
       throw new ConflictException('An account with this email already exists. Please log in or reset your password.');
     }
 
+    // GAID Art. 18(1): no account until the transfer notice is accepted.
+    this.consents?.parse(dto.consent, ['transfer_staff'], 'staff', null);
+
     const username = await this.freeUsername(handle);
     const slug = await this.freeSlug(handle);
     const displayName = `${firstName} ${lastName}`;
@@ -377,6 +391,10 @@ export class AuthService {
           },
         });
         await tx.practitionerProfile.create({ data: { userId: user.id, handle, kind, displayName, templateKey, status: 'DRAFT' } });
+        await this.consents?.record(
+          { subjectType: 'user', subjectId: user.id, tenantId: tenant.id, types: ['transfer_staff'], method: 'checkbox_signup', noticeFor: 'staff', practiceName: null, device },
+          tx,
+        );
         return { user, tenant, profile };
       });
     } catch (err) {
@@ -868,6 +886,7 @@ export class AuthService {
       password: string;
       firstName?: string;
       lastName?: string;
+      consent?: GivenConsent;
     },
     device: DeviceInfo = {},
   ) {
@@ -895,6 +914,7 @@ export class AuthService {
       throw new BadRequestException('That address already has a profile in this practice');
     }
 
+    this.consents?.parse(dto.consent, ['transfer_staff'], 'staff', null);
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
     const { profile } = await this.prisma.$transaction(async (tx) => {
@@ -935,6 +955,10 @@ export class AuthService {
           emailVerifiedAt: new Date(),
         },
       });
+      await this.consents?.record(
+        { subjectType: 'user', subjectId: user.id, tenantId: invite.tenantId, types: ['transfer_staff'], method: 'checkbox_signup', noticeFor: 'staff', practiceName: null, device },
+        tx,
+      );
 
       return { user, profile: created };
     });

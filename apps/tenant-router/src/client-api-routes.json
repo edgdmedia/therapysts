@@ -6,6 +6,10 @@
     "GET /v1/tenant/public/exists/:slugOrDomain",
     "GET /v1/tenant/:id/logo",
 
+    "GET /v1/consents/notice/:key",
+    "GET /v1/consents/mine",
+    "POST /v1/consents/mine",
+
     "POST /v1/auth/login",
     "POST /v1/auth/logout",
     "POST /v1/auth/refresh",

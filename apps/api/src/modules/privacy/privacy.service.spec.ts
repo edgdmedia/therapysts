@@ -4,6 +4,7 @@ import { PrivacyService, ERASED_STATUS } from './privacy.service';
 
 function makePrisma(overrides: any = {}) {
   const tx = {
+    consent: { updateMany: vi.fn() },
     webPushSubscription: { deleteMany: vi.fn() },
     notificationPreference: { deleteMany: vi.fn() },
     notificationDispatch: { deleteMany: vi.fn() },
@@ -120,6 +121,14 @@ describe('PrivacyService.eraseClientPersonalData', () => {
       expect(tx.notification.deleteMany).toHaveBeenCalled();
       expect(tx.emailLog.deleteMany).toHaveBeenCalled();
       expect(tx.token.deleteMany).toHaveBeenCalledWith({ where: { userId: 42n } });
+    });
+
+    it('ends their consents but keeps the rows as evidence', async () => {
+      await service.eraseClientPersonalData(1n, 1n, 9n);
+      expect(tx.consent.updateMany).toHaveBeenCalledWith({
+        where: { subjectType: 'client', subjectId: 9n, withdrawnAt: null },
+        data: { withdrawnAt: expect.any(Date), withdrawalNote: 'Account erased' },
+      });
     });
 
     it('strips booking free-text but keeps the bookings', async () => {

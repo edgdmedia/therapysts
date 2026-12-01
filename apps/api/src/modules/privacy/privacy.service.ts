@@ -81,6 +81,12 @@ export class PrivacyService {
     const tombstone = `erased-${clientProfileId}`;
 
     await this.prisma.$transaction(async (tx) => {
+      // Consents end with the account; the rows stay as evidence, and their IP
+      // and device are cleared 30 days later (ConsentService.purgeDevices).
+      await tx.consent.updateMany({
+        where: { subjectType: 'client', subjectId: clientProfileId, withdrawnAt: null },
+        data: { withdrawnAt: new Date(), withdrawalNote: 'Account erased' },
+      });
       // Contact channels: no retention justification once the person is erased.
       await tx.webPushSubscription.deleteMany({ where: { profileId: clientProfileId } });
       await tx.notificationPreference.deleteMany({ where: { profileId: clientProfileId } });

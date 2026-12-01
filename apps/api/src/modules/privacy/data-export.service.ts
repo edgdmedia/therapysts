@@ -130,6 +130,12 @@ export class DataExportService {
       orderBy: { writtenAt: 'asc' },
     });
 
+    const consents = await this.prisma.consent.findMany({
+      where: { subjectType: 'client', subjectId: clientProfileId, tenantId },
+      orderBy: { givenAt: 'asc' },
+      select: { consentType: true, noticeVersion: true, noticeHash: true, method: true, note: true, givenAt: true, withdrawnAt: true, withdrawalNote: true },
+    });
+
     this.logger.log(
       `Client data export: profile ${clientProfileId} in tenant ${tenantId}, by ${actorProfileId}`,
     );
@@ -155,6 +161,13 @@ export class DataExportService {
         emailVerified: client.emailVerified,
         registeredAt: client.createdAt.toISOString(),
       },
+
+      // Every consent given or withdrawn, with the notice version it was given under.
+      consents: consents.map((c) => ({
+        ...c,
+        givenAt: c.givenAt.toISOString(),
+        withdrawnAt: c.withdrawnAt?.toISOString() ?? null,
+      })),
 
       // §11.2: sessions paid for with their own record (paid at the practice,
       // or freed from a booking), and the booking each became once scheduled.
