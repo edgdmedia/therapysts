@@ -127,7 +127,7 @@ Upload to YouTube as **Unlisted**, in English, 2 to 4 minutes.
 
 | # | Do | Say / caption |
 |---|---|---|
-| 1 | Window A: `https://therapysts.app/dashboard/profile`. Scroll to **Video sessions**. | "Therapysts is practice software for therapists. Connecting Google Calendar is optional." |
+| 1 | Window A: `https://therapysts.app/dashboard/profile`, tab **This practice**. Scroll to **Video sessions**. | "Therapysts is practice software for therapists. Connecting Google Calendar is optional." |
 | 2 | Click **Connect Google Calendar**. | "The therapist chooses to connect their own Google account." |
 | 3 | On Google's screen, pick the account. **Pause** on the consent screen so the name **Therapysts** and the calendar permission are readable, then **Continue / Allow**. | "Therapysts asks for one permission: to manage calendar events." |
 | 4 | Back in Therapysts, it says "Google Calendar is connected". Choose **Google Meet**, click **Save**. | "Connected. The therapist picks Google Meet for video sessions." |
@@ -136,7 +136,7 @@ Upload to YouTube as **Unlisted**, in English, 2 to 4 minutes.
 | 7 | Therapysts → **Sessions**, open the session, **Move**, pick another time, save. Back to Google Calendar, refresh: the event moved. | "When the session moves in Therapysts, the event moves too." |
 | 8 | Open the session again, **Cancel session**, confirm. Google Calendar, refresh: the event is gone. | "When it is cancelled, the event is removed." |
 | 9 | Google Calendar: show another event of yours, untouched. | "Therapysts only touches events it created for its bookings. It never reads or changes anything else." |
-| 10 | Therapysts → My profile → **Disconnect**, confirm. It shows "Connect Google Calendar" again and Google Meet is unavailable. | "The therapist can disconnect at any time. Access is revoked at Google and the token deleted." |
+| 10 | Therapysts → My profile → **This practice** → **Disconnect**, confirm. It shows "Connect Google Calendar" again and Google Meet is unavailable. | "The therapist can disconnect at any time. Access is revoked at Google and the token deleted." |
 | 11 | Optional: open `https://myaccount.google.com/connections`, show Therapysts no longer listed. | "Access is gone from the Google account as well." |
 
 Then send the raw recording (`.mov`) to have captions and an opening and closing
