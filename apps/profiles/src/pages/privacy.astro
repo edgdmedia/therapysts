@@ -190,12 +190,36 @@ const PRIVACY_EMAIL = `privacy@${mailDomain}`;
         <tr><td>Daily.co</td><td>Video sessions (first choice) — see section 6</td><td>Room identifier, participant display name, an internal participant ID and session metadata; audio and video pass through their infrastructure</td></tr>
         <tr><td>8x8 (Jitsi as a Service, and meet.jit.si)</td><td>Video sessions when Daily.co is unavailable — see section 6</td><td>Room identifier, participant display name and an internal participant ID; audio and video pass through their infrastructure</td></tr>
         <tr><td>Termii</td><td>SMS notifications, where enabled</td><td>Phone number and message content</td></tr>
+        <tr><td>Bugsink</td><td>Error monitoring for the application server, so failures are found and fixed</td><td>Error details and technical context (the page address without its query, browser type and language, internal IDs). Never request contents, cookies, clinical notes or form answers</td></tr>
       </tbody>
     </table>
   </div>
   <p>
     We will update this list before adding a new sub-processor that handles
     personal data.
+  </p>
+
+  <h3 id="google-user-data">Google Calendar data</h3>
+  <p>
+    Connecting Google Calendar is optional and only for therapists. When a
+    therapist connects it, Therapysts asks Google for one permission: to manage
+    calendar events. We use it only to add, update and remove the events for
+    that therapist's own Therapysts bookings (with a Google Meet link if they
+    choose Meet), and to find an event we created earlier for a booking. We do
+    not read, copy or use any other event on the calendar, we do not use Google
+    data for advertising, and we do not sell it or use it to train AI models.
+  </p>
+  <p>
+    A therapist can disconnect Google Calendar at any time from their profile in
+    Therapysts, or from their Google Account's third-party access page. When they
+    disconnect in Therapysts, we revoke the permission at Google and delete the
+    access token we held. Events already added stay on their calendar.
+  </p>
+  <p>
+    Therapysts' use and transfer to any other app of information received from
+    Google APIs will adhere to the
+    <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+    including the Limited Use requirements.
   </p>
 
   <h2 id="video">6. Video sessions</h2>
