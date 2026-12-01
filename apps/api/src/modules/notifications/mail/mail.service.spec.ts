@@ -8,7 +8,7 @@ import { ResendClient } from './resend.client';
  * and goes out through whichever provider is configured. It decides nothing
  * about who the mail is from.
  */
-const ENV_KEYS = ['RESEND_API_KEY', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_PORT', 'MAIL_HOST', 'MAIL_USER', 'MAIL_PASS', 'EMAIL_LOG_ONLY'];
+const ENV_KEYS = ['RESEND_API_KEY', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_PORT', 'SMTP_FROM', 'MAIL_HOST', 'MAIL_USER', 'MAIL_PASS', 'EMAIL_LOG_ONLY'];
 
 const email: OutgoingEmail = {
   to: 'c@x.ng',
@@ -107,5 +107,66 @@ describe('MailService', () => {
     process.env.RESEND_API_KEY = 're_test';
     vi.spyOn(ResendClient.prototype, 'sendEmail').mockRejectedValue(new Error('domain not verified'));
     await expect(new MailService().deliver(email)).rejects.toThrow('domain not verified');
+  });
+
+  // A booking confirmation or sign-in code must not be lost to one provider's bad hour.
+  describe('with Gmail SMTP as the fallback', () => {
+    const both = () => Object.assign(process.env, {
+      RESEND_API_KEY: 're_test', SMTP_HOST: 'smtp.gmail.com', SMTP_USER: 'mail@therapysts.com', SMTP_PASS: 'p', SMTP_FROM: 'Therapysts <no-reply@therapysts.com>',
+    });
+
+    it('is not used while Resend works', async () => {
+      both();
+      vi.spyOn(ResendClient.prototype, 'sendEmail').mockResolvedValue({ id: 'em_1' });
+      const mail = new MailService();
+      const sendMail = vi.fn();
+      (mail as any).fallback.transporter = { sendMail };
+      await expect(mail.deliver(email)).resolves.toEqual({ sent: true, messageId: 'em_1' });
+      expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('takes over when Resend fails: same name, the Gmail account as the address, replies unchanged', async () => {
+      both();
+      vi.spyOn(ResendClient.prototype, 'sendEmail').mockRejectedValue(new Error('Resend 503'));
+      const mail = new MailService();
+      const sendMail = vi.fn().mockResolvedValue({ messageId: 'g1' });
+      (mail as any).fallback.transporter = { sendMail };
+      await expect(mail.deliver(email)).resolves.toEqual({ sent: true, messageId: 'g1', fallback: true });
+      expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
+        from: '"Smith Therapy" <no-reply@therapysts.com>',
+        to: 'c@x.ng',
+        subject: 'Your session is booked',
+        replyTo: 'hello@smith.ng',
+      }));
+    });
+
+    it('sends replies to the original sender when the email had no reply address', async () => {
+      both();
+      vi.spyOn(ResendClient.prototype, 'sendEmail').mockRejectedValue(new Error('Resend 503'));
+      const mail = new MailService();
+      const sendMail = vi.fn().mockResolvedValue({ messageId: 'g1' });
+      (mail as any).fallback.transporter = { sendMail };
+      await mail.deliver({ ...email, replyTo: undefined });
+      expect(sendMail.mock.calls[0][0].replyTo).toBe('notifications@notify.unclutterdesk.com');
+    });
+
+    it('reports the failure when Gmail fails too, so it is recorded', async () => {
+      both();
+      vi.spyOn(ResendClient.prototype, 'sendEmail').mockRejectedValue(new Error('Resend 503'));
+      const mail = new MailService();
+      (mail as any).fallback.transporter = { sendMail: vi.fn().mockRejectedValue(new Error('Gmail 535')) };
+      await expect(mail.deliver(email)).rejects.toThrow('Gmail 535');
+    });
+
+    it('uses the Gmail login as the address when SMTP_FROM is not set', async () => {
+      both();
+      delete process.env.SMTP_FROM;
+      vi.spyOn(ResendClient.prototype, 'sendEmail').mockRejectedValue(new Error('Resend 503'));
+      const mail = new MailService();
+      const sendMail = vi.fn().mockResolvedValue({ messageId: 'g1' });
+      (mail as any).fallback.transporter = { sendMail };
+      await mail.deliver(email);
+      expect(sendMail.mock.calls[0][0].from).toBe('"Smith Therapy" <mail@therapysts.com>');
+    });
   });
 });
