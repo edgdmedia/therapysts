@@ -22,6 +22,9 @@ const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
 const NEVER = new Set(['api', 'mail', 'cdn', 'assets', 'static', 'status']);
 
 const LEGAL = /^\/(terms|privacy)\/?$/;
+// A4: the plans moved onto the Desk home, so the old marketing /pricing goes
+// straight to that section of the home page rather than through one more 301.
+const MARKETING_PRICING = /^\/pricing\/?$/;
 
 const trim = (v: string) => v.replace(/\/+$/, '');
 
@@ -30,7 +33,8 @@ export function redirectTarget(url: URL, config: RedirectConfig): string | null 
   const root = config.OLD_ROOT.toLowerCase();
   // The old marketing site was the Desk's; its legal pages now live with the profiles.
   const home = LEGAL.test(url.pathname) ? config.PROFILES_URL : config.MARKETING_URL;
-  if (host === root) return `${trim(home)}${url.pathname}${url.search}`;
+  const marketing = MARKETING_PRICING.test(url.pathname) ? '/#pricing' : url.pathname + url.search;
+  if (host === root) return `${trim(home)}${marketing}`;
   if (!host.endsWith(`.${root}`)) return null;
   const label = host.slice(0, -(root.length + 1));
   if (!LABEL.test(label) || NEVER.has(label)) return null;
@@ -45,7 +49,7 @@ export function redirectTarget(url: URL, config: RedirectConfig): string | null 
     case 'profiles':
       return `${trim(config.PROFILES_URL)}${rest}`;
     case 'www':
-      return `${trim(home)}${rest}`;
+      return `${trim(home)}${marketing}`;
     default:
       return `https://${label}.${config.NEW_PRACTICE_ROOT.toLowerCase()}${rest}`;
   }

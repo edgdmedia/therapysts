@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { profilesConfig } from '../config';
-import { fetchPlans, planFeatures, planHighlights, type Plan } from '../plans';
+import {
+  COMPARE_INCLUDED,
+  COMPARE_NOT_INCLUDED,
+  fetchPlans,
+  planComparison,
+  planFeatures,
+  planHighlights,
+  type Plan,
+} from '../plans';
 
 const base: Plan = {
   tier: 'FREE', name: 'Free', monthlyKobo: 0, monthlyPrice: '₦0', monthlyBookingLimit: 10, platformFeePercent: 5,
@@ -37,5 +45,67 @@ describe('plans', () => {
     expect(ok.mock.calls[0][1].credentials).toBeUndefined();
     await expect(fetchPlans(config, vi.fn().mockResolvedValue(new Response('[]', { status: 200 })))).rejects.toThrow();
     await expect(fetchPlans(config, vi.fn().mockResolvedValue(new Response('', { status: 500 })))).rejects.toThrow();
+  });
+});
+
+// A4: the Desk home's comparison table. One column per plan, one row per
+// feature, and every value from the plan's own entitlements — the table can
+// never state a price or a limit the API doesn't.
+describe('planComparison', () => {
+  const plans: Plan[] = [
+    { ...base, assessments: ['PHQ-9', 'GAD-7'] },
+    { ...base, tier: 'STARTER', name: 'Starter', monthlyKobo: 1_500_000, monthlyPrice: '₦1,500', monthlyBookingLimit: 40, platformFeePercent: 3, bankTransferPayments: true, googleCalendarSync: true, profilePdf: true, staffRoles: ['THERAPIST'] },
+    { ...base, tier: 'CLINIC', name: 'Clinic', monthlyKobo: 7_500_000, monthlyPrice: '₦7,500', monthlyBookingLimit: null, platformFeePercent: 1, bankTransferPayments: true, googleCalendarSync: true, profilePdf: true, customDomain: true, staffRoles: ['THERAPIST', 'RECEPTIONIST', 'ADMIN'], assessments: ['PHQ-9', 'GAD-7', 'PCL-5'] },
+  ];
+  const row = (label: string) => planComparison(plans).find((r) => r.label === label)!;
+
+  it('gives every row one cell per plan, in the plans’ own order', () => {
+    const rows = planComparison(plans);
+    expect(rows.length).toBeGreaterThan(6);
+    for (const r of rows) expect(r.cells).toHaveLength(plans.length);
+  });
+
+  it('states price, limit and fee as values, not as a tick', () => {
+    expect(row('Monthly price').cells).toEqual([
+      { kind: 'value', text: '₦0' },
+      { kind: 'value', text: '₦1,500' },
+      { kind: 'value', text: '₦7,500' },
+    ]);
+    expect(row('Bookings a month').cells).toEqual([
+      { kind: 'value', text: '10' },
+      { kind: 'value', text: '40' },
+      { kind: 'value', text: 'Unlimited' },
+    ]);
+    expect(row('Platform fee on payments').cells.map((c) => c.kind === 'value' && c.text)).toEqual(['5%', '3%', '1%']);
+  });
+
+  it('names what a plan has, and marks what it has not as absent', () => {
+    expect(row('Bank transfer payments').cells).toEqual([{ kind: 'absent' }, { kind: 'included' }, { kind: 'included' }]);
+    expect(row('Google Calendar sync').cells[0].kind).toBe('absent');
+    expect(row('Staff and roles').cells[0].kind).toBe('absent');
+    expect(row('Staff and roles').cells[2]).toEqual({ kind: 'value', text: 'Therapist, Reception and Admin' });
+    expect(row('Scored assessments').cells[0]).toEqual({ kind: 'value', text: 'PHQ-9 and GAD-7' });
+    expect(row('Scored assessments').cells[2]).toEqual({ kind: 'value', text: 'PHQ-9, GAD-7 and PCL-5' });
+  });
+
+  it('says Included and Not included in words a screen reader can read out', () => {
+    expect(COMPARE_INCLUDED).toBe('Included');
+    expect(COMPARE_NOT_INCLUDED).toBe('Not included');
+    expect(COMPARE_INCLUDED).not.toBe(COMPARE_NOT_INCLUDED);
+  });
+
+  it('leaves out a row no plan declares, instead of filling it with dashes', () => {
+    const labels = planComparison(plans).map((r) => r.label);
+    expect(labels).toContain('Your own domain'); // Clinic declares it
+    expect(labels).not.toContain('Intro video');
+    expect(labels).not.toContain('Your own brand colour');
+    const withVideo = planComparison([...plans, { ...plans[1], tier: 'PRO', name: 'Pro', introVideo: true, customBrandColor: true }]);
+    expect(withVideo.map((r) => r.label)).toEqual(expect.arrayContaining(['Intro video', 'Your own brand colour']));
+  });
+
+  it('follows the data: a different price from the API is a different cell', () => {
+    const rows = planComparison([{ ...base, monthlyPrice: '₦1,234', monthlyBookingLimit: 3, staffRoles: [] }]);
+    expect(rows.find((r) => r.label === 'Monthly price')!.cells[0]).toEqual({ kind: 'value', text: '₦1,234' });
+    expect(rows.find((r) => r.label === 'Bookings a month')!.cells[0]).toEqual({ kind: 'value', text: '3' });
   });
 });

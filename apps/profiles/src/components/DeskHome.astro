@@ -6,17 +6,26 @@ import SampleProfileCard from './SampleProfileCard.astro';
 import Check from './Check.astro';
 import { config as loadConfig } from '../lib/env';
 import { siteLinks } from '../lib/config';
-import { MISS_CACHE, PAGE_CACHE } from '../lib/security';
-import { PLAN_BLURBS, fetchPlans, planHighlights, type Plan } from '../lib/plans';
+import { PAGE_CACHE, MISS_CACHE } from '../lib/security';
+import {
+  COMPARE_INCLUDED,
+  COMPARE_NOT_INCLUDED,
+  PLAN_BLURBS,
+  fetchPlans,
+  planComparison,
+  planHighlights,
+  type Plan,
+} from '../lib/plans';
 
 /*
  * The Desk's home, served on the app's own domain (the app Worker hands its
  * `/` to the DeskSite entrypoint). It sells the practice software and points
  * to the free profile on the profiles site, which points back here.
  * The hero sells the practice software, "Start here" the free profile, and
- * pricing sits on the page. Plan prices and features come from the API (the
- * tables that set the charge and the limits), as on /pricing; if it can't be
- * reached the page still renders, without the plan cards.
+ * pricing sits on the page. Plan prices, limits and features come from the API
+ * (the tables that set the charge and the limits), so the plans and the
+ * comparison below can never promise something different from what a practice
+ * actually gets; if it can't be reached the page still renders, without them.
  */
 const config = loadConfig();
 const links = siteLinks(Astro.url, config);
@@ -30,6 +39,7 @@ try {
   Astro.response.headers.set('Cache-Control', MISS_CACHE);
 }
 const highlights = plans ? planHighlights(plans) : [];
+const compare = plans ? planComparison(plans) : [];
 const lowestFree = plans?.find((p) => p.platformFeePercent === 0);
 const BUTTONS: Record<Plan['tier'], string> = {
   FREE: 'Create your free profile',
@@ -154,7 +164,7 @@ const trust = ['No card needed', 'Payments in naira', 'Encrypted session notes',
             <p class="eyebrow">Pricing</p>
             <h2 id="pricing-title">Start free. Upgrade when the practice grows.</h2>
           </div>
-          <p class="lead">{lowestFree ? `No commission on payments from ${lowestFree.name} up.` : 'Paid plans when the practice grows.'} <a href={links.app('/pricing')}>Compare plans</a></p>
+          <p class="lead">{lowestFree ? `No commission on payments from ${lowestFree.name} up.` : 'Paid plans when the practice grows.'} <a href="#compare">Compare plans</a></p>
         </div>
         {plans && (
           <ul class="plans">
@@ -164,12 +174,52 @@ const trust = ['No card needed', 'Payments in naira', 'Encrypted session notes',
                 <h3>{p.name}</h3>
                 <p class="plan-price"><span>{p.monthlyPrice}</span> <span class="muted">{p.monthlyKobo ? '/ month' : 'forever'}</span></p>
                 <p class="plan-blurb">{PLAN_BLURBS[p.tier]}</p>
-                <ul class="plan-features">{highlights[i].map((f) => <li>{f}</li>)}</ul>
+                <ul class="plan-features">{highlights[i].map((f) => <li><Check />{f}</li>)}</ul>
                 <a class={p.tier === lowestFree?.tier ? 'btn wide' : 'btn secondary wide'} href={links.app('/signup')}>{BUTTONS[p.tier]}</a>
               </li>
             ))}
           </ul>
         )}
+        {plans && (
+          <section id="compare" class="compare" aria-labelledby="compare-title">
+            <h3 id="compare-title">Compare plans</h3>
+            <p class="lead">Prices are monthly, in naira. Change plan any time. A tick means the plan includes it; a dash means it doesn't.</p>
+            <div class="compare-scroll" tabindex="0">
+              <table class="compare-table" aria-labelledby="compare-title">
+                <thead>
+                  <tr>
+                    <th scope="col" class="compare-feature">Feature</th>
+                    {plans.map((p) => <th scope="col">{p.name}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {compare.map((row) => (
+                    <tr>
+                      <th scope="row" class="compare-feature">{row.label}</th>
+                      {row.cells.map((cell) =>
+                        cell.kind === 'value' ? (
+                          <td>{cell.text}</td>
+                        ) : cell.kind === 'included' ? (
+                          <td><Check class="compare-yes" /><span class="sr-only">{COMPARE_INCLUDED}</span></td>
+                        ) : (
+                          <td><span class="compare-no" aria-hidden="true">—</span><span class="sr-only">{COMPARE_NOT_INCLUDED}</span></td>
+                        ),
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+        {!plans && (
+          <div class="card notice-page">
+            <h3>Prices are not available right now</h3>
+            <p class="muted">Please try again in a few minutes. You can still start free.</p>
+            <p><a class="btn" href={links.app('/signup')}>Start free</a></p>
+          </div>
+        )}
+        <p class="pricing-foot muted">Payments go through Paystack and settle to your bank account. The free plan stays free.</p>
       </div>
     </section>
 

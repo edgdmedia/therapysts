@@ -7,9 +7,9 @@ import { HANDLES } from './fixtures.mjs';
  * palette (spec §6.5). Serious and critical violations fail the run; minor and
  * moderate ones are reported but do not, so the gate stays about real barriers.
  */
-// No /pricing: on this site it only redirects to the Desk's pricing in
-// production, and wrangler dev can't serve a page as the app's host. The Desk
-// home is covered through its copy here at /desk (the same DeskHome).
+// No /pricing: it is a 301 to the Desk home's plans section now (A4), checked
+// as a redirect below. On this site wrangler dev can't serve a page as the
+// app's host anyway, so the Desk home is covered through its copy at /desk.
 const URLS = ['/', '/desk', '/privacy', '/terms', ...HANDLES.map((h) => `/${h}`)];
 const BLOCKING = new Set(['serious', 'critical']);
 
@@ -99,3 +99,39 @@ for (const path of HOMES) {
     }
   });
 }
+
+test('the Desk home holds the plans and a comparison table, and links to it in page', async ({ page }) => {
+  await page.goto('/desk', { waitUntil: 'load' });
+  await expect(page.locator('#pricing .plans .plan')).not.toHaveCount(0);
+
+  const compare = page.locator('#compare');
+  await expect(compare).toHaveCount(1);
+  await expect(compare.locator('table')).toHaveCount(1);
+
+  const columns = await page.locator('#compare thead th[scope="col"]').count();
+  const planColumns = await page.locator('#pricing .plans .plan').count();
+  expect(columns).toBe(planColumns + 1); // one feature column, one per plan
+  const rows = page.locator('#compare tbody tr');
+  const rowCount = await rows.count();
+  expect(rowCount).toBeGreaterThan(6);
+  for (let i = 0; i < rowCount; i += 1) {
+    await expect(rows.nth(i).locator('th[scope="row"]')).toHaveCount(1);
+    expect(await rows.nth(i).locator('td').count()).toBe(planColumns);
+  }
+
+  // A tick says "Included" and a dash says "Not included" to a screen reader.
+  const named = await page.locator('#compare tbody .sr-only').allInnerTexts();
+  expect(new Set(named)).toEqual(new Set(['Included', 'Not included']));
+  const cells = await page.locator('#compare tbody td').count();
+  expect(cells).toBe(rowCount * planColumns);
+
+  // "Compare plans" is an in-page link, and there is no /pricing left on the page.
+  await expect(page.locator('#pricing a[href="#compare"]')).toHaveCount(1);
+  expect(await page.locator('a[href$="/pricing"]').count()).toBe(0);
+});
+
+test('the old /pricing answers a permanent redirect to the plans section', async ({ request }) => {
+  const res = await request.get('/pricing', { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(res.headers().location).toBe('https://therapysts.app/#pricing');
+});

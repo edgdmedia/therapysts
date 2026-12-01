@@ -34,6 +34,8 @@ export function securityHeaders(config: ProfilesConfig, options: { practiceHost?
 export const PAGE_CACHE = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
 /** 404 / 410: cached briefly, so a just-published profile appears quickly. */
 export const MISS_CACHE = 'public, max-age=30, s-maxage=60';
+/** A 301 for a route that only redirects (the old /pricing): long, and never per visitor. */
+export const REDIRECT_CACHE = 'public, max-age=86400, s-maxage=604800, immutable';
 
 /** An https link safe to put in an href, or null. Therapist links are never anything else (§4.3 #4). */
 export function safeHttpsUrl(value: unknown): string | null {
