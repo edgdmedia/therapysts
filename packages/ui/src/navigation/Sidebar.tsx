@@ -42,9 +42,13 @@ export interface SidebarProps {
 
 const ITEM_BASE = 'relative flex items-center h-[44px] rounded-[14px] text-[13.5px] font-semibold transition-all';
 const ITEM_IDLE = 'text-[var(--desk-text-subtle)] hover:text-[var(--desk-border)] hover:bg-[var(--desk-sidebar-hover)]';
-// The active item's look is the design's pine gradient, the same in every practice.
+// B4: the active item's look comes from the design tokens, not inline colour
+// literals. --desk-nav-active-bg and --desk-shadow-nav-active are defined in
+// packages/ui/src/tokens/elevation.css and carry the Therapysts brand navy/blue
+// for every tenant; --desk-pine-400 (colours.css) is the icon-stroke accent.
+// Previously these were hard-coded Unclutter Desk green values.
 const ITEM_ACTIVE =
-  'text-white bg-[linear-gradient(90deg,rgba(28,78,63,.92),rgba(46,122,99,.55))] shadow-[inset_0_0_0_1px_rgba(74,151,129,.30),0_8px_24px_rgba(20,58,47,.50)] [&_svg]:stroke-[var(--desk-pine-400)]';
+  'text-white bg-[var(--desk-nav-active-bg)] shadow-[var(--desk-shadow-nav-active)] [&_svg]:stroke-[var(--desk-pine-400)]';
 
 function Item({ item, active, rail, Link, onNavigate }: { item: SidebarItem; active: boolean; rail: boolean; Link: LinkLike; onNavigate?: () => void }) {
   const state = active ? ITEM_ACTIVE : ITEM_IDLE;
