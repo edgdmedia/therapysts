@@ -1,4 +1,8 @@
 import { createHash } from 'crypto';
+import { PROFILE_PUBLIC_ORIGIN } from '../../common/origins';
+
+/** The policy's contact address: privacy@ on the profiles domain. */
+const PRIVACY_EMAIL = `privacy@${new URL(PROFILE_PUBLIC_ORIGIN).hostname}`;
 
 /**
  * The consent notices people see, word for word, by version. The text shown is
@@ -24,7 +28,7 @@ interface NoticeVersion {
   publishedAt: string;
   requiresReconsent: boolean;
   heading: string;
-  /** `{practice}` is replaced with the practice's name. */
+  /** `{practice}` is replaced with the practice's name, `{privacyEmail}` with the policy's contact address. */
   body: string;
   /** One unticked checkbox per consent type, in this order. */
   checkboxes: Partial<Record<ConsentType, string>>;
@@ -42,7 +46,7 @@ const NOTICES: Record<NoticeKey, NoticeVersion[]> = {
         'Therapysts stores your account data on servers in Germany and uses service providers in the European Union, the United States and other countries to run the service (listed in section 5 of our Privacy Policy). Nigeria\'s data protection regulator has not yet confirmed that these countries\' laws protect data to the same standard as Nigerian law. Each provider is bound by a contract that protects your data, but you may find it harder to enforce your rights abroad, and foreign authorities may be able to request access under their own laws.',
       checkboxes: {
         transfer_staff:
-          'I consent to my personal data being transferred outside Nigeria as described above. I can withdraw this consent by emailing privacy@therapysts.com.',
+          'I consent to my personal data being transferred outside Nigeria as described above. I can withdraw this consent by emailing {privacyEmail}.',
       },
     },
   ],
@@ -106,7 +110,7 @@ function find(key: NoticeKey, version?: string): NoticeVersion | undefined {
 export function renderNotice(key: NoticeKey, practiceName: string | null, version?: string): RenderedNotice | null {
   const n = find(key, version);
   if (!n) return null;
-  const fill = (s: string) => s.split('{practice}').join(practiceName?.trim() || 'Your practice');
+  const fill = (s: string) => s.split('{practice}').join(practiceName?.trim() || 'Your practice').split('{privacyEmail}').join(PRIVACY_EMAIL);
   const checkboxes = (Object.entries(n.checkboxes) as Array<[ConsentType, string]>).map(([type, label]) => ({ type, label: fill(label) }));
   const heading = fill(n.heading);
   const body = fill(n.body);
@@ -134,7 +138,12 @@ export function oldestValidVersion(type: ConsentType): string {
   return (gate ?? all[0]).version;
 }
 
-/** For tests: swap in other notices. */
+const PUBLISHED = { ...NOTICES };
+
+/** For tests: swap in other notices, and put the published ones back. */
 export function __setNoticesForTest(key: NoticeKey, versions: NoticeVersion[]) {
   NOTICES[key] = versions;
+}
+export function __resetNoticesForTest() {
+  Object.assign(NOTICES, PUBLISHED);
 }

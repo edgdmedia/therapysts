@@ -3,6 +3,7 @@ import { AlertCircle, Check, Info, Loader2, Monitor, Save } from 'lucide-react';
 import { Eyebrow, Page, PageHeader, useToast } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
 import { useAuth } from '../../../context/AuthContext';
+import { PrivacySettingsCard } from '../../../components/settings/PrivacySettingsCard';
 import { mutate } from 'swr';
 import { PREFERENCES_KEY, formatDate, formatTime, type DateFmt, type TimeFmt } from '../../../utils/displayFormat';
 
@@ -593,6 +594,8 @@ export function AccountPreferencesPage() {
               </p>
             </div>
           </div>
+
+          <PrivacySettingsCard isAdmin={(profile?.permissions ?? []).includes('practice.admin')} />
 
           {/* Date, time & numbers */}
           <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[24px_26px]">

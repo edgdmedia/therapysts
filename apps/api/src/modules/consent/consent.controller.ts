@@ -126,6 +126,15 @@ export class ConsentController {
     res.send(body);
   }
 
+  @Permissions('practice.admin')
+  @Get('settings/public-video')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  async getPublicVideo(@Req() req: any) {
+    const t = await this.prisma.tenant.findUnique({ where: { id: authenticatedTenantId(req) }, select: { allowPublicJitsi: true } });
+    return { allowPublicJitsi: t?.allowPublicJitsi ?? false };
+  }
+
   /** Practice setting: meet.jit.si as last-resort video. Off by default. */
   @Permissions('practice.admin')
   @Patch('settings/public-video')

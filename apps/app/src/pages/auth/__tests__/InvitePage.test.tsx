@@ -48,16 +48,27 @@ function type(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
-function fillAndSubmit(password: string, confirm = password) {
+const NOTICE = {
+  key: 'staff',
+  version: '2026-12-01',
+  heading: 'Where your data is stored.',
+  body: 'Therapysts stores your account data on servers in Germany (listed in section 5 of our Privacy Policy).',
+  checkboxes: [{ type: 'transfer_staff', label: 'I consent to my personal data being transferred outside Nigeria as described above.' }],
+  footer: null,
+  hash: 'h',
+};
+
+function fillAndSubmit(password: string, confirm = password, consent = true) {
   type(/full name/i, 'Segun Ade');
   type(/create password/i, password);
   type(/confirm password/i, confirm);
+  if (consent) fireEvent.click(screen.getByLabelText(/transferred outside Nigeria/i));
   fireEvent.click(screen.getByRole('button', { name: /join/i }));
 }
 
 beforeEach(() => {
   claimInvite.mockReset().mockResolvedValue({ id: '1' });
-  apiGet.mockReset().mockResolvedValue(INVITE);
+  apiGet.mockReset().mockImplementation(async (path: string) => (path.startsWith('/v1/consents/notice/') ? NOTICE : INVITE));
 });
 
 afterEach(cleanup);
@@ -123,8 +134,20 @@ describe('InvitePage', () => {
           password: 'correct horse battery',
           firstName: 'Segun',
           lastName: 'Ade',
+          consent: { version: '2026-12-01', accepted: ['transfer_staff'] },
         }),
       );
+    });
+
+    it('shows the transfer notice unticked, and is not accepted until it is ticked', async () => {
+      renderAt('?token=abc123');
+      await screen.findByText('Ade Wellness');
+      const box = (await screen.findByLabelText(/transferred outside Nigeria/i)) as HTMLInputElement;
+      expect(box.checked).toBe(false);
+      expect(screen.getByRole('link', { name: 'Privacy Policy' }).getAttribute('target')).toBe('_blank');
+      fillAndSubmit('correct horse battery', 'correct horse battery', false);
+      expect(await screen.findByText(/tick the box/i)).toBeTruthy();
+      expect(claimInvite).not.toHaveBeenCalled();
     });
 
     it('refuses mismatched passwords before calling the API', async () => {

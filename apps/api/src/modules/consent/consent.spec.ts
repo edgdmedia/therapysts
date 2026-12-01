@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'crypto';
 import { ConsentService } from './consent.service';
-import { __setNoticesForTest, renderNotice } from './consent-notices';
+import { __resetNoticesForTest, __setNoticesForTest, renderNotice } from './consent-notices';
 import { AuthService } from '../auth/auth.service';
 import { ConsultService } from '../consult/consult.service';
 import { IntakeService } from '../intake/intake.service';
@@ -285,7 +285,7 @@ describe('withdrawal', () => {
 });
 
 describe('a new notice version', () => {
-  afterEach(() => __setNoticesForTest('staff', [{ ...base(), version: '2026-12-01', requiresReconsent: false }]));
+  afterEach(() => __resetNoticesForTest());
   function base() {
     return { publishedAt: '2026-12-01', heading: 'H', body: 'B', checkboxes: { transfer_staff: 'I consent' } } as any;
   }
@@ -355,5 +355,13 @@ describe('meet.jit.si', () => {
 
   it('is used when both are present', async () => {
     await expect((await room({ allow: true, consented: true })).run()).resolves.toBeUndefined();
+  });
+});
+
+describe('the staff notice', () => {
+  it('names the policy contact address exactly as the policy does', () => {
+    expect(renderNotice('staff', null)!.checkboxes[0].label).toBe(
+      'I consent to my personal data being transferred outside Nigeria as described above. I can withdraw this consent by emailing privacy@therapysts.com.',
+    );
   });
 });

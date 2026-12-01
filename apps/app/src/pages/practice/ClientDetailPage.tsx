@@ -10,6 +10,7 @@ import { api } from '../../utils/apiClient';
 import type { Client } from '../../App';
 import { ClientAssessmentsPanel } from '../../components/ClientAssessmentsPanel';
 import { EmergencyContactCard } from '../../components/clients/EmergencyContactCard';
+import { ClientConsentPanel } from '../../components/clients/ClientConsentPanel';
 import { StaffBookingDialog } from '../../components/booking/StaffBookingDialog';
 import { NotScheduledCard } from '../../components/booking/NotScheduledCard';
 import { RouterLink } from '../../components/shell/RouterLink';
@@ -304,6 +305,8 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
             />
           </Grid>
         </Card>
+
+        <ClientConsentPanel clientId={client.id} />
 
         <NotScheduledCard
           client={{ id: client.id, name: client.name }}
