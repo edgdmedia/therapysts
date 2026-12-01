@@ -65,4 +65,22 @@ for (const path of HOMES) {
     await expect(items.nth(0)).toBeVisible();
     await expect(items.nth(1)).toBeHidden();
   });
+
+  test(`${path}: the hero fits a laptop and a phone with the next section showing`, async ({ page }) => {
+    for (const size of [
+      { width: 1366, height: 768 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto(path, { waitUntil: 'load' });
+      const hero = page.locator('.home-hero');
+      await expect(hero, `hero at ${size.width}x${size.height}`).toBeInViewport();
+      const box = await hero.boundingBox();
+      if (!box) throw new Error(`no hero at ${size.width}x${size.height} on ${path}`);
+      expect(box.height, `hero height at ${size.width}x${size.height}`).toBeLessThanOrEqual(size.height * 0.7);
+      // The main call to action, and the first line of the section after it.
+      await expect(hero.locator('.cta-row .btn').first(), `cta at ${size.width}x${size.height}`).toBeInViewport();
+      await expect(page.locator('.strip h2'), `next heading at ${size.width}x${size.height}`).toBeInViewport();
+    }
+  });
 }

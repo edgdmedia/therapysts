@@ -174,12 +174,23 @@ h1,h2,p{margin:0}
    a closing dark band. Marketing headlines are Figtree; profiles keep Fraunces. */
 .home{--home-max:1440px;--home-pad:clamp(16px,5vw,80px);--home-gap:clamp(64px,10vw,120px)}
 .home h1,.home h2{font-family:var(--font);font-variation-settings:normal;margin:0}
-.home h1{font-size:clamp(44px,6.2vw,80px);font-weight:800;letter-spacing:-.045em;line-height:.98}
+/* A2: the headline scales with the viewport but stops short of the old 80px,
+   so the hero's whole block (eyebrow, headline, lead, buttons, note) still
+   reads as one screen on a 1366×768 laptop. 32px on a phone stays readable. */
+.home h1{font-size:clamp(32px,5vw,58px);font-weight:800;letter-spacing:-.045em;line-height:.98}
 .home h2{font-size:clamp(32px,4.4vw,54px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
 .home .eyebrow{font-size:12px}
-.lead{font-size:18px;line-height:1.6;color:var(--muted);max-width:580px}
+.lead{font-size:18px;line-height:1.55;color:var(--muted);max-width:580px}
 .cta-row{display:flex;flex-wrap:wrap;gap:12px}
 .btn-lg{min-height:56px;padding:0 28px;font-size:16px}
+/* A2: on a phone the hero's two buttons have to share one row, and the block
+   has to stay inside the screen with the next section's heading still showing. */
+@media (max-width:460px){
+  .btn-lg{min-height:50px;padding:0 18px;font-size:15px}
+  .home-hero .lead{font-size:16.5px;line-height:1.5}
+  .home-hero .hero-note{font-size:13px}
+  .strip-list li{font-size:16px}
+}
 .btn.outline{background:transparent;color:var(--ds-ink,#0F1B33);border:1px solid var(--ds-ink,#0F1B33)}
 .btn-sand{background:var(--ds-sand,#E9DCC8);color:var(--ds-ink,#0F1B33)}
 .btn-glass{background:rgba(255,255,255,.06);color:#FFFFFF;border:1px solid rgba(255,255,255,.5);gap:10px}
@@ -192,14 +203,18 @@ h1,h2,p{margin:0}
 .home-hero h1,.home-close h2{color:#FFFFFF}
 .home-hero .lead,.home-close .lead{color:rgba(247,250,254,.85)}
 .hl{color:var(--ds-sand,#E9DCC8)}
-.hero-frame{padding:10px clamp(12px,2.5vw,36px) 0}
-.home-hero{position:relative;isolation:isolate;max-width:1840px;margin:0 auto;min-height:725px;padding:200px clamp(20px,5vw,80px) 72px;display:flex;align-items:flex-end;overflow:hidden}
+.hero-frame{padding:8px clamp(12px,2.5vw,36px) 0}
+/* A2: the hero is sized to its own content, with a floor, not a 725px minimum.
+   The top padding only has to clear the headline chip, which sits on the right
+   of a wide screen and goes static on a narrow one, so the whole band fits a
+   laptop screen with the next section's first line still showing. */
+.home-hero{position:relative;isolation:isolate;max-width:1840px;margin:0 auto;min-height:min(46vh,420px);padding:clamp(34px,5.5vh,56px) clamp(20px,5vw,80px) clamp(26px,4vh,40px);display:flex;align-items:flex-end;overflow:hidden}
 .home-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(15,27,51,.92) 0%,rgba(15,27,51,.72) 45%,rgba(15,27,51,.12) 100%)}
 .hero-photo,.hero-photo img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:right center}
-.home-hero-copy{max-width:720px;min-width:0;display:flex;flex-direction:column;gap:24px}
+.home-hero-copy{max-width:720px;min-width:0;display:flex;flex-direction:column;gap:clamp(12px,2vh,18px)}
 .home-hero-art{flex:1 1 400px;min-width:0;position:relative;width:460px;max-width:100%;margin:0 auto;padding-bottom:64px;display:flex;justify-content:center}
 .hero-note{font-size:14px;color:rgba(247,250,254,.75)}
-.route-chip{position:absolute;top:36px;right:clamp(20px,4vw,56px);display:flex;align-items:center;gap:10px;background:var(--ds-sand,#E9DCC8);color:var(--ds-ink,#0F1B33);border-radius:999px;padding:10px 18px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.route-chip{position:absolute;top:18px;right:clamp(20px,4vw,56px);display:flex;align-items:center;gap:10px;background:var(--ds-sand,#E9DCC8);color:var(--ds-ink,#0F1B33);border-radius:999px;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .route-arrow{font-weight:700}
 /* The rotating headline (HeroHeadline): every sentence in one grid cell, so the
    block keeps the tallest one's height and nothing below it jumps. Without a
@@ -217,7 +232,11 @@ h1,h2,p{margin:0}
 @keyframes rotator{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
 .rotator-item:first-child{animation-name:rotator-first}
 @keyframes rotator-first{0%,30%{opacity:1;transform:none}34%,96%{opacity:0;transform:translateY(-10px)}100%{opacity:1;transform:none}}
-@media (max-width:760px){.home-hero{min-height:0;padding-top:28px}.home-hero::after{background:rgba(15,27,51,.8)}.hero-photo img{object-position:72% center}.route-chip{position:static;align-self:flex-start}}
+@media (max-width:1100px){.route-chip{position:static;align-self:flex-start}}
+@media (max-width:760px){.home-hero{min-height:0;padding:26px 20px 30px}.home-hero::after{background:rgba(15,27,51,.8)}.hero-photo img{object-position:72% center}.home-hero-copy{gap:12px}.lead{font-size:17px}}
+/* Below a phone's 390px the hero has to give up more still, or its own screen
+   is all hero. */
+@media (max-width:460px){.home-hero{padding:20px 16px 24px}.home-hero-copy{gap:10px}}
 
 /* Product mockups */
 .mock-card{width:320px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:0 24px 60px rgba(15,27,51,.10);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-bottom:24px}
