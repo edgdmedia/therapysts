@@ -98,6 +98,13 @@ for (const path of HOMES) {
       expect((await item.innerText()).trim().length, `text on item ${i}`).toBeGreaterThan(0);
     }
   });
+
+  test(`${path}: the footer credits us as "by", not "Run by"`, async ({ page }) => {
+    await page.goto(path, { waitUntil: 'load' });
+    const footer = page.locator('.site-footer span').first();
+    await expect(footer).toContainText('© Therapysts · by EDGD Media Digital Solutions Ltd');
+    await expect(footer).not.toContainText('Run by');
+  });
 }
 
 test('the Desk home holds the plans and a comparison table, and links to it in page', async ({ page }) => {
