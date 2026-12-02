@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Pencil, Power, PowerOff, Clock } from 'lucide-react';
+import { Plus, Pencil, Power, PowerOff, Clock, Users } from 'lucide-react';
 import { Card, Eyebrow, Page, PageHeader, useBrand, useToast } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
+import { ServiceTherapistsControl, offeringSummary, type PracticeTherapist } from './ServiceTherapistsControl';
 
 type ServiceFormat = { format: 'ONLINE' | 'IN_PERSON'; priceKobo: string; isActive: boolean };
 
@@ -13,6 +14,52 @@ interface Service {
   priceKobo: string;
   isActive: boolean;
   formats?: ServiceFormat[];
+  /** Who offers it: null (or absent) is everyone in the practice. */
+  therapistIds?: string[] | null;
+}
+
+/** Only what the picker needs from the roster (`/v1/tenant/staff`). */
+interface StaffRow {
+  kind?: 'member' | 'invite';
+  id: string;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  role?: string;
+  status?: string;
+  /** A therapist profile exists for this person, so they can be booked. */
+  isTherapist?: boolean;
+  specialty?: string | null;
+}
+
+function therapistTitle(row: StaffRow): string {
+  if (row.specialty) return row.specialty;
+  const role = String(row.role ?? 'therapist');
+  return role.charAt(0) + role.slice(1).toLowerCase();
+}
+
+/**
+ * The people who can be chosen: the practice's therapists. Pending invites are
+ * left out — there is no profile behind them to offer a service to, and the
+ * API refuses ids that are not the practice's therapists.
+ */
+function toPracticeTherapists(rows: StaffRow[]): PracticeTherapist[] {
+  return rows
+    .filter((r) => r.kind === 'member' && r.isTherapist)
+    .map((r) => {
+      const name = `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim() || r.email;
+      return {
+        id: r.id,
+        name,
+        title: therapistTitle(r),
+        initials: name
+          .split(' ')
+          .slice(0, 2)
+          .map((w) => w.charAt(0).toUpperCase())
+          .join(''),
+        active: r.status === 'active',
+      };
+    });
 }
 
 interface Draft {
@@ -55,6 +102,10 @@ export function ServicesSettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  // The practice's therapists, for "who offers this". null until they are known:
+  // a roster that failed to load is not an empty practice, so the picker stays
+  // hidden rather than offering a list nobody can tick.
+  const [therapists, setTherapists] = useState<PracticeTherapist[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +124,31 @@ export function ServicesSettingsPage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<StaffRow[]>('/v1/tenant/staff')
+      .then((rows) => {
+        if (!cancelled) setTherapists(toPracticeTherapists(Array.isArray(rows) ? rows : []));
+      })
+      .catch(() => {
+        // Unknown, not none: the picker simply does not appear.
+        if (!cancelled) setTherapists(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /**
+   * A service edit comes back without `therapistIds` (the PATCH response is the
+   * service itself), so the therapists who offer it are carried over rather than
+   * quietly becoming "everyone".
+   */
+  function mergeService(previous: Service, updated: Service): Service {
+    return { ...previous, ...updated, therapistIds: 'therapistIds' in updated ? updated.therapistIds : previous.therapistIds };
+  }
 
   function edit(service: Service) {
     setError(null);
@@ -108,10 +184,10 @@ export function ServicesSettingsPage() {
     try {
       if (draft.id) {
         const updated = await api.patch<Service>(`/v1/consult/services/${draft.id}`, body);
-        setServices((current) => current.map((s) => (s.id === updated.id ? updated : s)));
+        setServices((current) => current.map((s) => (s.id === updated.id ? mergeService(s, updated) : s)));
       } else {
         const created = await api.post<Service>('/v1/consult/services', body);
-        setServices((current) => [...current, { description: null, isActive: true, ...created }]);
+        setServices((current) => [...current, { description: null, isActive: true, therapistIds: null, ...created }]);
       }
       setDraft(null);
       toast.success('Service saved');
@@ -127,12 +203,22 @@ export function ServicesSettingsPage() {
     setError(null);
     try {
       const updated = await api.patch<Service>(`/v1/consult/services/${service.id}`, { isActive });
-      setServices((current) => current.map((s) => (s.id === updated.id ? updated : s)));
+      setServices((current) => current.map((s) => (s.id === updated.id ? mergeService(s, updated) : s)));
       toast.success('Service updated');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not update the service');
       setError(err instanceof Error ? err.message : 'Unable to update this service.');
     }
+  }
+
+  // A solo practice has one answer to "who offers this", so the control is not
+  // shown to them at all; nor is it shown before the roster is known.
+  const roster = therapists ?? [];
+  const showOffering = roster.length > 1;
+
+  /** Who offers a service, as the API answered it, into the list. */
+  function applyOffering(serviceId: string, therapistIds: string[] | null) {
+    setServices((current) => current.map((s) => (s.id === serviceId ? { ...s, therapistIds } : s)));
   }
 
   return (
@@ -158,7 +244,9 @@ export function ServicesSettingsPage() {
         />
       }
     >
-      <p className="text-xs text-[var(--desk-text-muted)] font-medium">What clients can book, how long it takes, and what it costs.</p>
+      <p className="text-xs text-[var(--desk-text-muted)] font-medium">
+        What clients can book, how long it takes, and what it costs{showOffering ? ', and who offers it' : ''}.
+      </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
         <div className="lg:col-span-7 space-y-3">
@@ -201,6 +289,12 @@ export function ServicesSettingsPage() {
                           ))
                         : <span>{Number(service.priceKobo) === 0 ? 'Free' : formatNaira(service.priceKobo)}</span>}
                     </div>
+                    {showOffering ? (
+                      <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--desk-text-muted)]">
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        {offeringSummary(service.therapistIds, therapists)}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -222,6 +316,14 @@ export function ServicesSettingsPage() {
                     </button>
                   </div>
                 </div>
+                {showOffering ? (
+                  <ServiceTherapistsControl
+                    serviceId={service.id}
+                    therapistIds={service.therapistIds}
+                    therapists={roster}
+                    onSaved={applyOffering}
+                  />
+                ) : null}
               </Card>
             ))
           )}

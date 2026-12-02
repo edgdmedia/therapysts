@@ -40,6 +40,7 @@ function makeService({
       }),
     },
     consultService: { findFirst: vi.fn().mockResolvedValue(chosen) },
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     consultBooking: {
       count: vi.fn().mockResolvedValue(0),
       findUnique: vi.fn().mockResolvedValue({
@@ -91,6 +92,16 @@ describe('booking an open slot', () => {
   it('refuses a service that is not offered, before claiming the slot', async () => {
     const { service, tx } = makeService({ chosen: null });
     await expect(service.createBooking(TENANT, 5n, dto as any)).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.consultAvailability.updateMany).not.toHaveBeenCalled();
+  });
+
+  // Clinic teams: the server checks the time's therapist offers the service.
+  it('refuses a time whose therapist does not offer the chosen service, before claiming it', async () => {
+    const { service, prisma, tx } = makeService();
+    const slot = await prisma.consultAvailability.findFirst();
+    prisma.consultAvailability.findFirst.mockResolvedValue({ ...slot, providerProfileId: 7n });
+    prisma.consultServiceTherapist.findMany.mockResolvedValue([{ serviceId: 4n, profileId: 9n }]);
+    await expect(service.createBooking(TENANT, 5n, dto as any)).rejects.toThrow(/does not offer this service/);
     expect(tx.consultAvailability.updateMany).not.toHaveBeenCalled();
   });
 

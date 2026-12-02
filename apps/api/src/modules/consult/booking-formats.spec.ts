@@ -33,6 +33,7 @@ function makeService({ slots = [onlineSlot, bothSlot], svc = svcRow([{ format: '
       findFirst: vi.fn(async ({ where }: any) => slots.find((x) => x.id === where.id && x.isActive) ?? null),
     },
     consultService: { findFirst: vi.fn().mockResolvedValue(svc) },
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     consultBooking: { count: vi.fn().mockResolvedValue(0) },
     profile: { findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com', firstName: 'Ada', lastName: 'O', phone: '080' }) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ id: TENANT, slug: 'p', customDomain: null, customDomainStatus: null }) },

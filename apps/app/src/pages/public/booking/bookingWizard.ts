@@ -6,6 +6,8 @@ export interface WizardState {
   /** Where the wizard starts: 2 when the practice has one service and step 1 is skipped. */
   firstStep: 1 | 2;
   serviceId: string | null;
+  /** Clinic teams: the therapist chosen, when more than one offers the service. */
+  therapistId: string | null;
   weekIndex: 0 | 1 | 2 | 3;
   /** 'YYYY-MM-DD' in West Africa Time. */
   date: string | null;
@@ -29,6 +31,7 @@ export interface WizardState {
 
 export type WizardAction =
   | { type: 'chooseService'; serviceId: string }
+  | { type: 'chooseTherapist'; therapistId: string | null }
   | { type: 'setWeek'; weekIndex: 0 | 1 | 2 | 3 }
   | { type: 'chooseDate'; date: string }
   | { type: 'chooseSlot'; slotId: string; format?: 'ONLINE' | 'IN_PERSON' | null }
@@ -57,6 +60,7 @@ export function initialState({ singleServiceId }: { singleServiceId?: string | n
     step: single ? 2 : 1,
     firstStep: single ? 2 : 1,
     serviceId: singleServiceId ?? null,
+    therapistId: null,
     weekIndex: 0,
     date: null,
     slotId: null,
@@ -106,6 +110,9 @@ export function wizardReducer(s: WizardState, a: WizardAction): WizardState {
       if (a.serviceId === s.serviceId) return s;
       // A different service has different times and formats.
       return { ...s, serviceId: a.serviceId, slotId: null, format: null, formatFilter: 'All', discount: NO_DISCOUNT, bookingId: null };
+    case 'chooseTherapist':
+      // Another therapist has other times.
+      return a.therapistId === s.therapistId ? s : { ...s, therapistId: a.therapistId, date: null, slotId: null, format: null, bookingId: null };
     case 'setWeek':
       return { ...s, weekIndex: a.weekIndex };
     case 'chooseDate':

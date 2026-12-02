@@ -31,6 +31,8 @@ function makeService({ claimCount = 1 }: { claimCount?: number } = {}) {
   };
 
   const prisma: any = {
+
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     consultAvailability: {
       findFirst: vi.fn().mockResolvedValue({
         id: 3n,
