@@ -6,7 +6,10 @@ import { useBrand } from '@therapysts/ui';
 import { RichTextEditor } from '../../components/richText/RichTextEditor';
 import { RichTextView } from '../../components/richText/RichTextView';
 import { hasRichText, richPreview } from '../../components/richText/richDoc';
-import { api } from '../../utils/apiClient';
+import { api, apiDownload } from '../../utils/apiClient';
+import { useAuth } from '../../context/AuthContext';
+import { CareSummaryDialog } from '../../components/documents/CareSummaryDialog';
+import { ParentSummaryDialog } from '../../components/documents/ParentSummaryDialog';
 import type { Client } from '../../App';
 import { ClientAssessmentsPanel } from '../../components/ClientAssessmentsPanel';
 import { EmergencyContactCard } from '../../components/clients/EmergencyContactCard';
@@ -73,6 +76,8 @@ const PAYMENT_COLUMNS: Column<PaymentRow>[] = [
 
 export function ClientDetailPage({ clients, setClients, canViewPayments, loading = false }: ClientDetailPageProps) {
   const toast = useToast();
+  const { profile } = useAuth();
+  const canClinical = (profile?.permissions ?? []).includes('clinical.record');
   const { id } = useParams();
   const brand = useBrand();
   const primaryColor = brand.primaryColor || '#0F3A53';
@@ -109,6 +114,10 @@ export function ClientDetailPage({ clients, setClients, canViewPayments, loading
   /** The session the note in the modal is for, when it was opened for one. */
   const [noteBookingId, setNoteBookingId] = useState<string | null>(null);
   const openedForBooking = useRef(false);
+
+  const [showCareSummary, setShowCareSummary] = useState(false);
+  const [showParentSummary, setShowParentSummary] = useState(false);
+  const [docsMenuOpen, setDocsMenuOpen] = useState(false);
 
   // Fetch fresh client data with live notes from API
   useEffect(() => {
@@ -237,6 +246,34 @@ export function ClientDetailPage({ clients, setClients, canViewPayments, loading
     }
   };
 
+  async function downloadCareSummary(body: {
+    reason: string;
+    goals: Array<{ text: string; status: 'MET' | 'IN_PROGRESS' | 'NOT_STARTED' }>;
+    standing: string;
+  }) {
+    await apiDownload(
+      `/v1/documents/clients/${client.id}/summary.pdf`,
+      `care-summary-${new Date().toISOString().slice(0, 10)}.pdf`,
+      { body },
+    );
+    toast.success('Summary of care downloaded');
+  }
+
+  async function downloadParentSummary(body: {
+    from: string;
+    to: string;
+    recipient: string;
+    progress: string;
+    tips: string[];
+  }) {
+    await apiDownload(
+      `/v1/documents/clients/${client.id}/parent-summary.pdf`,
+      `parent-summary-${new Date().toISOString().slice(0, 10)}.pdf`,
+      { body },
+    );
+    toast.success('Parent summary downloaded');
+  }
+
   if (!client) {
     if (notFound && !loading) {
       return (
@@ -287,13 +324,56 @@ export function ClientDetailPage({ clients, setClients, canViewPayments, loading
             </>
           }
           secondaryActions={
-            <button
-              onClick={handlePrintPDF}
-              className="h-[40px] px-4 rounded-[14px] bg-white border border-[var(--desk-pine-200)] text-[var(--desk-text)] text-xs font-bold hover:bg-[var(--desk-surface)] flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Export file</span>
-            </button>
+            <>
+              {canClinical ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setDocsMenuOpen((v) => !v)}
+                    aria-haspopup="menu"
+                    aria-expanded={docsMenuOpen}
+                    className="h-[40px] px-4 rounded-[14px] bg-[var(--desk-surface-muted)] text-[var(--desk-text)] text-xs font-bold hover:bg-slate-200 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Documents</span>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+                  </button>
+                  {docsMenuOpen ? (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setDocsMenuOpen(false)} />
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-full mt-2 z-50 min-w-[220px] rounded-[14px] bg-white border border-[var(--desk-border)] shadow-[var(--desk-shadow-lg)] p-1.5 flex flex-col gap-0.5"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setDocsMenuOpen(false); setShowCareSummary(true); }}
+                          className="w-full text-left px-3 py-2.5 rounded-[10px] text-[12.5px] font-bold text-[var(--desk-text-body)] hover:bg-[var(--desk-surface)] cursor-pointer"
+                        >
+                          Summary of care…
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setDocsMenuOpen(false); setShowParentSummary(true); }}
+                          className="w-full text-left px-3 py-2.5 rounded-[10px] text-[12.5px] font-bold text-[var(--desk-text-body)] hover:bg-[var(--desk-surface)] cursor-pointer"
+                        >
+                          Parent summary…
+                        </button>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+              <button
+                onClick={handlePrintPDF}
+                className="h-[40px] px-4 rounded-[14px] bg-white border border-[var(--desk-pine-200)] text-[var(--desk-text)] text-xs font-bold hover:bg-[var(--desk-surface)] flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export file</span>
+              </button>
+            </>
           }
         />
       }
@@ -660,6 +740,26 @@ export function ClientDetailPage({ clients, setClients, canViewPayments, loading
           client={{ id: client.id, name: client.name }}
           onClose={() => setShowBooking(false)}
           onBooked={() => { setShowBooking(false); window.location.reload(); }}
+        />
+      )}
+
+      {showCareSummary && (
+        <CareSummaryDialog
+          clientId={client.id}
+          clientName={client.name}
+          primaryColor={primaryColor}
+          onClose={() => setShowCareSummary(false)}
+          onExport={downloadCareSummary}
+        />
+      )}
+
+      {showParentSummary && (
+        <ParentSummaryDialog
+          clientId={client.id}
+          clientName={client.name}
+          primaryColor={primaryColor}
+          onClose={() => setShowParentSummary(false)}
+          onExport={downloadParentSummary}
         />
       )}
     </Page>
