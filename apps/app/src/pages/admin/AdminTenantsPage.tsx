@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import { Loader2, Building2, Search } from 'lucide-react';
 import { api } from '../../utils/apiClient';
-import { Card, Eyebrow, StatusBadge, useToast } from '@therapysts/ui';
+import { Card, Eyebrow, StatusBadge, useToast, SkeletonRows } from '@therapysts/ui';
 import { AdminTenant, formatNaira, formatDate } from './adminTypes';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';
 
@@ -73,9 +73,7 @@ export function AdminTenantsPage() {
 
       <Card className="mt-6">
         {isLoading || !tenants ? (
-          <div className="flex items-center justify-center py-16 text-[var(--desk-text-subtle)]">
-            <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading tenants…
-          </div>
+          <div className="px-5 py-2"><SkeletonRows rows={6} label="Loading tenants…" /></div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <Building2 className="h-8 w-8 text-[var(--desk-pine-200)] mb-3" strokeWidth={1.5} />

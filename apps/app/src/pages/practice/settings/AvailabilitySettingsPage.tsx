@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Info, Plus, Save } from 'lucide-react';
-import { Button, Card, Eyebrow, Page, PageHeader, SegmentedControl, useToast } from '@therapysts/ui';
+import { Button, Card, Eyebrow, Page, PageHeader, SegmentedControl, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
 import { useSearchParams } from 'react-router-dom';
 import { formatClock } from '../../../utils/displayFormat';
@@ -389,7 +389,7 @@ export function AvailabilitySettingsPage() {
       }
     >
       {error ? <div role="alert" className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div> : null}
-      {loading ? <p className="text-sm text-[var(--desk-text-muted)]">Loading…</p> : (
+      {loading ? <SkeletonRows rows={7} avatar={false} label="Loading…" /> : (
         <div className="space-y-4">
           {tab === 'weekly' ? (
             <Card padding="p-5" className="space-y-1">

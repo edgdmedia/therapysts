@@ -31,20 +31,34 @@ export function Skeleton({
   );
 }
 
-/** Lines of text, the last one shorter, as paragraphs look. */
-export function SkeletonText({ lines = 3, lineHeight = 12, gap = 8 }: { lines?: number; lineHeight?: number; gap?: number }) {
+/** With a label, the placeholder announces itself once ("Loading…") to screen readers. */
+function Announced({ label, children }: { label?: string; children: React.ReactNode }) {
+  if (!label) return <>{children}</>;
   return (
-    <span aria-hidden="true" className="flex flex-col" style={{ gap }}>
-      {Array.from({ length: lines }, (_, i) => (
-        <Skeleton key={i} height={lineHeight} width={i === lines - 1 && lines > 1 ? '62%' : '100%'} />
-      ))}
+    <span role="status" className="block">
+      <span className="sr-only">{label}</span>
+      {children}
     </span>
   );
 }
 
-/** Rows of a table or list: an avatar-ish dot, a line and a short line. */
-export function SkeletonRows({ rows = 5, avatar = true }: { rows?: number; avatar?: boolean }) {
+/** Lines of text, the last one shorter, as paragraphs look. */
+export function SkeletonText({ lines = 3, lineHeight = 12, gap = 8, label }: { lines?: number; lineHeight?: number; gap?: number; label?: string }) {
   return (
+    <Announced label={label}>
+      <span aria-hidden="true" className="flex flex-col" style={{ gap }}>
+        {Array.from({ length: lines }, (_, i) => (
+          <Skeleton key={i} height={lineHeight} width={i === lines - 1 && lines > 1 ? '62%' : '100%'} />
+        ))}
+      </span>
+    </Announced>
+  );
+}
+
+/** Rows of a table or list: an avatar-ish dot, a line and a short line. */
+export function SkeletonRows({ rows = 5, avatar = true, label }: { rows?: number; avatar?: boolean; label?: string }) {
+  return (
+    <Announced label={label}>
     <span aria-hidden="true" className="flex flex-col">
       {Array.from({ length: rows }, (_, i) => (
         <span key={i} className="flex items-center gap-3 py-3 border-b border-[var(--desk-border)] last:border-b-0">
@@ -57,6 +71,7 @@ export function SkeletonRows({ rows = 5, avatar = true }: { rows?: number; avata
         </span>
       ))}
     </span>
+    </Announced>
   );
 }
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Check, Info, Loader2, Monitor, Save } from 'lucide-react';
-import { Eyebrow, Page, PageHeader, useToast } from '@therapysts/ui';
+import { Eyebrow, Page, PageHeader, useToast, SkeletonText } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
 import { useAuth } from '../../../context/AuthContext';
 import { PrivacySettingsCard } from '../../../components/settings/PrivacySettingsCard';
@@ -708,7 +708,7 @@ export function AccountPreferencesPage() {
             ) : null}
 
             {sessions === null && !sessionError ? (
-              <p className="mt-3 text-[11.5px] text-[var(--desk-text-subtle)] font-medium">Loading…</p>
+              <div className="mt-3"><SkeletonText lines={2} label="Loading…" /></div>
             ) : null}
 
             {sessions ? (

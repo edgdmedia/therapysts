@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import useSWR from 'swr';
-import { Card, Eyebrow, useToast } from '@therapysts/ui';
+import { Card, Eyebrow, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { profilePath } from '../../config/domains';
 import { formatDate } from './adminTypes';
@@ -124,7 +124,7 @@ export function AdminProfileReportsPage() {
 
       <div className="mt-4 space-y-3">
         {isLoading ? (
-          <Card padding="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading…</p></Card>
+          <Card padding="p-[22px]"><SkeletonRows rows={4} label="Loading…" /></Card>
         ) : !reports.length ? (
           <Card padding="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">{status === 'OPEN' ? 'No open reports.' : 'Nothing here.'}</p></Card>
         ) : (

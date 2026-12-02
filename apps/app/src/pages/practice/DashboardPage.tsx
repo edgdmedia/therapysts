@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Navigate, Link } from 'react-router-dom';
 import { Copy, Check, Link2, Calendar, FileText, Video, Globe, Palette, Sparkles, TrendingUp, CheckCircle2, ArrowRight } from 'lucide-react';
-import { Button, Page, PageHeader, Grid, MetricTile, SkeletonRows } from '@therapysts/ui';
+import { Button, Page, PageHeader, Grid, MetricTile, SkeletonRows, Skeleton } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { PendingTransfersCard } from '../../components/payments/PendingTransfersCard';
 import { ImageField } from '../../components/settings/ImageField';
@@ -57,6 +57,8 @@ function PracticeToday(props: DashboardPageProps) {
   const [complimentary, setComplimentary] = useState<{ tier: string; until: string } | null>(null);
   const plan = useEntitlements();
 
+  // False until the summary request settles: numbers show as placeholders, not zeros.
+  const [summaryLoaded, setSummaryLoaded] = useState(false);
   const [summary, setSummary] = useState<{
     revenueThisMonthNaira: number;
     monthlyRevenue: Array<{ month: string; label: string; revenueNaira: number }>;
@@ -132,6 +134,7 @@ function PracticeToday(props: DashboardPageProps) {
       }
 
 
+      setSummaryLoaded(true);
       if (dashSummaryRes.status === 'fulfilled' && dashSummaryRes.value) {
         setSummary({
           ...dashSummaryRes.value,
@@ -331,7 +334,7 @@ function PracticeToday(props: DashboardPageProps) {
                 <span className="os-eyebrow block mb-1">REVENUE THIS MONTH</span>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
                   <span className="text-[32px] md:text-[40px] font-extrabold tracking-[-0.04em] text-[var(--desk-text)] leading-none">
-                    ₦{summary.revenueThisMonthNaira.toLocaleString()}
+                    {summaryLoaded ? `₦${summary.revenueThisMonthNaira.toLocaleString()}` : <Skeleton height={36} width={150} radius={10} />}
                   </span>
                   {/*
                     Was a hard-coded "+100%" beside any non-zero figure, telling
@@ -367,9 +370,9 @@ function PracticeToday(props: DashboardPageProps) {
               </div>
 
               <Grid cols={{ base: 3 }} gap="sm" className="w-full @min-[960px]/page:w-auto @min-[960px]/page:min-w-[320px]">
-                <MetricTile value={totalSessions} label="Scheduled" />
-                <MetricTile value={totalClients} label="Total clients" />
-                <MetricTile value={activeClients} label="Active roster" />
+                <MetricTile value={summaryLoaded ? totalSessions : <Skeleton height={22} width={32} />} label="Scheduled" />
+                <MetricTile value={summaryLoaded ? totalClients : <Skeleton height={22} width={32} />} label="Total clients" />
+                <MetricTile value={summaryLoaded ? activeClients : <Skeleton height={22} width={32} />} label="Active roster" />
               </Grid>
             </div>
 

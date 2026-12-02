@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
-import { Loader2 } from 'lucide-react';
-import { Card, Eyebrow } from '@therapysts/ui';
+import { Card, Eyebrow, SkeletonRows } from '@therapysts/ui';
 import { describePlan, type PlanView } from './ComplimentaryPlanForm';
 
 type Row = PlanView & { id: string; name: string; slug: string };
@@ -24,7 +23,7 @@ export function AdminComplimentaryPage() {
       </p>
       <Card className="mt-6" padding="p-0">
         {isLoading ? (
-          <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-[var(--desk-text-muted)]" /></div>
+          <div className="p-6"><SkeletonRows rows={4} label="Loading…" /></div>
         ) : !data?.length ? (
           <p className="p-6 text-[13px] text-[var(--desk-text-muted)]">No practice has a complimentary plan.</p>
         ) : (

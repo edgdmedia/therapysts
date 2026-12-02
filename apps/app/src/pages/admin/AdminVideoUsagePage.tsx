@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import useSWR from 'swr';
-import { Card, Eyebrow } from '@therapysts/ui';
+import { Card, Eyebrow, SkeletonRows } from '@therapysts/ui';
 
 type VideoUsageReport = {
   month: string;
@@ -65,7 +65,7 @@ export function AdminVideoUsagePage() {
       </label>
 
       {error ? <p className="mt-6 text-[13px] text-[var(--desk-danger)]">Could not load video usage.</p> : null}
-      {isLoading && !data ? <p className="mt-6 text-[13px] text-[var(--desk-text-muted)]">Loading…</p> : null}
+      {isLoading && !data ? <div className="mt-6"><SkeletonRows rows={4} label="Loading…" /></div> : null}
 
       {data ? (
         <>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Clock, Download, FileText, Pencil, Target, Trash2 } from 'lucide-react';
-import { Card, Eyebrow, useBrand, useToast, Page, PageHeader, ResponsiveTable, byDate, byNumber, byText, type Column } from '@therapysts/ui';
+import { Card, Eyebrow, useBrand, useToast, Page, PageHeader, ResponsiveTable, byDate, byNumber, byText, type Column, SkeletonText } from '@therapysts/ui';
 import { api, apiDownload } from '../../utils/apiClient';
 
 type Category = 'DIRECT_CLIENT' | 'GROUP' | 'SUPERVISION' | 'INDIRECT' | 'OTHER';
@@ -264,7 +264,7 @@ export function HoursLogPage() {
                 <Progress label="Supervision" minutes={log.totals.supervisionMinutes} targetHours={log.target?.supervisionTargetHours} color="#B45309" />
               </div>
             ) : (
-              <p className="text-sm text-[var(--desk-text-muted)]">Loading…</p>
+              <SkeletonText lines={4} label="Loading…" />
             )}
           </Card>
 

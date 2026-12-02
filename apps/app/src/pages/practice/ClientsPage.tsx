@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Download, Plus, ChevronLeft, ChevronRight, X, User, Loader2 } from 'lucide-react';
-import { Eyebrow, Card, StatusBadge, AvatarChip, useToast, Page, PageHeader, Grid, ResponsiveTable, sortRows, byText, byNumber, type Column, type SortState } from '@therapysts/ui';
+import { Eyebrow, Card, StatusBadge, AvatarChip, useToast, Page, PageHeader, Grid, ResponsiveTable, sortRows, byText, byNumber, type Column, type SortState, Skeleton } from '@therapysts/ui';
 import { RouterLink } from '../../components/shell/RouterLink';
 import { useBrand } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
@@ -201,7 +201,11 @@ export function ClientsPage({ clients, setClients, onRefresh, loading = false }:
         {kpis.map((kpi, idx) => (
           <Card key={idx} padding="p-[16px_18px]">
             <Eyebrow>{kpi.label}</Eyebrow>
-            <span className="text-[26px] font-extrabold tracking-[-0.03em] text-[var(--desk-text)] block mt-1 leading-none">{kpi.value}</span>
+            {loading ? (
+              <Skeleton height={26} width={48} radius={8} className="mt-1" />
+            ) : (
+              <span className="text-[26px] font-extrabold tracking-[-0.03em] text-[var(--desk-text)] block mt-1 leading-none">{kpi.value}</span>
+            )}
           </Card>
         ))}
       </Grid>

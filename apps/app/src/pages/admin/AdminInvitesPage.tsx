@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { TIER_NAMES, type Tier } from '../../utils/entitlements';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
-import { Copy, Check, Loader2, Mail, Ticket } from 'lucide-react';
+import { Copy, Check, Mail, Ticket } from 'lucide-react';
 import { api, APP_BASE_URL } from '../../utils/apiClient';
-import { Card, Eyebrow, useToast } from '@therapysts/ui';
+import { Card, Eyebrow, useToast, SkeletonRows } from '@therapysts/ui';
 import { formatDate } from './adminTypes';
 
 interface InvitePractice {
@@ -198,7 +198,7 @@ export function AdminInvitesPage() {
 
       <div className="mt-6 space-y-3">
         {isLoading ? (
-          <div className="flex items-center gap-2 text-sm text-[var(--desk-text-muted)]"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+          <SkeletonRows rows={4} label="Loading…" />
         ) : !invites?.length ? (
           <Card padding="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">No invite codes yet.</p></Card>
         ) : (
