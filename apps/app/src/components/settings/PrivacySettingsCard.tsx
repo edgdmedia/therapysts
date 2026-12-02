@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Eyebrow } from '@therapysts/ui';
 import { api, apiDownload } from '../../utils/apiClient';
+import { MARKETING_HOST } from '../../config/domains';
 
 const btn = 'h-[36px] px-4 rounded-[12px] text-[12.5px] font-bold cursor-pointer disabled:opacity-50';
 
@@ -48,7 +49,7 @@ export function PrivacySettingsCard({ isAdmin }: { isAdmin: boolean }) {
         <h4 className="text-[13px] font-bold text-[var(--desk-text)]">Withdraw consent to international transfer</h4>
         {withdrawn ? (
           <p role="status" className="text-[12.5px] text-[var(--desk-text-muted)]">
-            Your consent is withdrawn and recorded. Your account is still open. If you want it closed, the practice owner can close the practice under Settings, or email privacy@therapysts.com.
+            Your consent is withdrawn and recorded. Your account is still open. If you want it closed, the practice owner can close the practice under Settings, or email privacy@{MARKETING_HOST}.
           </p>
         ) : confirming ? (
           <div className="space-y-3 rounded-[12px] border border-[var(--desk-pending-border)] bg-[var(--desk-pending-bg)] p-3.5 text-[12.5px] text-[var(--desk-pending)]">
