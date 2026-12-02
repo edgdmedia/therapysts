@@ -10,7 +10,7 @@ import { RichTextEditor } from '../../components/richText/RichTextEditor';
 import { JournalPlanPanel } from '../../components/journal/JournalPlanPanel';
 import { RecapAssessmentsPicker, type SentAssessment } from '../../components/notes/RecapAssessmentsPicker';
 import { hasRichText } from '../../components/richText/richDoc';
-import { api } from '../../utils/apiClient';
+import { api, apiDownload } from '../../utils/apiClient';
 import type { SessionRow } from './SessionsPage';
 import { activeDisplayPrefs, formatWhen } from '../../utils/displayFormat';
 import { sessionStatus } from '../../utils/sessionStatus';
@@ -58,6 +58,7 @@ export function SessionDetailPage() {
   const [savedAttached, setSavedAttached] = useState<string[]>([]);
   const [sentAssessments, setSentAssessments] = useState<SentAssessment[]>([]);
   const [busy, setBusy] = useState(false);
+  const [downloadingReport, setDownloadingReport] = useState(false);
   const [editing, setEditing] = useState(false);
   // BKG-06: whether the client's default forms are in yet.
   const [forms, setForms] = useState<{ intake: boolean; confidentiality: boolean } | null>(null);
@@ -150,6 +151,19 @@ export function SessionDetailPage() {
     setSearchParams(next, { replace: true });
   }
 
+  async function downloadReport() {
+    setDownloadingReport(true);
+    try {
+      const date = d.startsAt.slice(0, 10);
+      await apiDownload(`/v1/documents/sessions/${d.id}/report.pdf`, `session-report-${date}.pdf`);
+      toast.success('Session report downloaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not download the report');
+    } finally {
+      setDownloadingReport(false);
+    }
+  }
+
   if (error) {
     return (
       <Page header={<PageHeader title="Session" />}>
@@ -186,6 +200,17 @@ export function SessionDetailPage() {
               <Link to={`/session/${d.id}/prep`} className="h-[40px] px-4 rounded-[12px] bg-white border border-[var(--desk-pine-200)] text-[var(--desk-text)] text-[12.5px] font-bold inline-flex items-center gap-2 cursor-pointer">
                 <FileText className="h-4 w-4" /> Session prep
               </Link>
+              {d.can.summary ? (
+                <button
+                  type="button"
+                  disabled={downloadingReport}
+                  onClick={() => void downloadReport()}
+                  className="h-[40px] px-4 rounded-[12px] bg-white border border-[var(--desk-pine-200)] text-[var(--desk-text)] text-[12.5px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <FileText className="h-4 w-4" />
+                  {downloadingReport ? 'Preparing…' : 'Download session report'}
+                </button>
+              ) : null}
             </>
           }
           secondaryActions={

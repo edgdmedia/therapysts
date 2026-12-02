@@ -1,3 +1,5 @@
+import { decryptNoteFields } from '../../common/field-encryption';
+import type { SoapNote } from '../documents/document-renderers';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { HoursRow, HOURS_CATEGORIES, isHoursCategory, totalsOf } from './hours-format';
@@ -143,11 +145,14 @@ export class HoursService {
     return entries.map((e) => ({ ...e, clientName: e.clientProfileId ? names.get(e.clientProfileId) ?? null : null }));
   }
 
-  async exportRows(tenantId: bigint, practitionerProfileId: bigint): Promise<HoursRow[]> {
+  async exportRows(tenantId: bigint, practitionerProfileId: bigint, range: { from?: Date | null; to?: Date | null } = {}): Promise<HoursRow[]> {
     await this.sync(tenantId, practitionerProfileId);
-    const rows = await this.rows(tenantId, practitionerProfileId);
+    const rows = (await this.rows(tenantId, practitionerProfileId)).filter(
+      (r) => (!range.from || r.date >= range.from) && (!range.to || r.date <= range.to),
+    );
     // Oldest first reads naturally in a log.
     return rows.reverse().map((r) => ({
+      bookingId: r.bookingId,
       date: r.date,
       durationMinutes: r.durationMinutes,
       category: r.category,
@@ -229,6 +234,21 @@ export class HoursService {
       update: data,
     });
     return data;
+  }
+
+  /** The practitioner's own signed notes for these sessions, decrypted, for a detailed export. */
+  async signedNotes(tenantId: bigint, practitionerProfileId: bigint, bookingIds: bigint[]): Promise<Map<string, SoapNote>> {
+    if (!bookingIds.length) return new Map();
+    const notes = await this.prisma.clinicalNote.findMany({
+      where: { tenantId, authorProfileId: practitionerProfileId, isLocked: true, bookingId: { in: bookingIds } },
+      orderBy: { updatedAt: 'asc' },
+    });
+    return new Map(
+      notes.map((n) => {
+        const r = decryptNoteFields(n);
+        return [String(n.bookingId), { subjective: r.subjective, objective: r.objective, assessment: r.assessment, plan: r.plan, signedAt: n.updatedAt }];
+      }),
+    );
   }
 
   /** Names for the PDF header. */
