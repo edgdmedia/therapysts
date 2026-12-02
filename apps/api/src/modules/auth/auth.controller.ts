@@ -294,6 +294,27 @@ export class AuthController {
     return { profile: result.profile, csrfToken };
   }
 
+  @Permissions('practice.staff')
+  @Get('practices')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'The practices I belong to, for the practice switcher' })
+  practices(@Req() req: any) {
+    return this.authService.listPractices(BigInt(req.user.userId), req.user.profileId ? BigInt(req.user.profileId) : null);
+  }
+
+  @Permissions('practice.staff')
+  @Post('switch/practice')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Move to another of my practices without signing in again' })
+  async switchPractice(@Req() req: any, @Body() dto: { profileId?: unknown }, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.switchPractice(BigInt(req.user.userId), dto?.profileId, req.user.sessionId, deviceOf(req));
+    const csrfToken = this.setSessionCookies(res, result.accessToken, result.refreshToken);
+    return { profile: result.profile, csrfToken };
+  }
+
   @Permissions('any.authenticated')
   @Get('sessions')
   @UseGuards(JwtAuthGuard, RolesGuard)

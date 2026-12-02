@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { chargedKobo } from '../../common/revenue';
 import { tenantWebOrigin } from '../../common/origins';
 import { assertWithinMonthlyLimit } from './booking-limits';
+import { assertFreeElsewhere } from './across-practices';
 import { StaffBookingService, type StaffBookingInput, type StaffBookingResult } from './staff-booking.service';
 import { allowedFormats, asFormat, priceFor } from './formats';
 import { paidAmount } from './staff-booking-rules';
@@ -304,6 +305,8 @@ export class PlanSessionService extends StaffBookingService {
     if (!service) throw new BadRequestException('That service is no longer offered. Ask the practice to choose a time.');
     const time = await this.resolveTime(tenantId, ps.providerProfileId, service, at as any);
     await this.consult.assertNotAway(tenantId, ps.providerProfileId, time.startsAt);
+    // A client is only told the time has gone; staff are told why.
+    await assertFreeElsewhere(this.prisma, tenantId, ps.providerProfileId, time.startsAt, time.endsAt, actorProfileId === null ? 'That time is no longer available' : undefined);
 
     // SET-06: the paid-for format is kept; an open time must offer it.
     const inPerson = ps.format === 'IN_PERSON';

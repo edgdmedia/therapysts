@@ -7,7 +7,7 @@ import { AuthService } from './auth.service';
 async function setup(user: Record<string, unknown> | null, practice: Record<string, unknown> | null = null) {
   const prisma: any = {
     user: { findUnique: vi.fn().mockResolvedValue(user) },
-    profile: { findFirst: vi.fn().mockResolvedValue(practice) },
+    profile: { findFirst: vi.fn().mockResolvedValue(practice), findMany: vi.fn().mockResolvedValue(practice ? [practice] : []) },
   };
   const sessions: any = {
     revokeSession: vi.fn().mockResolvedValue(1),

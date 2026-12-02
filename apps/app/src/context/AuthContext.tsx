@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { forgetPractices } from '../components/shell/practiceList';
 import { api, setSessionExpiredHandler } from '../utils/apiClient';
 
 interface AuthProfile {
@@ -63,6 +64,8 @@ interface AuthContextValue {
   switchToAdmin: (password: string) => Promise<AuthProfile>;
   /** Admin console → the user's own practice. */
   switchToPractice: () => Promise<AuthProfile>;
+  /** One of my practices → another of them (the practice switcher). */
+  switchPractice: (profileId: string) => Promise<AuthProfile>;
 }
 
 export interface RegisterResult {
@@ -229,6 +232,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.profile;
   }, []);
 
+  const switchPractice = useCallback(async (profileId: string) => {
+    const res = await api.post<{ profile: AuthProfile }>('/v1/auth/switch/practice', { profileId });
+    setProfile(res.profile);
+    cacheProfile(res.profile);
+    return res.profile;
+  }, []);
+
   const refreshProfile = useCallback(async () => {
     const p = await api.get<AuthProfile>('/v1/auth/status');
     setProfile(p);
@@ -238,6 +248,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     setProfile(null);
     cacheProfile(null);
+    forgetPractices();
     // Clear the httpOnly cookies server-side.
     await api.post<{ success: boolean }>('/v1/auth/logout', {});
   }, []);
@@ -257,6 +268,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshProfile,
         switchToAdmin,
         switchToPractice,
+        switchPractice,
       }}
     >
       {children}

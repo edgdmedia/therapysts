@@ -23,6 +23,7 @@ function make(opts: {
   };
   const storedWeekly: any[] = [...(opts.weekly ?? [])];
   const prisma: any = {
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null) },
     consultTherapistProfile: {
       findUnique: vi.fn().mockResolvedValue(therapist),
       update: vi.fn().mockImplementation(async ({ data }: any) => ({ ...therapist, ...data })),

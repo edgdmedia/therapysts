@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { AppShell } from '@therapysts/ui';
 import { NotificationBell } from './NotificationBell';
 import { HeaderAccountMenu } from './HeaderAccountMenu';
+import { PracticeSwitcher } from './PracticeSwitcher';
 import { useAuth } from '../../context/AuthContext';
 import { activeNavKey, bottomNavFor, practiceSections } from './practiceNav';
 import { RouterLink } from './RouterLink';
@@ -72,6 +73,7 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
         LinkComponent: RouterLink,
       }}
       banner={banner}
+      headerStart={<PracticeSwitcher />}
       header={
         <>
           <NotificationBell allHref="/dashboard/notifications" />

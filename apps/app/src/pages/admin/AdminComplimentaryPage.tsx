@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
-import { Card, Eyebrow, SkeletonRows } from '@therapysts/ui';
+import { Card, Page, PageHeader, SkeletonRows } from '@therapysts/ui';
 import { describePlan, type PlanView } from './ComplimentaryPlanForm';
 
 type Row = PlanView & { id: string; name: string; slug: string };
@@ -14,14 +14,12 @@ type Row = PlanView & { id: string; name: string; slug: string };
 export function AdminComplimentaryPage() {
   const { data, isLoading } = useSWR<Row[]>('/v1/admin/complimentary-plans');
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1200px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Complimentary plans</h1>
-      <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">
+    <Page header={<PageHeader eyebrow="PLATFORM CONSOLE" title="Complimentary plans" />}>
+      <p className="text-[13.5px] text-[var(--desk-text-muted)]">
         Practices on a plan they aren't paying for: invite codes, the 90-day migration period, and internal practices with no end date.
         When a dated plan ends the practice moves to Free unless it has subscribed. Open a practice to change its plan.
       </p>
-      <Card className="mt-6" padding="p-0">
+      <Card padding="p-0">
         {isLoading ? (
           <div className="p-6"><SkeletonRows rows={4} label="Loading…" /></div>
         ) : !data?.length ? (
@@ -39,6 +37,6 @@ export function AdminComplimentaryPage() {
           </ul>
         )}
       </Card>
-    </div>
+    </Page>
   );
 }

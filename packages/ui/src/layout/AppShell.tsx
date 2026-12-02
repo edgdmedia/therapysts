@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { HeaderSlotContext } from './headerSlot';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useViewport } from './useViewport';
 import { Sidebar, type SidebarMode, type SidebarProps } from '../navigation/Sidebar';
 import { BottomNav, type BottomNavProps } from '../navigation/BottomNav';
@@ -12,10 +11,13 @@ export interface AppShellProps {
   bottomNav?: Omit<BottomNavProps, 'onMore'>;
   banner?: ReactNode;
   /**
-   * Frame-wide header items (the notification bell). Shown at the right of
-   * the page's PageHeader; a slim right-aligned bar only on pages without one.
+   * The site header: one fixed bar on every page, above the page's own
+   * PageHeader. `header` sits at its right (notifications, account),
+   * `headerStart` at its left (the practice switcher). Page things (title,
+   * page actions) never go here; frame things never go in the PageHeader.
    */
   header?: ReactNode;
+  headerStart?: ReactNode;
   children: ReactNode;
 }
 
@@ -25,16 +27,10 @@ export interface AppShellProps {
  * desktop, full or rail by the user's choice. The content column fills the
  * rest and can never be forced wider than the screen.
  */
-export function AppShell({ sidebar, collapsed = false, onCollapsedChange, bottomNav, banner, header, children }: AppShellProps) {
+export function AppShell({ sidebar, collapsed = false, onCollapsedChange, bottomNav, banner, header, headerStart, children }: AppShellProps) {
   const viewport = useViewport();
   const [overlayOpen, setOverlayOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
-  const [claims, setClaims] = useState(0);
-  const claim = useCallback(() => {
-    setClaims((n) => n + 1);
-    return () => setClaims((n) => n - 1);
-  }, []);
-  const slot = useMemo(() => (header ? { items: header, claim } : null), [header, claim]);
 
   const openOverlay = () => {
     opener.current = document.activeElement as HTMLElement | null;
@@ -68,13 +64,17 @@ export function AppShell({ sidebar, collapsed = false, onCollapsedChange, bottom
       {inlineMode && sidebar ? <Sidebar {...sidebar} mode={inlineMode} onToggleCollapse={onToggleCollapse} /> : null}
       {overlayOpen && sidebar ? <Sidebar {...sidebar} mode="overlay" onClose={closeOverlay} onNavigate={closeOverlay} /> : null}
       <div data-testid="app-content" className={`flex-1 min-w-0 flex flex-col ${showBottom ? 'pb-[84px]' : ''}`.trim()}>
-        {header && claims === 0 ? (
-          <div data-testid="app-header" className="flex items-center justify-end gap-2 px-4 py-2 md:px-6 shrink-0">
-            {header}
-          </div>
+        {header || headerStart ? (
+          <header
+            data-testid="app-header"
+            className="sticky top-0 z-30 h-16 shrink-0 flex items-center gap-3 px-4 md:px-6 bg-[var(--desk-card)]/95 backdrop-blur border-b border-[var(--desk-border)] print:hidden"
+          >
+            <div className="min-w-0 flex-1 flex items-center">{headerStart}</div>
+            <div className="shrink-0 flex items-center gap-2">{header}</div>
+          </header>
         ) : null}
         {banner}
-        <HeaderSlotContext.Provider value={slot}>{children}</HeaderSlotContext.Provider>
+        {children}
       </div>
       {showBottom && bottomNav ? (
         <div className="fixed bottom-0 inset-x-0 z-40">

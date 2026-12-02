@@ -1,4 +1,6 @@
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
+import { signInOrder, switchable } from './practice-choice';
+import { logoUrlFor } from '../../common/logo-url';
 import {
   Injectable,
   BadRequestException,
@@ -807,7 +809,8 @@ export class AuthService {
       })),
     });
 
-    const profile = candidateProfiles[0] ?? null;
+    // Owners land in their own practice; the switcher reaches the others.
+    const profile = signInOrder(candidateProfiles)[0] ?? null;
     const latestUnverifiedProfile = candidateProfiles.find((item) => item.emailVerified !== true) ?? null;
 
     if (!profile) {
@@ -1552,12 +1555,51 @@ export class AuthService {
   }
 
   /** The practice profile a user signs in to, chosen the same way login chooses. */
-  private practiceProfileFor(userId: bigint) {
-    return this.prisma.profile.findFirst({
+  private async practiceProfileFor(userId: bigint) {
+    const profiles = await this.prisma.profile.findMany({
       where: { userId, status: 'active', emailVerified: true, tenant: { isActive: true } },
       orderBy: [{ createdAt: 'desc' }],
       include: { tenant: true, consultTherapistProfile: true },
     });
+    return signInOrder(profiles)[0] ?? null;
+  }
+
+  /** The practices this person can switch between, the current one marked. */
+  async listPractices(userId: bigint, currentProfileId: bigint | null) {
+    const profiles = await this.prisma.profile.findMany({
+      where: { userId },
+      include: { tenant: { select: { id: true, name: true, slug: true, logoUrl: true, isActive: true } } },
+    });
+    return switchable(profiles).map((p) => ({
+      profileId: p.id.toString(),
+      name: p.tenant.name,
+      slug: p.tenant.slug,
+      logoUrl: logoUrlFor(p.tenant),
+      role: p.role,
+      current: currentProfileId !== null && p.id === currentProfileId,
+    }));
+  }
+
+  /**
+   * Into another of their own practices without signing in again. Only a
+   * membership of this same user, working and verified, can be chosen; the
+   * old session ends and a new one starts, as with the admin switch.
+   */
+  async switchPractice(userId: bigint, rawProfileId: unknown, currentSessionId: string | undefined, device: DeviceInfo = {}) {
+    if (typeof rawProfileId !== 'string' || !/^\d{1,18}$/.test(rawProfileId)) throw new BadRequestException('Choose a practice.');
+    const candidates = await this.prisma.profile.findMany({
+      where: { id: BigInt(rawProfileId), userId },
+      include: { tenant: true, consultTherapistProfile: true },
+    });
+    const profile = switchable(candidates)[0];
+    if (!profile) throw new NotFoundException('That practice is not one of yours.');
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { platformRole: true } });
+
+    if (currentSessionId) await this.sessions.revokeSession(currentSessionId, userId);
+    const sessionId = SessionService.newSessionId();
+    const { accessToken, refreshToken } = this.generateTokens(userId, profile.id, profile.tenantId, profile.type, sessionId);
+    await this.sessions.startSession(sessionId, userId, refreshToken, device);
+    return { accessToken, refreshToken, profile: this.practiceProfile(profile, user?.platformRole) };
   }
 
   private async hasPracticeProfile(userId: bigint): Promise<boolean> {

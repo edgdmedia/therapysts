@@ -35,7 +35,7 @@ function makeService({ slots = [onlineSlot, bothSlot], svc = svcRow([{ format: '
     consultService: { findFirst: vi.fn().mockResolvedValue(svc) },
     consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     consultBooking: { count: vi.fn().mockResolvedValue(0) },
-    profile: { findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com', firstName: 'Ada', lastName: 'O', phone: '080' }) },
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com', firstName: 'Ada', lastName: 'O', phone: '080' }) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ id: TENANT, slug: 'p', customDomain: null, customDomainStatus: null }) },
     timeOff: { findMany: vi.fn().mockResolvedValue([]) },
     $transaction: vi.fn(async (cb: any) => cb(tx)),

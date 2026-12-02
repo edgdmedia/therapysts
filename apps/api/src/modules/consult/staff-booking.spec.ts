@@ -51,6 +51,7 @@ function setup(over: Record<string, any> = {}) {
   };
   const prisma: any = {
     profile: {
+      findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn(async ({ where }: any) => (where.role === 'CLIENT' ? client : actors[String(where.id)] ?? null)),
     },
     consultTherapistProfile: {

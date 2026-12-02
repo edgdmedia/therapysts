@@ -84,6 +84,7 @@ describe('booking with a team', () => {
 
   function consult(rows: Array<{ serviceId: bigint; profileId: bigint }>) {
     const prisma: any = {
+      profile: { findMany: vi.fn().mockResolvedValue([]) },
       consultServiceTherapist: table(rows),
       consultAvailability: { findMany: vi.fn().mockResolvedValue([slot(1n, ADULTS), slot(2n, CHILDREN), slot(3n, ADULTS, CHILD_SERVICE)]) },
       consultService: { findFirst: vi.fn().mockResolvedValue({ durationMinutes: 50, formats: [] }) },

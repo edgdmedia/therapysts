@@ -92,6 +92,7 @@ function makeService({
     },
     consultService: { findFirst: vi.fn().mockResolvedValue({ durationMinutes: 50, formats: [{ format: 'ONLINE', priceKobo: 2000000n, isActive: true }, { format: 'IN_PERSON', priceKobo: 2500000n, isActive: true }] }) },
     consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
+    profile: { findMany: vi.fn().mockResolvedValue([]) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ cancellationHours }) },
     timeOff: { findMany: vi.fn().mockResolvedValue([]) },
     $transaction: vi.fn(async (cb: any) => cb(tx)),
