@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Download, ChevronRight, FileText, Printer, Lock, Plus, X, Loader2, CalendarPlus } from 'lucide-react';
-import { Eyebrow, Card, StatusBadge, Button, useToast, Page, PageHeader, Grid, StatTile, ResponsiveTable, type Column } from '@therapysts/ui';
+import { Eyebrow, Card, StatusBadge, Button, useToast, Page, PageHeader, PageSkeleton, Grid, StatTile, ResponsiveTable, type Column } from '@therapysts/ui';
 import { useBrand } from '@therapysts/ui';
 import { RichTextEditor } from '../../components/richText/RichTextEditor';
 import { RichTextView } from '../../components/richText/RichTextView';
@@ -24,6 +24,8 @@ interface ClientDetailPageProps {
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   /** The Payments tab is for the roles that handle money; App decides. */
   canViewPayments?: boolean;
+  /** The client list is still loading. */
+  loading?: boolean;
 }
 
 interface PaymentRow {
@@ -69,15 +71,17 @@ const PAYMENT_COLUMNS: Column<PaymentRow>[] = [
   { key: 'ref', header: 'Reference', priority: 'lg', cell: (p) => <span className="text-[11.5px] text-[var(--desk-text-muted)]">{p.reference ?? '—'}</span> },
 ];
 
-export function ClientDetailPage({ clients, setClients, canViewPayments }: ClientDetailPageProps) {
+export function ClientDetailPage({ clients, setClients, canViewPayments, loading = false }: ClientDetailPageProps) {
   const toast = useToast();
   const { id } = useParams();
   const brand = useBrand();
   const primaryColor = brand.primaryColor || '#0F3A53';
 
-  // Find the selected client from prop list first (immediate render)
-  const propClient = clients.find((c) => c.id === id) || clients[0];
-  const [client, setClient] = useState<Client>(propClient);
+  // From the list first, for an immediate render. Never another client as a
+  // stand-in: until this one is known, the page shows a skeleton.
+  const propClient = clients.find((c) => c.id === id) ?? null;
+  const [client, setClient] = useState<Client | null>(propClient);
+  const [notFound, setNotFound] = useState(false);
 
   // `?tab=notes&booking=<id>`: where "Write SOAP note" and the note-pending
   // reminder land after a session, to write that session's note.
@@ -89,7 +93,7 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
   const [clientSessions, setClientSessions] = useState<SessionRow[]>([]);
   const [clientPayments, setClientPayments] = useState<{ payments: PaymentRow[]; totalPaidKobo: string; outstandingKobo: string } | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(
-    propClient.notes.length > 0 ? propClient.notes[0].id : null
+    propClient && propClient.notes.length > 0 ? propClient.notes[0].id : null
   );
 
   // New Note Modal state
@@ -122,9 +126,15 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
         }
       })
       .catch(() => {
-        // API unreachable — keep prop data
+        // API unreachable: keep the list's copy; with none, say so.
+        if (!propClient) setNotFound(true);
       });
   }, [id]);
+
+  // The list arrived after the page opened: take this client from it.
+  useEffect(() => {
+    if (!client && propClient) setClient(propClient);
+  }, [client, propClient]);
 
   useEffect(() => {
     if (!id) return;
@@ -155,7 +165,7 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
     setShowNewNoteModal(true);
   }
 
-  const selectedNote = client.notes.find((n) => n.id === selectedNoteId) || client.notes[0];
+  const selectedNote = client ? client.notes.find((n) => n.id === selectedNoteId) || client.notes[0] : undefined;
 
   const handlePrintPDF = () => {
     window.print();
@@ -226,6 +236,20 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
       setIsSavingNote(false);
     }
   };
+
+  if (!client) {
+    if (notFound && !loading) {
+      return (
+        <Page header={<PageHeader title="Client not found" />}>
+          <Card padding="p-[24px_26px]">
+            <p className="text-[13.5px] text-[var(--desk-text-muted)]">This client isn't in your practice, or you don't have access to them.</p>
+            <Link to="/dashboard/clients" className="mt-3 inline-block text-[13px] font-bold text-[var(--desk-pine-600)] hover:underline">Back to clients</Link>
+          </Card>
+        </Page>
+      );
+    }
+    return <PageSkeleton tiles={4} rows={5} label="Loading client" />;
+  }
 
   return (
     <Page

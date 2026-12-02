@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Navigate, Link } from 'react-router-dom';
 import { Copy, Check, Link2, Calendar, FileText, Video, Globe, Palette, Sparkles, TrendingUp, CheckCircle2, ArrowRight } from 'lucide-react';
-import { Button, Page, PageHeader, Grid, MetricTile } from '@therapysts/ui';
+import { Button, Page, PageHeader, Grid, MetricTile, SkeletonRows } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { PendingTransfersCard } from '../../components/payments/PendingTransfersCard';
 import { ImageField } from '../../components/settings/ImageField';
@@ -22,6 +22,8 @@ interface DashboardPageProps {
   setSecondaryColor?: (color: string) => void;
   clients?: any[];
   sessions?: any[];
+  /** Clients or sessions are still loading: placeholders, not "No upcoming sessions". */
+  loading?: boolean;
 }
 
 /**
@@ -467,11 +469,13 @@ function PracticeToday(props: DashboardPageProps) {
                 </div>
                 );
               })}
-              {upcoming.length === 0 && (
+              {props.loading && upcoming.length === 0 ? (
+                <SkeletonRows rows={3} />
+              ) : upcoming.length === 0 ? (
                 <div className="text-center py-6 text-slate-400 text-xs font-semibold">
                   No upcoming sessions.
                 </div>
-              )}
+              ) : null}
               {moreUpcoming > 0 && (
                 <Link to="/dashboard/sessions" className="block text-center pt-1 text-[12.5px] font-bold text-[var(--desk-pine-600)] hover:underline">
                   {moreUpcoming} more upcoming · See all sessions

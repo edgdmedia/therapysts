@@ -10,9 +10,11 @@ interface ClientsPageProps {
   clients: Client[];
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   onRefresh: () => Promise<void>;
+  /** The list is on its way: skeleton rows, not "No clients yet". */
+  loading?: boolean;
 }
 
-export function ClientsPage({ clients, setClients, onRefresh }: ClientsPageProps) {
+export function ClientsPage({ clients, setClients, onRefresh, loading = false }: ClientsPageProps) {
   const toast = useToast();
   const brand = useBrand();
   const primaryColor = brand.primaryColor || '#0F3A53';
@@ -217,10 +219,13 @@ export function ClientsPage({ clients, setClients, onRefresh }: ClientsPageProps
           onSortChange={setSort}
           filter={{ placeholder: 'Search clients', query: searchQuery, onQueryChange: onSearch }}
           empty="No clients yet."
+          state={loading ? 'loading' : 'ready'}
           footer={
             <div className="p-[14px_22px] bg-[var(--desk-surface)] border-t border-[var(--desk-border)] flex flex-wrap items-center justify-between gap-2">
               <span className="text-[12px] text-[var(--desk-text-subtle)] font-medium">
-                {sortedClients.length === 0
+                {loading
+                  ? 'Loading clients…'
+                  : sortedClients.length === 0
                   ? `No clients${q ? ' match that search' : ' yet'}`
                   : `Showing ${pageStart + 1}–${pageStart + pageClients.length} of ${sortedClients.length}${
                       sortedClients.length !== clients.length ? ` (filtered from ${clients.length})` : ''
