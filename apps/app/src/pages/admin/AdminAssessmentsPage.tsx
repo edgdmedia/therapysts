@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { api } from '../../utils/apiClient';
-import { Card, Eyebrow, Page, PageHeader, useToast } from '@therapysts/ui';
+import { Card, Page, PageHeader, useToast } from '@therapysts/ui';
 import { formatDate } from './adminTypes';
 
 interface StoredInstrument {
