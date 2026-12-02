@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MessageSquarePlus } from 'lucide-react';
-import { Card, Page, PageHeader, useBrand, useToast } from '@therapysts/ui';
+import { Card, Page, PageHeader, useBrand, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import {
   REQUEST_STATUS_LABEL,
@@ -117,7 +117,7 @@ export function RequestsPage() {
         <Card padding="p-[22px]" className="lg:col-span-6">
           <h2 className="text-[14px] font-bold text-[var(--desk-text)]">Your requests</h2>
           {requests === null ? (
-            <p className="mt-3 text-sm text-[var(--desk-text-muted)]">Loading…</p>
+            <div className="mt-3"><SkeletonRows rows={4} label="Loading…" /></div>
           ) : requests.length === 0 ? (
             <p className="mt-3 text-sm text-[var(--desk-text-muted)]">Nothing yet.</p>
           ) : (

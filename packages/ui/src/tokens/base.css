@@ -34,3 +34,36 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;                /* Chrome, Safari */
 }
+
+/* ── Loading: skeleton shimmer and the brand loader (components/Skeleton, BrandLoader) ── */
+.ds-skeleton {
+  background: linear-gradient(90deg, var(--desk-pine-100, #E9F0FB) 0%, #F4F7FC 50%, var(--desk-pine-100, #E9F0FB) 100%);
+  background-size: 200% 100%;
+  animation: ds-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ds-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+.ds-brand-loader-a,
+.ds-brand-loader-b {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ds-draw-a 1.8s cubic-bezier(.65,0,.35,1) infinite;
+}
+.ds-brand-loader-b { animation-name: ds-draw-b; }
+/* The first path draws, then the second meets it; both hold, then fade. */
+@keyframes ds-draw-a {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  35%, 80% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes ds-draw-b {
+  0%, 25% { stroke-dashoffset: 1; opacity: 1; }
+  60%, 80% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-skeleton { animation: none; background: var(--desk-pine-100, #E9F0FB); }
+  .ds-brand-loader-a, .ds-brand-loader-b { animation: none; stroke-dashoffset: 0; }
+}

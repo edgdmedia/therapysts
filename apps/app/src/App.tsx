@@ -1,11 +1,12 @@
-import React, { lazy, Suspense, useState, useCallback, useMemo } from 'react';
+import React, { lazy, Suspense, useState, useCallback, useEffect, useMemo } from 'react';
+import { prefetchMainPages } from './utils/prefetchPages';
 import { UpgradePrompt } from './components/billing/UpgradePrompt';
 import { CLIENT_PORTAL_ROUTES, ClientBrandProvider } from './routes/clientRoutes';
 import { homePathFor } from './utils/homePath';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SWRConfig } from 'swr';
 import useSWR from 'swr';
-import { BrandProvider } from '@therapysts/ui';
+import { BrandLoader, BrandProvider, PageSkeleton } from '@therapysts/ui';
 import { PracticeShell } from './components/shell/PracticeShell';
 import { StaffConsentPrompt } from './components/consent/StaffConsentPrompt';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -263,12 +264,9 @@ const fetchStaff = async (url: string): Promise<StaffMember[]> => {
   return data.map(apiStaffToMember);
 };
 
+/** A full-screen wait (session restore, full-screen pages): the animated mark. */
 function PageFallback() {
-  return (
-    <div className="min-h-screen bg-[var(--desk-surface)] flex items-center justify-center">
-      <div className="text-sm font-semibold text-[var(--desk-text-muted)] animate-pulse">Loading…</div>
-    </div>
-  );
+  return <BrandLoader fullScreen />;
 }
 
 // ── Main AppLayout ─────────────────────────────────────────────────────────────
@@ -276,6 +274,10 @@ function PageFallback() {
 
 function AppLayout() {
   const { profile, isAuthenticated, isLoading, logout } = useAuth();
+  // Once signed in to the dashboard, fetch the main pages' code while idle.
+  useEffect(() => {
+    if (isAuthenticated && profile && profile.role !== 'CLIENT') prefetchMainPages();
+  }, [isAuthenticated, profile]);
   const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'PAUSED'>('ACTIVE');
   const { brand: savedBrand } = usePracticeBrand();
   const primaryColor = savedBrand?.primaryColor || '#0F3A53';
@@ -345,6 +347,9 @@ function AppLayout() {
   const resolvedClients = useMemo(() => clients ?? [], [clients]);
   const resolvedSessions = useMemo(() => sessions ?? [], [sessions]);
   const resolvedStaff = useMemo(() => staff ?? [], [staff]);
+  // Asked for and not here yet: pages show skeletons rather than "No clients yet".
+  const clientsLoading = clientsKey !== null && clients === undefined && !clientsError;
+  const sessionsLoading = bookingsKey !== null && sessions === undefined && !sessionsError;
   const privateDataError = clientsError || sessionsError || staffError;
 
   const practiceBrand = useMemo(() => ({
@@ -462,7 +467,7 @@ function AppLayout() {
         }
       >
         <StaffConsentPrompt enabled={isAuthenticated && Boolean(profile)} onSignOut={() => void logout()} />
-           <Suspense fallback={<PageFallback />}>
+           <Suspense fallback={<PageSkeleton />}>
             <Routes>
               <Route
                 path="/dashboard"
@@ -474,14 +479,15 @@ function AppLayout() {
                     secondaryColor={secondaryColor}
                     clients={resolvedClients}
                     sessions={resolvedSessions}
+                    loading={clientsLoading || sessionsLoading}
                   />
                 }
               />
               <Route path="/dashboard/schedule" element={<SchedulePage sessions={resolvedSessions} setSessions={setSessions} clients={resolvedClients} tenantSlug={profile?.tenantSlug} onRefresh={refreshSessions} />} />
               <Route path="/dashboard/sessions" element={<SessionsPage can={{ viewAll: (profile?.permissions ?? []).includes('sessions.view-all') }} />} />
               <Route path="/dashboard/sessions/:id" element={<SessionDetailPage />} />
-              <Route path="/dashboard/clients" element={<ClientsPage clients={resolvedClients} setClients={setClients} onRefresh={refreshClients} />} />
-              <Route path="/dashboard/clients/:id" element={<ClientDetailPage clients={resolvedClients} setClients={setClients} canViewPayments={(profile?.permissions ?? []).includes('payments.desk')} />} />
+              <Route path="/dashboard/clients" element={<ClientsPage clients={resolvedClients} setClients={setClients} onRefresh={refreshClients} loading={clientsLoading} />} />
+              <Route path="/dashboard/clients/:id" element={<ClientDetailPage clients={resolvedClients} loading={clientsLoading} setClients={setClients} canViewPayments={(profile?.permissions ?? []).includes('payments.desk')} />} />
               <Route path="/dashboard/analytics" element={<AnalyticsPage clients={resolvedClients} sessions={resolvedSessions} />} />
               <Route path="/dashboard/submissions" element={<SubmissionsPage />} />
               <Route path="/dashboard/assessments" element={<AssessmentsPage />} />

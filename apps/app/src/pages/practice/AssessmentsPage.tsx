@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ClipboardCheck, Lock, Send } from 'lucide-react';
-import { Card, Page, PageHeader, useBrand, useToast } from '@therapysts/ui';
+import { Card, Page, PageHeader, useBrand, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { PLAN_LABEL, severityStyle, type LibraryEntry, type PracticeAssignment } from '../../utils/assessments';
@@ -107,7 +107,7 @@ export function AssessmentsPage() {
 
           {tab === 'sent' ? (
             sent === null ? (
-              <Card padding="p-[22px]"><p className="text-sm font-medium text-[var(--desk-text-muted)]">Loading…</p></Card>
+              <Card padding="p-[22px]"><SkeletonRows rows={4} label="Loading…" /></Card>
             ) : sent.length === 0 ? (
               <Card padding="p-[22px]"><p className="text-sm font-medium text-[var(--desk-text-muted)]">Nothing sent yet. Open a client and choose the Assessments tab.</p></Card>
             ) : (

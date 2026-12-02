@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ConsentNotice, consentComplete, useMyConsents, type GivenConsent } from '../../components/consent/ConsentNotice';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { useBrand } from '@therapysts/ui';
+import { useBrand, SkeletonText } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
 
@@ -120,7 +120,7 @@ export function ClientFormPage() {
       <div className="w-full max-w-[640px]">
         {back}
         <div className="mt-4 bg-white border border-[var(--desk-border)] rounded-[24px] p-6 space-y-5">
-          {!form && !error ? <p className="text-sm text-[var(--desk-text-muted)]">Loading…</p> : null}
+          {!form && !error ? <SkeletonText lines={6} label="Loading…" /> : null}
           {error ? <p role="alert" className="text-sm font-semibold text-red-600">{error}</p> : null}
           {done ? (
             <div className="text-center py-8 space-y-3">

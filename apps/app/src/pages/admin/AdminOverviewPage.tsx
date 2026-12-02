@@ -9,10 +9,9 @@ import {
   Wallet,
   TrendingUp,
   ArrowRight,
-  Loader2,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { api } from '../../utils/apiClient';
-import { Card, CardHeader, Eyebrow, StatusBadge } from '@therapysts/ui';
+import { Card, CardHeader, Eyebrow, StatusBadge, SkeletonRows } from '@therapysts/ui';
 import {
   AdminStats,
   AdminTenant,
@@ -125,9 +124,7 @@ export function AdminOverviewPage() {
           }
         />
         {tenantsLoading || !tenants ? (
-          <div className="flex items-center justify-center py-12 text-[var(--desk-text-subtle)]">
-            <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading tenants…
-          </div>
+          <div className="px-5 py-2"><SkeletonRows rows={6} label="Loading tenants…" /></div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
