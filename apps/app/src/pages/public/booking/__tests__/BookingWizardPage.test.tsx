@@ -26,9 +26,23 @@ const twoServices = [
 const slot = { id: '5', serviceId: null, therapistName: 'Sarah Smith', therapistTitle: 'PhD, LCSW', startsAt: '2026-10-06T10:30:00Z', endsAt: '2026-10-06T11:20:00Z', channel: 'VIDEO' };
 const booked = { bookingId: '900', icalToken: 'tok', startsAt: slot.startsAt, endsAt: slot.endsAt, therapistName: 'Sarah Smith', serviceTitle: 'Individual therapy', status: 'PENDING_PAYMENT', paymentUrl: 'https://checkout.paystack.com/x', accessCode: 'ac_123', reference: 'booking-900-1', manualPayment: null };
 
-function network({ services = twoServices, slots = [slot], bankTransfer = true, slotsAfterReload }: { services?: unknown[]; slots?: unknown[]; bankTransfer?: boolean; slotsAfterReload?: unknown[] } = {}) {
+const CLIENT_NOTICE = {
+  key: 'client',
+  version: '2026-12-01',
+  heading: 'Your information and where it is kept.',
+  body: 'Smith Therapy & Wellness uses Therapysts to manage bookings and records.',
+  checkboxes: [
+    { type: 'health_client', label: 'I consent to Smith Therapy & Wellness recording health information about me to provide my care.' },
+    { type: 'transfer_client', label: 'I consent to my information being stored and processed outside Nigeria as described above.' },
+  ],
+  footer: 'You can withdraw consent at any time by contacting Smith Therapy & Wellness.',
+  hash: 'h',
+};
+
+function network({ services = twoServices, slots = [slot], bankTransfer = true, slotsAfterReload, consentMissing = [] }: { services?: unknown[]; slots?: unknown[]; bankTransfer?: boolean; slotsAfterReload?: unknown[]; consentMissing?: string[] } = {}) {
   let availabilityCalls = 0;
   get.mockImplementation(async (url: string) => {
+    if (url === '/v1/consents/mine') return { missing: consentMissing, notice: consentMissing.length ? CLIENT_NOTICE : null };
     if (url === '/v1/tenant/public/info/smith') return practice;
     if (url === '/v1/consult/public/services') return services;
     if (url === '/v1/consult/public/availability') {
@@ -92,6 +106,38 @@ describe('BookingWizardPage', () => {
     expect(post).toHaveBeenCalledWith('/v1/consult/public/bookings', expect.objectContaining({ serviceId: '2', availabilityId: '5', phone: '0801' }));
     expect(resume).toHaveBeenCalledWith('ac_123', expect.any(Object));
     expect(post).toHaveBeenCalledWith('/v1/consult/public/bookings/900/confirm-payment', {});
+  });
+
+  // GAID Art. 18(1): asked once per practice, before any payment starts.
+  it('asks a new client for both consents, separately, before paying', async () => {
+    network({ consentMissing: ['health_client', 'transfer_client'] });
+    paystack('onSuccess');
+    post.mockImplementation(async (url: string) => {
+      if (url === '/v1/consult/public/bookings') return booked;
+      if (url === '/v1/consult/public/bookings/900/confirm-payment') return { status: 'CONFIRMED' };
+      throw new Error(`unexpected ${url}`);
+    });
+    renderWithApp(<BookingWizardPage />, { route: '/book' });
+    await reachPay();
+    const health = (await screen.findByLabelText(/recording health information/)) as HTMLInputElement;
+    const transfer = screen.getByLabelText(/outside Nigeria/) as HTMLInputElement;
+    expect([health.checked, transfer.checked]).toEqual([false, false]);
+    expect((cta('Pay ₦35,000') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(health);
+    expect((cta('Pay ₦35,000') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(transfer);
+    fireEvent.click(cta('Pay ₦35,000'));
+    expect(await screen.findByRole('heading', { name: "You're booked" })).toBeTruthy();
+    expect(post).toHaveBeenCalledWith('/v1/consult/public/bookings', expect.objectContaining({
+      consent: { version: '2026-12-01', accepted: ['health_client', 'transfer_client'] },
+    }));
+  });
+
+  it('does not ask a client who already consented at this practice', async () => {
+    network({ consentMissing: [] });
+    renderWithApp(<BookingWizardPage />, { route: '/book' });
+    await reachPay();
+    expect(screen.queryByLabelText(/recording health information/)).toBeNull();
   });
 
   // Launch audit 10: a free session waits for the client to confirm their email.

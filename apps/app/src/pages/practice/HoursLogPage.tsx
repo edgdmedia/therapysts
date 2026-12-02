@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Clock, Download, FileText, Pencil, Target, Trash2 } from 'lucide-react';
-import { Card, Eyebrow, useBrand, useToast, Page, PageHeader, ResponsiveTable, byDate, byNumber, byText, type Column } from '@therapysts/ui';
+import { Card, Eyebrow, useBrand, useToast, Page, PageHeader, ResponsiveTable, byDate, byNumber, byText, type Column, SkeletonText } from '@therapysts/ui';
 import { api, apiDownload } from '../../utils/apiClient';
+import { HoursExportDialog } from '../../components/documents/HoursExportDialog';
 
 type Category = 'DIRECT_CLIENT' | 'GROUP' | 'SUPERVISION' | 'INDIRECT' | 'OTHER';
 
@@ -79,8 +80,8 @@ export function HoursLogPage() {
   const [clients, setClients] = useState<Array<{ id: string; name: string }>>([]);
   const [targetForm, setTargetForm] = useState({ label: '', totalTargetHours: '', supervisionTargetHours: '' });
   const [showTarget, setShowTarget] = useState(false);
-  const [fullNames, setFullNames] = useState(false);
-  const [downloading, setDownloading] = useState<string | null>(null);
+  const [exportFullNames, setExportFullNames] = useState(false);
+  const [showExport, setShowExport] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -169,16 +170,25 @@ export function HoursLogPage() {
     }
   }
 
-  async function download(kind: 'csv' | 'pdf') {
-    setDownloading(kind);
+  async function downloadCSV() {
+    const stamp = today();
     try {
-      const stamp = today();
-      await apiDownload(`/v1/hours/export.${kind}${fullNames ? '?names=full' : ''}`, `hours-log-${stamp}.${kind}`);
+      await apiDownload(
+        `/v1/hours/export.csv${exportFullNames ? '?names=full' : ''}`,
+        `hours-log-${stamp}.csv`,
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Download failed');
-    } finally {
-      setDownloading(null);
     }
+  }
+
+  async function downloadPDF(params: { from: string; to: string; detail: 'minimal' | 'detailed'; names: 'initials' | 'full' }) {
+    const { from, to, detail, names } = params;
+    const filename = `hours-log-${today()}.pdf`;
+    await apiDownload(
+      `/v1/hours/export.pdf?from=${from}&to=${to}&detail=${detail}&names=${names}`,
+      filename,
+    );
   }
 
   const inputClass = 'w-full h-[40px] px-3 rounded-[12px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-[13px] text-[var(--desk-text)] outline-none disabled:opacity-60';
@@ -204,30 +214,31 @@ export function HoursLogPage() {
   ];
 
   return (
-    <Page
-      header={
-        <PageHeader
-          eyebrow="CLINICAL"
-          title="Hours log"
-          actions={
-            <>
-              <button type="button" onClick={() => void download('csv')} disabled={downloading !== null} className="h-9 px-3 rounded-[10px] border border-[var(--desk-border)] bg-white text-xs font-bold text-[var(--desk-text)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
-                <Download className="h-3.5 w-3.5" /> {downloading === 'csv' ? 'Preparing…' : 'CSV'}
-              </button>
-              <button type="button" onClick={() => void download('pdf')} disabled={downloading !== null} className="h-9 px-3 rounded-[10px] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50" style={{ backgroundColor: primary }}>
-                <FileText className="h-3.5 w-3.5" /> {downloading === 'pdf' ? 'Preparing…' : 'PDF'}
-              </button>
-            </>
-          }
-          secondaryActions={
-            <label className="flex items-center gap-1.5 px-2 py-1.5 text-[11.5px] font-semibold text-[var(--desk-text-muted)] cursor-pointer">
-              <input type="checkbox" checked={fullNames} onChange={(e) => setFullNames(e.target.checked)} />
-              Full client names
-            </label>
-          }
-        />
-      }
-    >
+    <>
+      <Page
+        header={
+          <PageHeader
+            eyebrow="CLINICAL"
+            title="Hours log"
+            actions={
+              <>
+                <button type="button" onClick={() => void downloadCSV()} className="h-9 px-3 rounded-[10px] border border-[var(--desk-border)] bg-white text-xs font-bold text-[var(--desk-text)] inline-flex items-center gap-1.5 cursor-pointer">
+                  <Download className="h-3.5 w-3.5" /> CSV
+                </button>
+                <button type="button" onClick={() => setShowExport(true)} className="h-9 px-3 rounded-[10px] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer" style={{ backgroundColor: primary }}>
+                  <FileText className="h-3.5 w-3.5" /> Export PDF
+                </button>
+              </>
+            }
+            secondaryActions={
+              <label className="flex items-center gap-1.5 px-2 py-1.5 text-[11.5px] font-semibold text-[var(--desk-text-muted)] cursor-pointer">
+                <input type="checkbox" checked={exportFullNames} onChange={(e) => setExportFullNames(e.target.checked)} />
+                Full client names
+              </label>
+            }
+          />
+        }
+      >
       <p className="text-xs text-[var(--desk-text-muted)] font-medium -mt-1">
         Completed sessions are logged for you. Add supervision, group work and training by hand.
       </p>
@@ -264,7 +275,7 @@ export function HoursLogPage() {
                 <Progress label="Supervision" minutes={log.totals.supervisionMinutes} targetHours={log.target?.supervisionTargetHours} color="#B45309" />
               </div>
             ) : (
-              <p className="text-sm text-[var(--desk-text-muted)]">Loading…</p>
+              <SkeletonText lines={4} label="Loading…" />
             )}
           </Card>
 
@@ -345,12 +356,28 @@ export function HoursLogPage() {
 
           <Card padding="p-[22px]">
             <p className="text-[11.5px] text-[var(--desk-text-muted)] leading-relaxed">
-              Exports use client initials unless you tick <span className="font-bold">Full client names</span>. The PDF includes lines
-              for you and your supervisor to sign.
+              The CSV download ignores detail and uses client names as set by the{' '}
+              <span className="font-bold">Full client names</span> option. The PDF export lets you
+              choose a date range, detail and client names.
             </p>
           </Card>
         </div>
       </div>
     </Page>
+
+    {showExport ? (
+      <HoursExportDialog
+        defaultFrom={
+          log?.entries.length
+            ? [...log.entries].sort((a, b) => a.date.localeCompare(b.date))[0].date.slice(0, 10)
+            : today()
+        }
+        today={today()}
+        defaultFullNames={exportFullNames}
+        onClose={() => setShowExport(false)}
+        onExportPDF={downloadPDF}
+      />
+    ) : null}
+    </>
   );
 }

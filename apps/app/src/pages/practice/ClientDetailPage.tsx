@@ -1,15 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Download, ChevronRight, FileText, Printer, Lock, Plus, X, Loader2, CalendarPlus } from 'lucide-react';
-import { Eyebrow, Card, StatusBadge, Button, useToast, Page, PageHeader, Grid, StatTile, ResponsiveTable, type Column } from '@therapysts/ui';
+import { Eyebrow, Card, StatusBadge, Button, useToast, Page, PageHeader, PageSkeleton, Grid, StatTile, ResponsiveTable, type Column } from '@therapysts/ui';
 import { useBrand } from '@therapysts/ui';
 import { RichTextEditor } from '../../components/richText/RichTextEditor';
 import { RichTextView } from '../../components/richText/RichTextView';
 import { hasRichText, richPreview } from '../../components/richText/richDoc';
-import { api } from '../../utils/apiClient';
+import { api, apiDownload } from '../../utils/apiClient';
+import { useAuth } from '../../context/AuthContext';
+import { CareSummaryDialog } from '../../components/documents/CareSummaryDialog';
+import { ParentSummaryDialog } from '../../components/documents/ParentSummaryDialog';
 import type { Client } from '../../App';
 import { ClientAssessmentsPanel } from '../../components/ClientAssessmentsPanel';
 import { EmergencyContactCard } from '../../components/clients/EmergencyContactCard';
+import { ClientConsentPanel } from '../../components/clients/ClientConsentPanel';
 import { StaffBookingDialog } from '../../components/booking/StaffBookingDialog';
 import { NotScheduledCard } from '../../components/booking/NotScheduledCard';
 import { RouterLink } from '../../components/shell/RouterLink';
@@ -23,6 +27,8 @@ interface ClientDetailPageProps {
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   /** The Payments tab is for the roles that handle money; App decides. */
   canViewPayments?: boolean;
+  /** The client list is still loading. */
+  loading?: boolean;
 }
 
 interface PaymentRow {
@@ -68,15 +74,19 @@ const PAYMENT_COLUMNS: Column<PaymentRow>[] = [
   { key: 'ref', header: 'Reference', priority: 'lg', cell: (p) => <span className="text-[11.5px] text-[var(--desk-text-muted)]">{p.reference ?? '—'}</span> },
 ];
 
-export function ClientDetailPage({ clients, setClients, canViewPayments }: ClientDetailPageProps) {
+export function ClientDetailPage({ clients, setClients, canViewPayments, loading = false }: ClientDetailPageProps) {
   const toast = useToast();
+  const { profile } = useAuth();
+  const canClinical = (profile?.permissions ?? []).includes('clinical.record');
   const { id } = useParams();
   const brand = useBrand();
   const primaryColor = brand.primaryColor || '#0F3A53';
 
-  // Find the selected client from prop list first (immediate render)
-  const propClient = clients.find((c) => c.id === id) || clients[0];
-  const [client, setClient] = useState<Client>(propClient);
+  // From the list first, for an immediate render. Never another client as a
+  // stand-in: until this one is known, the page shows a skeleton.
+  const propClient = clients.find((c) => c.id === id) ?? null;
+  const [client, setClient] = useState<Client | null>(propClient);
+  const [notFound, setNotFound] = useState(false);
 
   // `?tab=notes&booking=<id>`: where "Write SOAP note" and the note-pending
   // reminder land after a session, to write that session's note.
@@ -88,7 +98,7 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
   const [clientSessions, setClientSessions] = useState<SessionRow[]>([]);
   const [clientPayments, setClientPayments] = useState<{ payments: PaymentRow[]; totalPaidKobo: string; outstandingKobo: string } | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(
-    propClient.notes.length > 0 ? propClient.notes[0].id : null
+    propClient && propClient.notes.length > 0 ? propClient.notes[0].id : null
   );
 
   // New Note Modal state
@@ -104,6 +114,10 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
   /** The session the note in the modal is for, when it was opened for one. */
   const [noteBookingId, setNoteBookingId] = useState<string | null>(null);
   const openedForBooking = useRef(false);
+
+  const [showCareSummary, setShowCareSummary] = useState(false);
+  const [showParentSummary, setShowParentSummary] = useState(false);
+  const [docsMenuOpen, setDocsMenuOpen] = useState(false);
 
   // Fetch fresh client data with live notes from API
   useEffect(() => {
@@ -121,9 +135,15 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
         }
       })
       .catch(() => {
-        // API unreachable — keep prop data
+        // API unreachable: keep the list's copy; with none, say so.
+        if (!propClient) setNotFound(true);
       });
   }, [id]);
+
+  // The list arrived after the page opened: take this client from it.
+  useEffect(() => {
+    if (!client && propClient) setClient(propClient);
+  }, [client, propClient]);
 
   useEffect(() => {
     if (!id) return;
@@ -154,7 +174,7 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
     setShowNewNoteModal(true);
   }
 
-  const selectedNote = client.notes.find((n) => n.id === selectedNoteId) || client.notes[0];
+  const selectedNote = client ? client.notes.find((n) => n.id === selectedNoteId) || client.notes[0] : undefined;
 
   const handlePrintPDF = () => {
     window.print();
@@ -226,6 +246,48 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
     }
   };
 
+  async function downloadCareSummary(body: {
+    reason: string;
+    goals: Array<{ text: string; status: 'MET' | 'IN_PROGRESS' | 'NOT_STARTED' }>;
+    standing: string;
+  }) {
+    await apiDownload(
+      `/v1/documents/clients/${client.id}/summary.pdf`,
+      `care-summary-${new Date().toISOString().slice(0, 10)}.pdf`,
+      { body },
+    );
+    toast.success('Summary of care downloaded');
+  }
+
+  async function downloadParentSummary(body: {
+    from: string;
+    to: string;
+    recipient: string;
+    progress: string;
+    tips: string[];
+  }) {
+    await apiDownload(
+      `/v1/documents/clients/${client.id}/parent-summary.pdf`,
+      `parent-summary-${new Date().toISOString().slice(0, 10)}.pdf`,
+      { body },
+    );
+    toast.success('Parent summary downloaded');
+  }
+
+  if (!client) {
+    if (notFound && !loading) {
+      return (
+        <Page header={<PageHeader title="Client not found" />}>
+          <Card padding="p-[24px_26px]">
+            <p className="text-[13.5px] text-[var(--desk-text-muted)]">This client isn't in your practice, or you don't have access to them.</p>
+            <Link to="/dashboard/clients" className="mt-3 inline-block text-[13px] font-bold text-[var(--desk-pine-600)] hover:underline">Back to clients</Link>
+          </Card>
+        </Page>
+      );
+    }
+    return <PageSkeleton tiles={4} rows={5} label="Loading client" />;
+  }
+
   return (
     <Page
       header={
@@ -262,13 +324,56 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
             </>
           }
           secondaryActions={
-            <button
-              onClick={handlePrintPDF}
-              className="h-[40px] px-4 rounded-[14px] bg-white border border-[var(--desk-pine-200)] text-[var(--desk-text)] text-xs font-bold hover:bg-[var(--desk-surface)] flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Export file</span>
-            </button>
+            <>
+              {canClinical ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setDocsMenuOpen((v) => !v)}
+                    aria-haspopup="menu"
+                    aria-expanded={docsMenuOpen}
+                    className="h-[40px] px-4 rounded-[14px] bg-[var(--desk-surface-muted)] text-[var(--desk-text)] text-xs font-bold hover:bg-slate-200 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Documents</span>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+                  </button>
+                  {docsMenuOpen ? (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setDocsMenuOpen(false)} />
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-full mt-2 z-50 min-w-[220px] rounded-[14px] bg-white border border-[var(--desk-border)] shadow-[var(--desk-shadow-lg)] p-1.5 flex flex-col gap-0.5"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setDocsMenuOpen(false); setShowCareSummary(true); }}
+                          className="w-full text-left px-3 py-2.5 rounded-[10px] text-[12.5px] font-bold text-[var(--desk-text-body)] hover:bg-[var(--desk-surface)] cursor-pointer"
+                        >
+                          Summary of care…
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setDocsMenuOpen(false); setShowParentSummary(true); }}
+                          className="w-full text-left px-3 py-2.5 rounded-[10px] text-[12.5px] font-bold text-[var(--desk-text-body)] hover:bg-[var(--desk-surface)] cursor-pointer"
+                        >
+                          Parent summary…
+                        </button>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+              <button
+                onClick={handlePrintPDF}
+                className="h-[40px] px-4 rounded-[14px] bg-white border border-[var(--desk-pine-200)] text-[var(--desk-text)] text-xs font-bold hover:bg-[var(--desk-surface)] flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export file</span>
+              </button>
+            </>
           }
         />
       }
@@ -304,6 +409,8 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
             />
           </Grid>
         </Card>
+
+        <ClientConsentPanel clientId={client.id} />
 
         <NotScheduledCard
           client={{ id: client.id, name: client.name }}
@@ -633,6 +740,26 @@ export function ClientDetailPage({ clients, setClients, canViewPayments }: Clien
           client={{ id: client.id, name: client.name }}
           onClose={() => setShowBooking(false)}
           onBooked={() => { setShowBooking(false); window.location.reload(); }}
+        />
+      )}
+
+      {showCareSummary && (
+        <CareSummaryDialog
+          clientId={client.id}
+          clientName={client.name}
+          primaryColor={primaryColor}
+          onClose={() => setShowCareSummary(false)}
+          onExport={downloadCareSummary}
+        />
+      )}
+
+      {showParentSummary && (
+        <ParentSummaryDialog
+          clientId={client.id}
+          clientName={client.name}
+          primaryColor={primaryColor}
+          onClose={() => setShowParentSummary(false)}
+          onExport={downloadParentSummary}
         />
       )}
     </Page>

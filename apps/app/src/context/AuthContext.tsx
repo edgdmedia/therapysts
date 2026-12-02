@@ -42,6 +42,7 @@ interface AuthContextValue {
     password: string;
     firstName?: string;
     lastName?: string;
+    consent?: { version: string; accepted: string[] };
   }) => Promise<AuthProfile>;
   claimOwnBooking: (token: string) => Promise<{ profile: AuthProfile; createdPractice: boolean }>;
   register: (data: {
@@ -53,6 +54,7 @@ interface AuthContextValue {
     persona: 'therapist' | 'practice';
     alsoTherapist?: boolean;
     inviteCode?: string;
+    consent?: { version: string; accepted: string[] };
   }) => Promise<RegisterResult>;
   logout: () => Promise<void>;
   /** Re-reads the signed-in profile, e.g. after the practice changed its booking link. */
@@ -165,7 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // a session exactly like login — no separate verification step, because the
   // invitation reaching their inbox is what proved the address.
   const claimInvite = useCallback(
-    async (data: { token: string; password: string; firstName?: string; lastName?: string }) => {
+    async (data: { token: string; password: string; firstName?: string; lastName?: string; consent?: { version: string; accepted: string[] } }) => {
       const res = await api.post<{ profile: AuthProfile }>('/v1/auth/invite/claim', data);
       setProfile(res.profile);
       cacheProfile(res.profile);
@@ -188,7 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // is explicitly emptied so the API creates a fresh tenant instead of
   // resolving into the current practice context.
   const register = useCallback(
-    async (data: { firstName: string; lastName: string; email: string; password: string; practiceName: string; persona: 'therapist' | 'practice'; alsoTherapist?: boolean; inviteCode?: string }) => {
+    async (data: { firstName: string; lastName: string; email: string; password: string; practiceName: string; persona: 'therapist' | 'practice'; alsoTherapist?: boolean; inviteCode?: string; consent?: { version: string; accepted: string[] } }) => {
       const handle = data.practiceName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'practice';
       // Registration creates an unverified profile. The user must verify their
       // email (6-digit code) before logging in — so no session is established here.
@@ -204,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           type: data.persona === 'practice' ? 'admin' : 'therapist',
           alsoTherapist: data.alsoTherapist,
           inviteCode: data.inviteCode || undefined,
+          consent: data.consent,
         },
         { 'X-Tenant-Slug': '' },
       );

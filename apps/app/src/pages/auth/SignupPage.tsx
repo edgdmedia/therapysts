@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { ConsentNotice, consentComplete, useConsentNotice, type GivenConsent } from '../../components/consent/ConsentNotice';
 import { TIER_NAMES, type Tier } from '../../utils/entitlements';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowRight, Building, Check, Lock, Mail, Sparkles, User, Users, X } from 'lucide-react';
@@ -45,6 +46,8 @@ export function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const { notice, error: noticeError } = useConsentNotice('staff');
+  const [consent, setConsent] = useState<GivenConsent | null>(null);
   // Invite links look like /auth/signup?invite=DESK-AB12-CD34.
   const inviteFromLink = useMemo(() => new URLSearchParams(location.search).get('invite') ?? '', [location.search]);
   const [inviteCode, setInviteCode] = useState(inviteFromLink);
@@ -81,6 +84,10 @@ export function SignupPage() {
       setError('You must agree to the Terms of Service to create a practice.');
       return;
     }
+    if (!consentComplete(notice, consent)) {
+      setError('Please read "Where your data is stored" and tick the box to continue.');
+      return;
+    }
     setSubmitting(true);
     try {
       const nameParts = fullName.trim().split(/\s+/);
@@ -93,6 +100,7 @@ export function SignupPage() {
         persona,
         alsoTherapist: persona === 'practice' ? alsoTherapist : undefined,
         inviteCode: showInvite ? inviteCode.trim() : undefined,
+        consent: consent ?? undefined,
       });
       navigate('/verify-email', { state: { email, emailSent: result.email_sent } });
     } catch (err) {
@@ -290,6 +298,8 @@ export function SignupPage() {
         {showInvite && inviteError ? (
           <p className="text-xs font-medium text-amber-800 bg-amber-50 rounded-[12px] px-3.5 py-2.5">{inviteError}</p>
         ) : null}
+
+        {notice ? <ConsentNotice notice={notice} value={consent} onChange={setConsent} /> : noticeError && <p role="alert" className="text-xs font-medium text-red-600">{noticeError}</p>}
 
         {error && (
           <p className="text-xs font-medium text-red-600 bg-red-50 rounded-[12px] px-3.5 py-2.5">

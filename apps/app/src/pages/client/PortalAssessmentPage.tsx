@@ -1,3 +1,4 @@
+import { SkeletonText } from '@therapysts/ui';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -38,7 +39,7 @@ export function PortalAssessmentPage() {
   );
 
   if (error) return <AssessmentShell back={back}><AssessmentMessage title="Not available" body={error} /></AssessmentShell>;
-  if (!opened) return <AssessmentShell back={back}><p className="text-sm text-[var(--desk-text-muted)]">Loading…</p></AssessmentShell>;
+  if (!opened) return <AssessmentShell back={back}><SkeletonText lines={6} label="Loading…" /></AssessmentShell>;
 
   if (justDone || opened.status === 'COMPLETED') {
     const result = justDone ?? (opened.status === 'COMPLETED' ? opened.result : null);

@@ -36,10 +36,10 @@ const paying = (tier: Tier) => plan({ subscriptionTier: tier, subscriptionStatus
 
 /** Spec §5.3, written out row by row so a change to the table is a deliberate change here too. */
 const PRACTICE_TABLE: Record<Tier, Record<string, unknown>> = {
-  FREE:    { monthlyBookingLimit: 10,   platformFeeBps: 500, bankTransferPayments: false, customDomain: false, staffInviteRoles: [],                                    assessmentRank: 0, googleCalendarSync: false },
-  STARTER: { monthlyBookingLimit: 30,   platformFeeBps: 0,   bankTransferPayments: true,  customDomain: false, staffInviteRoles: [],                                    assessmentRank: 0, googleCalendarSync: true },
-  PRO:     { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST'],             assessmentRank: 1, googleCalendarSync: true },
-  CLINIC:  { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'], assessmentRank: 2, googleCalendarSync: true },
+  FREE:    { monthlyBookingLimit: 10,   platformFeeBps: 500, bankTransferPayments: false, customDomain: false, staffInviteRoles: [],                                    assessmentRank: 0, googleCalendarSync: false, unbrandedDocuments: false },
+  STARTER: { monthlyBookingLimit: 30,   platformFeeBps: 0,   bankTransferPayments: true,  customDomain: false, staffInviteRoles: [],                                    assessmentRank: 0, googleCalendarSync: true, unbrandedDocuments: false },
+  PRO:     { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST'],             assessmentRank: 1, googleCalendarSync: true, unbrandedDocuments: false },
+  CLINIC:  { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'], assessmentRank: 2, googleCalendarSync: true, unbrandedDocuments: true },
 };
 const PROFILE_TABLE: Record<Tier, Record<string, boolean>> = {
   FREE: { downloadablePdf: false, introVideo: false, customBrandColor: false },

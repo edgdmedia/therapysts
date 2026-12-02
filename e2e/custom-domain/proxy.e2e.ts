@@ -80,10 +80,17 @@ test('a client signs up, stays signed in and books through the custom-domain pro
   const slots = JSON.parse((await call(page, 'GET', '/api/v1/consult/public/availability')).body) as Array<{ id: string; serviceId: string | null }>;
   const slot = slots.find((s) => s.serviceId === service!.id || s.serviceId === null);
   expect(slot, 'an open slot is listed').toBeDefined();
-  const booking = { serviceId: service!.id, availabilityId: slot!.id, format: 'ONLINE' };
+  const bare = { serviceId: service!.id, availabilityId: slot!.id, format: 'ONLINE' };
 
-  const withoutCsrf = await call(page, 'POST', '/api/v1/consult/public/bookings', { body: booking, csrf: false });
+  const withoutCsrf = await call(page, 'POST', '/api/v1/consult/public/bookings', { body: bare, csrf: false });
   expect(withoutCsrf.status).toBe(403);
+
+  // GAID Art. 18(1): no booking until the client consents, through the proxy too.
+  const noConsent = await call(page, 'POST', '/api/v1/consult/public/bookings', { body: bare });
+  expect(noConsent.status, noConsent.body).toBe(400);
+  expect(JSON.parse(noConsent.body)).toMatchObject({ code: 'CONSENT_REQUIRED' });
+  const notice = JSON.parse((await call(page, 'GET', '/api/v1/consents/notice/client')).body) as { version: string; checkboxes: Array<{ type: string }> };
+  const booking = { ...bare, consent: { version: notice.version, accepted: notice.checkboxes.map((c) => c.type) } };
 
   // A free session waits until the client proves the email is theirs.
   const unconfirmed = await call(page, 'POST', '/api/v1/consult/public/bookings', { body: booking });

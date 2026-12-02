@@ -42,9 +42,13 @@ export interface SidebarProps {
 
 const ITEM_BASE = 'relative flex items-center h-[44px] rounded-[14px] text-[13.5px] font-semibold transition-all';
 const ITEM_IDLE = 'text-[var(--desk-text-subtle)] hover:text-[var(--desk-border)] hover:bg-[var(--desk-sidebar-hover)]';
-// The active item's look is the design's pine gradient, the same in every practice.
+// B4: the active item's look comes from the design tokens, not inline colour
+// literals. --desk-nav-active-bg and --desk-shadow-nav-active are defined in
+// packages/ui/src/tokens/elevation.css and carry the Therapysts brand navy/blue
+// for every tenant; --desk-pine-400 (colours.css) is the icon-stroke accent.
+// Previously these were hard-coded Unclutter Desk green values.
 const ITEM_ACTIVE =
-  'text-white bg-[linear-gradient(90deg,rgba(28,78,63,.92),rgba(46,122,99,.55))] shadow-[inset_0_0_0_1px_rgba(74,151,129,.30),0_8px_24px_rgba(20,58,47,.50)] [&_svg]:stroke-[var(--desk-pine-400)]';
+  'text-white bg-[var(--desk-nav-active-bg)] shadow-[var(--desk-shadow-nav-active)] [&_svg]:stroke-[var(--desk-pine-400)]';
 
 function Item({ item, active, rail, Link, onNavigate }: { item: SidebarItem; active: boolean; rail: boolean; Link: LinkLike; onNavigate?: () => void }) {
   const state = active ? ITEM_ACTIVE : ITEM_IDLE;
@@ -183,18 +187,7 @@ export function Sidebar({
           ) : null}
         </div>
       ))}
-      {onToggleCollapse && !overlay ? (
-        <button
-          type="button"
-          aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={rail ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={onToggleCollapse}
-          className={`mt-2 flex items-center h-[36px] gap-2.5 rounded-[12px] cursor-pointer text-[var(--desk-text-subtle)] hover:bg-[var(--desk-sidebar-hover)] text-[12.5px] font-semibold ${rail ? 'justify-center w-[44px] mx-auto' : 'w-full px-3'}`}
-        >
-          <CollapseIcon collapsed={rail} />
-          {rail ? null : 'Collapse'}
-        </button>
-      ) : null}
+      {/* B2: the collapse control has moved to the brand row at the top of the sidebar. */}
     </nav>
   );
 
@@ -208,8 +201,20 @@ export function Sidebar({
         overlay ? 'fixed inset-y-0 left-0 z-50 shadow-2xl' : 'sticky top-0 shrink-0'
       }`}
     >
-      <div className={`px-2 py-1 flex items-center ${rail ? 'justify-center' : 'justify-between'}`}>
+      <div className={`px-2 py-1 ${rail ? 'flex flex-col items-center gap-1.5' : 'flex items-center justify-between'}`}>
         {brand(mode)}
+        {!overlay && onToggleCollapse ? (
+          <button
+            type="button"
+            aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!rail}
+            title={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={onToggleCollapse}
+            className="flex-none flex items-center justify-center w-[30px] h-[30px] rounded-[8px] cursor-pointer text-[var(--desk-text-subtle)] hover:bg-[var(--desk-sidebar-hover)] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--desk-pine-400)]"
+          >
+            <CollapseIcon collapsed={rail} />
+          </button>
+        ) : null}
         {overlay && onClose ? (
           <button type="button" aria-label="Close menu" onClick={onClose} className="p-1 text-[var(--desk-text-subtle)] hover:text-white cursor-pointer">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

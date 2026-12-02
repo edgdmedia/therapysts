@@ -11,6 +11,10 @@ const FONT_FILES = {
   text: ['@fontsource/figtree', 'figtree-latin-400-normal.woff'],
 } as const;
 let fontData: Record<keyof typeof FONT_FILES, Buffer> | null = null;
+/** The embedded Therapysts faces, shared with the practice documents. */
+export function pdfFonts() {
+  return fonts();
+}
 function fonts() {
   if (fontData) return fontData;
   const read = ([pkg, file]: readonly [string, string]) => readFileSync(join(dirname(require.resolve(`${pkg}/package.json`)), 'files', file));

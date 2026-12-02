@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, Pencil, Plus } from 'lucide-react';
-import { Button, Card, Eyebrow, Page, PageHeader, useToast } from '@therapysts/ui';
+import { Button, Card, Eyebrow, Page, PageHeader, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
 
 type Location = {
@@ -121,7 +121,7 @@ export function LocationsSettingsPage() {
       </Card>
 
       {loading ? (
-        <p className="text-sm text-[var(--desk-text-muted)]">Loading…</p>
+        <SkeletonRows rows={3} avatar={false} label="Loading…" />
       ) : locations.length === 0 ? (
         <p className="text-sm text-[var(--desk-text-muted)]">Add the places you see clients in person. Clients get the address and directions after they book.</p>
       ) : (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ConsentNotice, consentComplete, useConsentNotice, type GivenConsent } from '../../components/consent/ConsentNotice';
 import { Link, useNavigate } from 'react-router-dom';
 import { AtSign, Check, Lock, Mail, User, X } from 'lucide-react';
 import { AuthSplitShell } from '../../components/AuthSplitShell';
@@ -50,6 +51,8 @@ export function ProfileSignupPage() {
   const [kind, setKind] = useState('');
   const [templateKey, setTemplateKey] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const { notice, error: noticeError } = useConsentNotice('staff');
+  const [consent, setConsent] = useState<GivenConsent | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [check, setCheck] = useState<HandleState>({ status: 'idle' });
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export function ProfileSignupPage() {
   }, [handle]);
 
   const passwordOk = useMemo(() => PASSWORD_RULES.every((r) => r.test(password)), [password]);
-  const ready = firstName.trim() && lastName.trim() && email.trim() && passwordOk && check.status === 'free' && kind && agreed;
+  const ready = firstName.trim() && lastName.trim() && email.trim() && passwordOk && check.status === 'free' && kind && agreed && consentComplete(notice, consent);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -108,6 +111,7 @@ export function ProfileSignupPage() {
         handle,
         kind,
         ...(templateKey ? { templateKey } : {}),
+        consent,
       });
       navigate('/verify-email', { state: { email: email.trim().toLowerCase(), emailSent: result?.email_sent, returnTo: '/dashboard/profile' } });
     } catch (err) {
@@ -213,6 +217,8 @@ export function ProfileSignupPage() {
             <a href={LEGAL_URLS.privacy} target="_blank" rel="noopener noreferrer" className="font-semibold underline">privacy policy</a>, and that what I publish is accurate.
           </span>
         </label>
+
+        {notice ? <ConsentNotice notice={notice} value={consent} onChange={setConsent} /> : noticeError && <p role="alert" className="text-[13px] text-[var(--desk-danger)]">{noticeError}</p>}
 
         {error && <p role="alert" className="text-[13px] font-semibold text-[var(--desk-danger)] bg-[var(--desk-danger-bg)] border border-[var(--desk-danger-border)] rounded-[12px] px-3 py-2.5">{error}</p>}
 

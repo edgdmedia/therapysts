@@ -38,9 +38,18 @@ describe('where each old address goes', () => {
 
   it('sends the bare domain and www to the Desk home, and the legal pages to therapysts.com', () => {
     expect(to('https://unclutterdesk.com/')).toBe('https://therapysts.app/');
-    expect(to('https://www.unclutterdesk.com/pricing')).toBe('https://therapysts.app/pricing');
     expect(to('https://unclutterdesk.com/privacy?x=1')).toBe('https://therapysts.com/privacy?x=1');
     expect(to('https://www.unclutterdesk.com/terms')).toBe('https://therapysts.com/terms');
+  });
+
+  it('sends the old marketing pricing page to the plans section of the Desk home (A4)', () => {
+    expect(to('https://www.unclutterdesk.com/pricing')).toBe('https://therapysts.app/#pricing');
+    expect(to('https://unclutterdesk.com/pricing/')).toBe('https://therapysts.app/#pricing');
+    // Everything else on the marketing host keeps its path.
+    expect(to('https://www.unclutterdesk.com/features')).toBe('https://therapysts.app/features');
+    // The app's own host keeps the route, so an in-app /pricing link still
+    // reaches the Desk and its 301.
+    expect(to('https://app.unclutterdesk.com/pricing')).toBe('https://therapysts.app/pricing');
   });
 
   it('never redirects the API, other services, or hosts it does not issue', () => {

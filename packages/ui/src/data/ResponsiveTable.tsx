@@ -1,6 +1,7 @@
 import { Fragment, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { PlainLink, type LinkLike } from '../navigation/links';
 import { nextSort, sortRows, type SortState } from './sort';
+import { Skeleton } from '../components/Skeleton';
 
 export type ColumnPriority = 'always' | 'md' | 'lg';
 
@@ -224,11 +225,16 @@ export function ResponsiveTable<Row>({
         </thead>
         <tbody>
           {busy ? (
-            [0, 1, 2].map((i) => (
-              <tr key={i} aria-hidden="true">
-                <td colSpan={totalColumns} className={TD}>
-                  <div className="h-4 rounded bg-[var(--desk-surface-muted)] animate-pulse" />
-                </td>
+            // The table's own columns, each holding a placeholder, so the layout doesn't jump when rows arrive.
+            [0, 1, 2, 3, 4].map((i) => (
+              <tr key={i} aria-hidden="true" className="border-b border-[var(--desk-border)] last:border-b-0">
+                {columns.map((c, j) => (
+                  <td key={c.key} className={`${TD} ${SHOW_FROM[c.priority ?? 'always']}`.trim()}>
+                    <Skeleton height={12} width={`${[72, 54, 64, 46][(i + j) % 4]}%`} style={c.align === 'end' ? { marginLeft: 'auto' } : undefined} />
+                  </td>
+                ))}
+                {widest ? <td className={`${TD} ${HIDE_FROM[widest]}`} /> : null}
+                {actions ? <td className={TD} /> : null}
               </tr>
             ))
           ) : state === 'error' ? (

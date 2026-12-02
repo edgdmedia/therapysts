@@ -26,6 +26,9 @@ const ROUTES = allRoutes();
  * account, their own care, or their own messages.
  */
 const CLIENT_SURFACE = [
+  // Their own consents to health data and transfers abroad (GAID Art. 18)
+  'GET /v1/consents/mine',
+  'POST /v1/consents/mine',
   // Their own account
   'GET /v1/auth/preferences',
   'PUT /v1/auth/preferences',

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import { api } from '../../utils/apiClient';
-import { Card, Eyebrow, useToast } from '@therapysts/ui';
+import { Card, Eyebrow, useToast, SkeletonRows } from '@therapysts/ui';
 import { formatDate } from './adminTypes';
 import {
   REQUEST_KIND_LABEL,
@@ -74,7 +74,7 @@ export function AdminRequestsPage() {
 
       <div className="mt-4 space-y-3">
         {isLoading ? (
-          <Card padding="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading…</p></Card>
+          <Card padding="p-[22px]"><SkeletonRows rows={4} label="Loading…" /></Card>
         ) : !requests?.length ? (
           <Card padding="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Nothing here.</p></Card>
         ) : (

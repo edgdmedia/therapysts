@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ConsentNotice, consentComplete, useConsentNotice, type GivenConsent } from '../../components/consent/ConsentNotice';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Check, Loader2, Lock } from 'lucide-react';
 import { UnclutterMark } from '../../components/UnclutterMark';
@@ -69,6 +70,8 @@ export function InvitePage() {
   const { claimInvite } = useAuth();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
+  const { notice, error: noticeError } = useConsentNotice(token ? 'staff' : null);
+  const [consent, setConsent] = useState<GivenConsent | null>(null);
 
   const [invite, setInvite] = useState<Invite | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -114,10 +117,15 @@ export function InvitePage() {
       return;
     }
 
+    if (!consentComplete(notice, consent)) {
+      setSubmitError('Please read "Where your data is stored" and tick the box to continue.');
+      return;
+    }
+
     setSubmitError(null);
     setSubmitting(true);
     try {
-      await claimInvite({ token, password, ...splitName(fullName) });
+      await claimInvite({ token, password, ...splitName(fullName), consent: consent ?? undefined });
       // The session cookie is set on the API domain, but the app reads the
       // practice from its own subdomain — so land on the practice's host
       // rather than wherever the invite link was opened.
@@ -316,6 +324,10 @@ export function InvitePage() {
               >
                 {strength.label}
               </span>
+            </div>
+
+            <div className="mt-[14px]">
+              {notice ? <ConsentNotice notice={notice} value={consent} onChange={setConsent} /> : noticeError && <p role="alert" className="text-[12.5px] text-[var(--desk-danger)]">{noticeError}</p>}
             </div>
 
             {submitError && (

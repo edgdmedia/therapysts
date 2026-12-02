@@ -3,10 +3,10 @@ import { useEntitlements } from '../../utils/entitlements';
 import { useLocation } from 'react-router-dom';
 import { AppShell } from '@therapysts/ui';
 import { NotificationBell } from './NotificationBell';
+import { HeaderAccountMenu } from './HeaderAccountMenu';
 import { useAuth } from '../../context/AuthContext';
 import { activeNavKey, bottomNavFor, practiceSections } from './practiceNav';
 import { RouterLink } from './RouterLink';
-import { AccountMenu } from './AccountMenu';
 import { PracticeBrand } from './PracticeBrand';
 import { DisplayPrefsSync } from '../DisplayPrefsSync';
 
@@ -54,7 +54,7 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
         activeKey,
         LinkComponent: RouterLink,
         brand: (mode) => <PracticeBrand mode={mode} />,
-        account: (mode) => <AccountMenu mode={mode} />,
+        // B1: the account menu moved to the header bar — no sidebar footer account.
         openSections,
         onSectionToggle: (key, open) => {
           setOpenSections((prev) => ({ ...prev, [key]: open }));
@@ -72,7 +72,12 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
         LinkComponent: RouterLink,
       }}
       banner={banner}
-      header={<NotificationBell allHref="/dashboard/notifications" />}
+      header={
+        <>
+          <NotificationBell allHref="/dashboard/notifications" />
+          <HeaderAccountMenu />
+        </>
+      }
     >
       <DisplayPrefsSync />
       {children}

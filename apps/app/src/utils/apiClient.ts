@@ -343,17 +343,36 @@ export async function apiRequest<T = unknown>(
 }
 
 /**
- * Downloads a file from an authenticated GET endpoint (CSV, PDF…) and hands
- * it to the browser as a save. Refreshes the session once on a 401, like
- * apiRequest.
+ * Downloads a file from an authenticated endpoint (CSV, PDF…) and hands it to
+ * the browser as a save.
+ *
+ * GET (no body): used for hours exports, consent CSV, profile PDFs.
+ * POST (with body): used for document generation endpoints that need a JSON
+ * payload. The same CSRF and tenant headers `apiRequest` uses for POST are
+ * applied via `buildHeaders`.
+ *
+ * Refreshes the session once on a 401, like apiRequest.
  */
-export async function apiDownload(path: string, filename: string, _retried = false): Promise<void> {
-  const headers = buildHeaders(undefined, 'GET');
+export async function apiDownload(
+  path: string,
+  filename: string,
+  opts?: { body?: unknown },
+  _retried = false,
+): Promise<void> {
+  const body = opts?.body;
+  const method = body !== undefined ? 'POST' : 'GET';
+  const headers = buildHeaders(undefined, method);
   if (TENANT_SLUG) headers['X-Tenant-Slug'] = TENANT_SLUG;
-  const response = await fetch(`${API_BASE}${path}`, { method: 'GET', headers, credentials: 'include' });
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    credentials: 'include',
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
 
   if (response.status === 401 && !_retried) {
-    if (await requestRefresh()) return apiDownload(path, filename, true);
+    if (await requestRefresh()) return apiDownload(path, filename, opts, true);
     onSessionExpired?.();
     await clearSession();
     throw new Error('Your session has expired. Please sign in again.');

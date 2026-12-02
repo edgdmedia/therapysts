@@ -1,3 +1,4 @@
+import { ConsentModule } from '../consent/consent.module';
 import { Module } from '@nestjs/common';
 import { BillingController } from './billing.controller';
 import { BillingService } from './billing.service';
@@ -11,7 +12,7 @@ import { AuthModule } from '../auth/auth.module';
 import { PractitionerProfileModule } from '../practitioner-profile/practitioner-profile.module';
 
 @Module({
-  imports: [CalendarModule, AuthModule, PractitionerProfileModule],
+  imports: [CalendarModule, AuthModule, ConsentModule, PractitionerProfileModule],
   controllers: [BillingController],
   providers: [BillingService, PaystackService, BookingPaymentSettler, PrismaService, BillingCron, SubscriptionLapseService],
   exports: [BillingService, PaystackService, BookingPaymentSettler, SubscriptionLapseService],

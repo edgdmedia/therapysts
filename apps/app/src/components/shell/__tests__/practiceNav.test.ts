@@ -6,9 +6,9 @@ const CLINIC = summary({ customDomain: true, bankTransferPayments: true, googleC
 const hrefsOf = (s: ReturnType<typeof practiceSections>) => s.flatMap((x) => x.groups.flatMap((g) => g.items.map((i) => i.href)));
 
 describe('practiceSections (GEN-03)', () => {
-  it('gives owners the regrouped menu: Main (with My profile), Forms & assessments, Settings, Reports', () => {
+  it('gives owners the regrouped menu: Main (with My profile), Forms & assessments, Reports, Settings', () => {
     const sections = practiceSections({ role: 'OWNER' }, CLINIC);
-    expect(sections.map((s) => s.key)).toEqual(['main', 'forms', 'settings', 'insights']);
+    expect(sections.map((s) => s.key)).toEqual(['main', 'forms', 'insights', 'settings']);
     const hrefs = hrefsOf(sections);
     expect(hrefs).toEqual([
       '/dashboard',
@@ -18,8 +18,8 @@ describe('practiceSections (GEN-03)', () => {
       '/dashboard/clients',
       '/dashboard/submissions',
       '/dashboard/assessments',
-      '/dashboard/settings',
       '/dashboard/analytics',
+      '/dashboard/settings',
     ]);
   });
 

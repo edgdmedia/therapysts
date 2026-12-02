@@ -3,9 +3,11 @@ import SitePage from './SitePage.astro';
 import HeroHeadline from './HeroHeadline.astro';
 import HeroPhoto from './HeroPhoto.astro';
 import SampleProfileCard from './SampleProfileCard.astro';
+import Check from './Check.astro';
 import { config as loadConfig } from '../lib/env';
 import { siteLinks } from '../lib/config';
 import { PAGE_CACHE } from '../lib/security';
+import { PROFILES_SHOWS } from '../lib/home';
 
 /*
  * The profiles site's home: the free therapist profile, and (once there are
@@ -24,7 +26,7 @@ const reasons = [
   { t: 'Looks like you', d: 'A template for your kind of practice, with a layout and colour palette you choose.' },
   { t: 'Clients trust it', d: 'Qualifications and registration shown clearly, so a new client knows who they are talking to.' },
 ];
-const shows = ['Who you help', 'Your training', 'How you work', 'Your fees', 'Languages', 'How to reach you'];
+const shows = PROFILES_SHOWS;
 ---
 <SitePage
   title="Therapysts · Professional profiles for therapists"
@@ -58,7 +60,7 @@ const shows = ['Who you help', 'Your training', 'How you work', 'Your fees', 'La
     <section class="strip" aria-labelledby="shows-title">
       <h2 id="shows-title">What every profile tells a client</h2>
       <ul class="strip-list">
-        {shows.map((s) => <li>{s}</li>)}
+        {shows.map((s) => <li><Check />{s}</li>)}
       </ul>
     </section>
 

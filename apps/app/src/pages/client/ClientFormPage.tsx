@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ConsentNotice, consentComplete, useMyConsents, type GivenConsent } from '../../components/consent/ConsentNotice';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { useBrand } from '@therapysts/ui';
+import { useBrand, SkeletonText } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
 
@@ -19,6 +20,7 @@ type Form = {
   title: string;
   description: string | null;
   schemaJson: Field[];
+  targetType?: string;
 };
 
 const INPUT = 'w-full h-11 px-3.5 rounded-[12px] border border-[var(--desk-pine-200)] bg-white text-[14px] outline-none focus:border-[var(--desk-pine-600)]';
@@ -39,6 +41,7 @@ export function ClientFormPage() {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [consent, setConsent] = useState<GivenConsent | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +67,11 @@ export function ClientFormPage() {
     };
   }, [id]);
 
+  // GAID Art. 18(1): a client the practice added has not consented yet; the
+  // first health form asks, at the top. Reviews are not health data.
+  const consents = useMyConsents(Boolean(profile) && Boolean(form) && form?.targetType !== 'REVIEW');
+  const consentNeeded = form?.targetType !== 'REVIEW' && consents.missing.length > 0;
+
   const answerable = useMemo(() => (form?.schemaJson ?? []).filter((f) => f.type !== 'text_block'), [form]);
 
   function set(fieldId: string, value: string | string[]) {
@@ -78,6 +86,11 @@ export function ClientFormPage() {
       document.getElementById(`f-${missing.id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       return;
     }
+    if (consentNeeded && !consentComplete(consents.notice, consent, consents.missing)) {
+      setError('Please read “Your information and where it is kept” and tick each box.');
+      document.getElementById('form-consent-heading')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -86,6 +99,7 @@ export function ClientFormPage() {
         formId: form.id,
         bookingId,
         answersJson: answers,
+        ...(consentNeeded && consent ? { consent } : {}),
       });
       setDone(true);
     } catch (err) {
@@ -106,7 +120,7 @@ export function ClientFormPage() {
       <div className="w-full max-w-[640px]">
         {back}
         <div className="mt-4 bg-white border border-[var(--desk-border)] rounded-[24px] p-6 space-y-5">
-          {!form && !error ? <p className="text-sm text-[var(--desk-text-muted)]">Loading…</p> : null}
+          {!form && !error ? <SkeletonText lines={6} label="Loading…" /> : null}
           {error ? <p role="alert" className="text-sm font-semibold text-red-600">{error}</p> : null}
           {done ? (
             <div className="text-center py-8 space-y-3">
@@ -120,6 +134,9 @@ export function ClientFormPage() {
                 <h1 className="text-[20px] font-bold tracking-[-0.02em]">{form.title}</h1>
                 {form.description ? <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">{form.description}</p> : null}
               </div>
+              {consentNeeded && consents.notice ? (
+                <ConsentNotice notice={consents.notice} value={consent} onChange={setConsent} only={consents.missing} idPrefix="form-consent" />
+              ) : null}
               {profile ? null : (
                 <p className="text-[13px] text-[var(--desk-pending)] bg-[var(--desk-pending-bg)] border border-[var(--desk-pending-border)] rounded-[12px] px-3.5 py-2.5">
                   <a href={`/login?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`} className="font-bold underline">Sign in</a> first, so the practice knows whose answers these are.

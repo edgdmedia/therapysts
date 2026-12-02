@@ -75,6 +75,23 @@ describe('Sidebar, full', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(onToggleCollapse).toHaveBeenCalled();
   });
+
+  // B2: the collapse button is at the top (beside the brand), not in the nav list.
+  it('B2: collapse button is in the brand row, not inside the nav list', () => {
+    const onToggleCollapse = vi.fn();
+    render(<Sidebar sections={SECTIONS} mode="full" brand={brand} onToggleCollapse={onToggleCollapse} />);
+    const btn = screen.getByRole('button', { name: 'Collapse sidebar' });
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav.contains(btn)).toBe(false);
+    // It is inside the aside, in the brand row above the nav.
+    expect(btn.closest('aside')).toBeTruthy();
+  });
+
+  it('B2: full mode collapse button has aria-expanded=true', () => {
+    const onToggleCollapse = vi.fn();
+    render(<Sidebar sections={SECTIONS} mode="full" brand={brand} onToggleCollapse={onToggleCollapse} />);
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' }).getAttribute('aria-expanded')).toBe('true');
+  });
 });
 
 describe('Sidebar, rail', () => {
@@ -101,6 +118,20 @@ describe('Sidebar, rail', () => {
     render(<Sidebar sections={SECTIONS} mode="rail" brand={brand} onToggleCollapse={onToggleCollapse} />);
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(onToggleCollapse).toHaveBeenCalled();
+  });
+
+  it('B2: rail mode expand button has aria-expanded=false', () => {
+    const onToggleCollapse = vi.fn();
+    render(<Sidebar sections={SECTIONS} mode="rail" brand={brand} onToggleCollapse={onToggleCollapse} />);
+    expect(screen.getByRole('button', { name: 'Expand sidebar' }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('B2: rail mode expand button is beside the brand, not in the nav', () => {
+    const onToggleCollapse = vi.fn();
+    render(<Sidebar sections={SECTIONS} mode="rail" brand={brand} onToggleCollapse={onToggleCollapse} />);
+    const btn = screen.getByRole('button', { name: 'Expand sidebar' });
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav.contains(btn)).toBe(false);
   });
 });
 

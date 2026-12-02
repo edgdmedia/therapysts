@@ -1,3 +1,5 @@
+import { ConsentService, type GivenConsent } from '../consent/consent.service';
+import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Logger, Optional } from '@nestjs/common';
 import { roomResetOnMove } from '../video/room-links';
 import { joinWindow } from '../video/join-window';
@@ -107,6 +109,7 @@ export class ConsultService {
     @Optional() private readonly membershipEnded?: MembershipEndedService,
     @Optional() private readonly audit?: AuditService,
     @Optional() private readonly jobs?: JobsService,
+    @Optional() private readonly consents?: ConsentService,
   ) { }
 
   /** §6.17: facts about each therapist come from their profile; the practice record only for someone without one. */
@@ -1297,7 +1300,9 @@ export class ConsultService {
     discountCode?: string;
     /** "MANUAL" to pay by bank transfer, where the practice offers it. */
     paymentMethod?: string;
-  }) {
+    /** The client notice shown and the boxes ticked (GAID Art. 18(1)). */
+    consent?: GivenConsent;
+  }, device?: DeviceInfo) {
     // Checked before anything else: a malformed id used to crash deep inside
     // the transaction and reach the client as a 500.
     if (!/^\d+$/.test(String(dto?.serviceId ?? '')) || !/^\d+$/.test(String(dto?.availabilityId ?? ''))) {
@@ -1310,6 +1315,9 @@ export class ConsultService {
       select: { id: true, email: true, firstName: true, lastName: true, phone: true, emailVerifiedAt: true },
     });
     if (!client) throw new ForbiddenException('Sign in as the client to book a session.');
+    // Consent to health data and transfers abroad, recorded before any slot is
+    // held or payment started. A client who already gave it here is not asked again.
+    await this.consents?.requireClient(tenantId, clientProfileId, dto.consent, 'checkbox_booking', device);
     const serviceId = BigInt(dto.serviceId);
     const availabilityId = BigInt(dto.availabilityId);
 

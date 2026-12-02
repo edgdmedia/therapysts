@@ -1,3 +1,5 @@
+import { deviceOf } from '../consent/consent.controller';
+import type { GivenConsent } from '../consent/consent.service';
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, Req, UseGuards, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { IntakeService } from './intake.service';
@@ -135,12 +137,13 @@ export class IntakeController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'The signed-in client submits a form, filed under their own profile' })
-  submitMine(@Req() req: any, @Body() dto: { formId: string; bookingId?: string; answersJson: Record<string, any> }) {
+  submitMine(@Req() req: any, @Body() dto: { formId: string; bookingId?: string; answersJson: Record<string, any>; consent?: GivenConsent }) {
     return this.intakeService.submitAsClient(authenticatedTenantId(req), authenticatedProfileId(req), {
       formId: String(dto?.formId ?? ''),
       bookingId: dto?.bookingId ? String(dto.bookingId) : undefined,
       answersJson: dto?.answersJson ?? {},
-    });
+      consent: dto?.consent,
+    }, deviceOf(req));
   }
 
   @Permissions('any.authenticated')
@@ -160,7 +163,7 @@ export class IntakeController {
       );
     // From a review request link: the signed link, not the form, says who it is.
     if (dto?.inviteToken) return this.intakeService.submitReviewByInvite(req.tenantId, dto);
-    return this.intakeService.submitIntakeAnswers(req.tenantId, dto);
+    return this.intakeService.submitIntakeAnswers(req.tenantId, dto, deviceOf(req));
   }
 
   @Permissions('clinical.record')

@@ -19,6 +19,8 @@ export function isHoursCategory(value: unknown): value is HoursCategory {
 }
 
 export interface HoursRow {
+  /** The session the hours came from; set for automatic entries. */
+  bookingId?: bigint | null;
   date: Date;
   durationMinutes: number;
   category: string;

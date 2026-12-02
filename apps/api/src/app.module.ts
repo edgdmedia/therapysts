@@ -29,6 +29,8 @@ import { JournalModule } from './modules/journal/journal.module';
 import { VideoModule } from './modules/video/video.module';
 import { RequestModule } from './modules/requests/request.module';
 import { EntitlementsModule } from './modules/entitlements/entitlements.module';
+import { DocumentsModule } from './modules/documents/documents.module';
+import { ConsentModule } from './modules/consent/consent.module';
 
 @Module({
   imports: [
@@ -68,6 +70,8 @@ import { EntitlementsModule } from './modules/entitlements/entitlements.module';
     VideoModule,
     RequestModule,
     EntitlementsModule,
+    DocumentsModule,
+    ConsentModule,
   ],
   controllers: [HealthController],
   providers: [

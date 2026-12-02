@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Download, Plus, ChevronLeft, ChevronRight, X, User, Loader2 } from 'lucide-react';
-import { Eyebrow, Card, StatusBadge, AvatarChip, useToast, Page, PageHeader, Grid, ResponsiveTable, sortRows, byText, byNumber, type Column, type SortState } from '@therapysts/ui';
+import { Eyebrow, Card, StatusBadge, AvatarChip, useToast, Page, PageHeader, Grid, ResponsiveTable, sortRows, byText, byNumber, type Column, type SortState, Skeleton } from '@therapysts/ui';
 import { RouterLink } from '../../components/shell/RouterLink';
 import { useBrand } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
@@ -10,9 +10,11 @@ interface ClientsPageProps {
   clients: Client[];
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   onRefresh: () => Promise<void>;
+  /** The list is on its way: skeleton rows, not "No clients yet". */
+  loading?: boolean;
 }
 
-export function ClientsPage({ clients, setClients, onRefresh }: ClientsPageProps) {
+export function ClientsPage({ clients, setClients, onRefresh, loading = false }: ClientsPageProps) {
   const toast = useToast();
   const brand = useBrand();
   const primaryColor = brand.primaryColor || '#0F3A53';
@@ -199,7 +201,11 @@ export function ClientsPage({ clients, setClients, onRefresh }: ClientsPageProps
         {kpis.map((kpi, idx) => (
           <Card key={idx} padding="p-[16px_18px]">
             <Eyebrow>{kpi.label}</Eyebrow>
-            <span className="text-[26px] font-extrabold tracking-[-0.03em] text-[var(--desk-text)] block mt-1 leading-none">{kpi.value}</span>
+            {loading ? (
+              <Skeleton height={26} width={48} radius={8} className="mt-1" />
+            ) : (
+              <span className="text-[26px] font-extrabold tracking-[-0.03em] text-[var(--desk-text)] block mt-1 leading-none">{kpi.value}</span>
+            )}
           </Card>
         ))}
       </Grid>
@@ -217,10 +223,13 @@ export function ClientsPage({ clients, setClients, onRefresh }: ClientsPageProps
           onSortChange={setSort}
           filter={{ placeholder: 'Search clients', query: searchQuery, onQueryChange: onSearch }}
           empty="No clients yet."
+          state={loading ? 'loading' : 'ready'}
           footer={
             <div className="p-[14px_22px] bg-[var(--desk-surface)] border-t border-[var(--desk-border)] flex flex-wrap items-center justify-between gap-2">
               <span className="text-[12px] text-[var(--desk-text-subtle)] font-medium">
-                {sortedClients.length === 0
+                {loading
+                  ? 'Loading clients…'
+                  : sortedClients.length === 0
                   ? `No clients${q ? ' match that search' : ' yet'}`
                   : `Showing ${pageStart + 1}–${pageStart + pageClients.length} of ${sortedClients.length}${
                       sortedClients.length !== clients.length ? ` (filtered from ${clients.length})` : ''
