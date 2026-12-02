@@ -13,6 +13,7 @@ import { decryptField, decryptNoteFields, encryptField } from '../../common/fiel
 import { normaliseRichInput } from '../../common/rich-text';
 import { returnPlanSessionOnCancel } from './plan-session-rules';
 import { clientPaymentHistory } from './client-payments';
+import { assertFreeElsewhere } from './across-practices';
 
 export interface SessionActor {
   profileId: bigint;
@@ -261,6 +262,7 @@ export class SessionDirectoryService {
         select: { id: true },
       });
       if (away) throw new BadRequestException('The practice is away on that day. Choose another time.');
+      await assertFreeElsewhere(this.prisma, tenantId, slot.providerProfileId, slot.startsAt, slot.endsAt);
       // SET-06: a move keeps the bought format; the place comes with the time.
       if (b.format === 'IN_PERSON' && (!slot.allowsInPerson || !slot.locationId)) {
         throw new BadRequestException("That time isn't available in person. Choose another.");
@@ -318,6 +320,7 @@ export class SessionDirectoryService {
       select: { id: true },
     });
     if (away) throw new BadRequestException('The practice is away on that day. Choose another time.');
+    await assertFreeElsewhere(this.prisma, tenantId, providerId, startsAt, endsAt);
 
     const lockKey = `staff-booking:${tenantId}:${providerId}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;

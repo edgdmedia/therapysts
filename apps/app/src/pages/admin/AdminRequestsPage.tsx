@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import { api } from '../../utils/apiClient';
-import { Card, Eyebrow, useToast, SkeletonRows } from '@therapysts/ui';
+import { Card, Page, PageHeader, useToast, SkeletonRows } from '@therapysts/ui';
 import { formatDate } from './adminTypes';
 import {
   REQUEST_KIND_LABEL,
@@ -54,14 +54,12 @@ export function AdminRequestsPage() {
   const button = 'h-9 px-3 rounded-[10px] border border-[var(--desk-border)] bg-white text-xs font-bold text-[var(--desk-text)] hover:bg-[var(--desk-surface)] cursor-pointer';
   const select = 'h-9 px-3 rounded-[10px] bg-white border border-[var(--desk-border)] text-[13px] font-semibold text-[var(--desk-text)]';
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1200px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Requests</h1>
-      <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">
+    <Page header={<PageHeader eyebrow="PLATFORM CONSOLE" title="Requests" />}>
+      <p className="text-[13.5px] text-[var(--desk-text-muted)]">
         Assessments, features, services, feedback and shared form templates from practices. They see the status and your note.
       </p>
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         <select aria-label="Type" className={select} value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">All kinds</option>
           {TYPES.map((t) => <option key={t} value={t}>{REQUEST_KIND_LABEL[t]}</option>)}
@@ -72,7 +70,7 @@ export function AdminRequestsPage() {
         </select>
       </div>
 
-      <div className="mt-4 space-y-3">
+      <div className="space-y-3">
         {isLoading ? (
           <Card padding="p-[22px]"><SkeletonRows rows={4} label="Loading…" /></Card>
         ) : !requests?.length ? (
@@ -124,6 +122,6 @@ export function AdminRequestsPage() {
       {previewId ? (
         <TemplateQuestionsDialog load={() => api.get<TemplateQuestions>(`/v1/admin/templates/${previewId}`)} onClose={() => setPreviewId(null)} />
       ) : null}
-    </div>
+    </Page>
   );
 }

@@ -13,6 +13,7 @@ const lagosMorning = (value: string) => new Date(`${value}T08:00:00.000Z`); // 0
 
 function makeService(overrides: Record<string, unknown> = {}) {
   const prisma: any = {
+    profile: { findMany: vi.fn().mockResolvedValue([]) },
     consultAvailability: {
       findMany: vi.fn().mockResolvedValue([]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),

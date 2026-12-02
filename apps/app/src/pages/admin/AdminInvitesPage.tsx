@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import { Copy, Check, Mail, Ticket } from 'lucide-react';
 import { api, APP_BASE_URL } from '../../utils/apiClient';
-import { Card, Eyebrow, useToast, SkeletonRows } from '@therapysts/ui';
+import { Card, Page, PageHeader, useToast, SkeletonRows } from '@therapysts/ui';
 import { formatDate } from './adminTypes';
 
 interface InvitePractice {
@@ -148,21 +148,31 @@ export function AdminInvitesPage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1200px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Invite codes</h1>
-      <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Invite codes"
+          actions={
+            <button type="submit" form="invite-form" disabled={creating} className="h-[42px] px-4 rounded-[12px] bg-[var(--desk-pine-600)] text-white text-[13px] font-semibold cursor-pointer disabled:opacity-60">
+              {creating ? 'Creating…' : 'Create code'}
+            </button>
+          }
+        />
+      }
+    >
+      <p className="text-[13.5px] text-[var(--desk-text-muted)]">
         Give testers a paid plan free for a while. When it ends, their practice moves to Free unless they have subscribed.
       </p>
 
       {error ? (
-        <div role="alert" className="mt-4 rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+        <div role="alert" className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
           {error}
         </div>
       ) : null}
 
-      <Card padding="p-[22px]" className="mt-5">
-        <form onSubmit={(e) => void create(e)} className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+      <Card padding="p-[22px]">
+        <form id="invite-form" onSubmit={(e) => void create(e)} className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
           <div className="space-y-1.5">
             <label htmlFor="inv-tier" className={labelCls}>Plan</label>
             <select id="inv-tier" value={tier} onChange={(e) => setTier(e.target.value as 'PRO' | 'CLINIC')} className={inputCls}>
@@ -186,10 +196,7 @@ export function AdminInvitesPage() {
             <label htmlFor="inv-code" className={labelCls}>Code <span className="font-normal text-[var(--desk-text-subtle)]">(optional)</span></label>
             <input id="inv-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Generated" className={`${inputCls} font-mono`} />
           </div>
-          <button type="submit" disabled={creating} className="h-[42px] px-4 rounded-[12px] bg-[var(--desk-pine-600)] text-white text-[13px] font-semibold cursor-pointer disabled:opacity-60">
-            {creating ? 'Creating…' : 'Create code'}
-          </button>
-          <div className="md:col-span-6 space-y-1.5">
+          <div className="md:col-span-5 space-y-1.5">
             <label htmlFor="inv-note" className={labelCls}>Note <span className="font-normal text-[var(--desk-text-subtle)]">(who it's for, only you see this)</span></label>
             <input id="inv-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Lagos therapists pilot" className={inputCls} />
           </div>
@@ -329,6 +336,6 @@ export function AdminInvitesPage() {
           })
         )}
       </div>
-    </div>
+    </Page>
   );
 }

@@ -1,4 +1,5 @@
 import { offeringByService, offeringTherapists, offers, setOfferingTherapists } from './service-therapists';
+import { assertFreeElsewhere, assertHoursFreeElsewhere, busyElsewhere, clashes, myHoursAcross, mySessionsAcross } from './across-practices';
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
 import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Logger, Optional } from '@nestjs/common';
@@ -771,6 +772,19 @@ export class ConsultService {
     return this.serviceView({ ...updated, formats });
   }
 
+  /** My working week in every practice I work at, overlaps marked. */
+  myHoursAcross(userId: bigint) {
+    return myHoursAcross(this.prisma, userId);
+  }
+
+  /** My sessions in every practice I work at, from `from` (YYYY-MM-DD, Lagos) for up to 42 days. */
+  async mySessionsAcross(userId: bigint, from?: string, days?: string) {
+    const start = /^\d{4}-\d{2}-\d{2}$/.test(from ?? '') ? new Date(`${from}T00:00:00+01:00`) : new Date(new Date().setHours(0, 0, 0, 0));
+    if (Number.isNaN(start.getTime())) throw new BadRequestException('Choose a start date.');
+    const span = Math.min(Math.max(Number.parseInt(days ?? '7', 10) || 7, 1), 42);
+    return mySessionsAcross(this.prisma, userId, start, span);
+  }
+
   async getPublicAvailability(tenantId: bigint, providerProfileId?: bigint, serviceId?: bigint, format?: string) {
     const now = new Date();
     const slots = await this.prisma.consultAvailability.findMany({
@@ -827,9 +841,15 @@ export class ConsultService {
     }
     const notAway = (s: (typeof slots)[number]) =>
       !inAwayPeriod(awayByProvider.get(s.providerProfileId.toString()) ?? [], s.startsAt);
+    // A therapist who also works at another practice isn't offered here at a
+    // time they're already booked there.
+    const lastEnd = slots.reduce((max, s) => (s.endsAt > max ? s.endsAt : max), now);
+    const elsewhere = await busyElsewhere(this.prisma, tenantId, providerIds, now, lastEnd);
+    const freeElsewhere = (s: (typeof slots)[number]) => !clashes(elsewhere.get(s.providerProfileId.toString()), s.startsAt, s.endsAt);
 
     return slots
       .filter(notAway)
+      .filter(freeElsewhere)
       .filter(longEnough)
       .map((s) => {
         // Rule 1 again at read time: a slot only offers what its therapist
@@ -1181,6 +1201,7 @@ export class ConsultService {
       const errs = timeErrors({ formats: t.formats, locationId: t.locationId }, tf, activeIds);
       if (errs.length) throw new BadRequestException(`${DAY_NAMES[t.weekday] ?? t.weekday} ${t.start}: ${errs[0]}`);
     }
+    await assertHoursFreeElsewhere(this.prisma, tenantId, providerProfileId, weekly, length);
 
     await this.prisma.therapistWeeklyTime.deleteMany({ where: { tenantId, profileId: providerProfileId } });
     if (weekly.length) {
@@ -1389,6 +1410,12 @@ export class ConsultService {
     // Clinic teams: checked here, never trusted from the page.
     if (!offers(await offeringTherapists(this.prisma, tenantId, service.id), slot.providerProfileId)) {
       throw new BadRequestException('That therapist does not offer this service. Please choose another time.');
+    }
+    // Booked at another of the therapist's practices since the times were shown.
+    const elsewhere = await busyElsewhere(this.prisma, tenantId, [slot.providerProfileId], slot.startsAt, slot.endsAt);
+    if (clashes(elsewhere.get(String(slot.providerProfileId)), slot.startsAt, slot.endsAt)) {
+      // Worded like the other taken-time refusals, so the wizard shows "time was just booked".
+      throw new BadRequestException('The selected time slot is no longer available');
     }
     if (
       !slot.service &&
@@ -1953,6 +1980,7 @@ export class ConsultService {
     if (await this.isAway(tenantId, target.providerProfileId, target.startsAt)) {
       throw new BadRequestException('The practice is away on that day. Choose another time.');
     }
+    await assertFreeElsewhere(this.prisma, tenantId, target.providerProfileId, target.startsAt, target.endsAt, 'That time is no longer available');
     // SET-06: the move keeps the format that was bought; it never changes it
     // silently. Rows predating the flags read as online, as they were.
     const boughtFormat = asFormat((booking as { format?: string | null }).format ?? 'ONLINE') ?? 'ONLINE';

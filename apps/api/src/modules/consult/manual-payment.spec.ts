@@ -138,7 +138,7 @@ describe('booking with a bank transfer', () => {
     const startsAt = new Date(Date.now() + 7 * 86_400_000);
     const tx: any = {
       consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-      profile: { findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com' }), create: vi.fn() },
+      profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com' }), create: vi.fn() },
       consultBooking: { create: vi.fn(({ data }: any) => ({ id: 100n, ...data })), update: vi.fn() },
       discountCode: { update: vi.fn() },
     };
@@ -153,7 +153,7 @@ describe('booking with a bank transfer', () => {
         }),
       },
       consultBooking: { count: vi.fn().mockResolvedValue(0) },
-      profile: { findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', firstName: 'Ada', lastName: 'Obi', phone: null }) },
+      profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', firstName: 'Ada', lastName: 'Obi', phone: null }) },
       timeOff: { findMany: vi.fn().mockResolvedValue([]) },
       $transaction: vi.fn(async (cb: any) => cb(tx)),
     };
@@ -231,6 +231,7 @@ describe('staff payment-link bookings', () => {
     };
     const prisma: any = {
       consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
+      profile: { findMany: vi.fn().mockResolvedValue([]) },
       consultBooking: { findMany: vi.fn().mockResolvedValue([{ id: 7n, availabilityId: 3n, paymentMethod: 'PAYSTACK' }]) },
       $transaction: vi.fn(async (cb: any) => cb(tx)),
     };
