@@ -57,9 +57,10 @@ const ROW = {
   timeline: [{ id: 9n, profileId: 1n, type: 'EDUCATION', title: 'MSc', organisation: 'UNILAG', startYear: 2014, endYear: 2016, description: null, sortOrder: 0 }],
 };
 
-function setup(row: Record<string, unknown> | null = ROW, moved: unknown = null) {
+function setup(row: Record<string, unknown> | null = ROW, moved: unknown = null, memberships: unknown[] = []) {
   const prisma: any = {
     practitionerProfile: { findUnique: vi.fn().mockResolvedValue(row), findMany: vi.fn().mockResolvedValue([]) },
+    consultTherapistProfile: { findMany: vi.fn().mockResolvedValue(memberships) },
     practitionerHandleHistory: { findUnique: vi.fn().mockResolvedValue(moved) },
   };
   const storage: any = { configured: vi.fn().mockReturnValue(true), publicUrl: (k: string) => `https://media.example.test/${k}` };
@@ -216,6 +217,28 @@ describe('public profile reads (§6.11)', () => {
       const p = ((await service.byHandle('adaeze')) as any).profile;
       expect(p.places[0].takesOnlineBookings).toBe(false);
       expect(p.places[0].bookingUrl).toBeNull();
+    });
+
+    // Clinic teams: every practice where they're a bookable therapist, not only their own.
+    it('adds the clinics they work at after their own practice, with Book with me choosing them there', async () => {
+      const clinic = { profileId: 50n, allowProfileBooking: true, showOnProfile: true, tenant: { name: 'Calm Clinic', slug: 'calm', customDomain: null, customDomainStatus: 'PENDING', isActive: true } };
+      const { service, prisma } = setup({ ...ROW, bookingMode: 'DESK', places: [{ ...mainPlace, therapistProfileId: 10n }] }, null, [
+        { profileId: 10n, allowProfileBooking: true, showOnProfile: true, tenant: mainPlace.tenant }, // already listed as their own
+        clinic,
+      ]);
+      const p = ((await service.byHandle('adaeze')) as any).profile;
+      expect(p.places.map((x: any) => x.name)).toEqual(['Main Practice', 'Calm Clinic']);
+      expect(p.places[1].bookingUrl).toMatch(/\/book\?therapist=adaeze$/);
+      // Only their own therapist rows, in practices that list them.
+      expect(prisma.consultTherapistProfile.findMany.mock.calls[0][0].where).toEqual({ isPublic: true, profile: { userId: ROW.userId, status: 'active' } });
+    });
+
+    it('leaves out a practice they hid, including their own', async () => {
+      const hiddenClinic = { profileId: 50n, allowProfileBooking: true, showOnProfile: false, tenant: { name: 'Calm Clinic', slug: 'calm', customDomain: null, customDomainStatus: 'PENDING', isActive: true } };
+      const { service } = setup({ ...ROW, bookingMode: 'DESK', places: [{ ...mainPlace, therapistProfileId: 10n, therapistProfile: { allowProfileBooking: true, showOnProfile: false } }] }, null, [hiddenClinic]);
+      const p = ((await service.byHandle('adaeze')) as any).profile;
+      expect(p.places).toEqual([]);
+      expect(p.deskBookingUrl).toBeNull();
     });
   });
 });

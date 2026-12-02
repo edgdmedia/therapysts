@@ -444,6 +444,27 @@ export class PractitionerProfileService {
   }
 
   /** Change the signed-in user's own profile fields. */
+  /** Clinic teams: the practices this person is a therapist at, and whether each shows on their profile. */
+  async listPlaces(userId: bigint) {
+    const rows = await this.prisma.consultTherapistProfile.findMany({
+      where: { profile: { userId, status: 'active' }, tenant: { isActive: true } },
+      select: { profileId: true, showOnProfile: true, tenant: { select: { name: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((r) => ({ id: r.profileId.toString(), name: r.tenant.name, showOnProfile: r.showOnProfile }));
+  }
+
+  /** Clinic teams: show or hide one practice under "Where I practise". Only their own rows. */
+  async setPlaceShown(userId: bigint, id: string, showOnProfile: unknown) {
+    if (!/^\d{1,18}$/.test(id) || typeof showOnProfile !== 'boolean') throw new BadRequestException('Choose a practice and whether to show it.');
+    const { count } = await this.prisma.consultTherapistProfile.updateMany({
+      where: { profileId: BigInt(id), profile: { userId } },
+      data: { showOnProfile },
+    });
+    if (count === 0) throw new NotFoundException('Practice not found');
+    return { id, showOnProfile };
+  }
+
   async updateOwn(userId: bigint, input: ProfileUpdateInput & ProfileAppearanceInput) {
     const data: Prisma.PractitionerProfileUpdateInput = {};
 

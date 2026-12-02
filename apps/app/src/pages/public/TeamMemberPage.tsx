@@ -10,9 +10,9 @@ const naira = (kobo: string) => `₦${Math.round(Number(kobo) / 100).toLocaleStr
 
 /**
  * Clinic teams: a therapist's profile inside this practice's site,
- * `/team/<handle>`. The same facts as their therapysts.com page, but only
+ * `/team/<handle>`. The same facts as their public profile page, but only
  * this practice's services and booking, never their other practices. Search
- * engines are pointed at the therapysts.com page (canonical).
+ * engines are pointed at that public profile page (canonical).
  */
 export function TeamMemberPage() {
   const { handle = '' } = useParams();
