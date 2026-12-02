@@ -140,5 +140,6 @@ test('the Desk home holds the plans and a comparison table, and links to it in p
 test('the old /pricing answers a permanent redirect to the plans section', async ({ request }) => {
   const res = await request.get('/pricing', { maxRedirects: 0 });
   expect(res.status()).toBe(301);
-  expect(res.headers().location).toBe('https://therapysts.app/#pricing');
+  // Absolute, to the Desk home's plans section; the host comes from APP_URL, not this file.
+  expect(res.headers().location).toMatch(/^https:\/\/[^/]+\/#pricing$/);
 });
