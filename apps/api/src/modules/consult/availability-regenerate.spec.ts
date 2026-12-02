@@ -27,6 +27,7 @@ const slotRow = (startsAt: Date, endsAt: Date, over: Record<string, unknown> = {
 function makeService(kept: Array<{ startsAt: Date; endsAt: Date }> = []) {
   const prisma: any = {
     consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
+    profile: { findMany: vi.fn().mockResolvedValue([]) },
     consultAvailability: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       createMany: vi.fn().mockResolvedValue({ count: 0 }),

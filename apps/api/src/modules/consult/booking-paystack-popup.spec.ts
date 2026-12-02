@@ -14,7 +14,7 @@ function make({ booking = null as any, slots = [] as any[] } = {}) {
   const startsAt = new Date('2026-10-06T10:30:00Z');
   const tx: any = {
     consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    profile: { findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com' }), create: vi.fn() },
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com' }), create: vi.fn() },
     consultBooking: {
       create: vi.fn(async ({ data }: any) => ({ id: 900n, ...data })),
       update: vi.fn(),
@@ -41,7 +41,7 @@ function make({ booking = null as any, slots = [] as any[] } = {}) {
     consultService: { findFirst: vi.fn().mockResolvedValue({ id: 4n, title: 'Individual therapy', priceKobo: 3500000n, durationMinutes: 50 }) },
     consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     consultBooking: { count: vi.fn().mockResolvedValue(0), findFirst: vi.fn().mockResolvedValue(booking), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    profile: { findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com', firstName: 'Ada', lastName: 'Okafor', phone: '080' }) },
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com', firstName: 'Ada', lastName: 'Okafor', phone: '080' }) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ slug: 'smith', customDomain: null, customDomainStatus: null }) },
     timeOff: { findMany: vi.fn().mockResolvedValue([]) },
     $transaction: vi.fn(async (cb: any) => cb(tx)),

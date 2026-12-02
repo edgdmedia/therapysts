@@ -21,7 +21,7 @@ function makeService({
   const startsAt = new Date('2026-10-01T10:00:00Z');
   const tx: any = {
     consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-    profile: { findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0) }), create: vi.fn() },
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0) }), create: vi.fn() },
     consultBooking: { create: vi.fn().mockResolvedValue({ id: 100n }), update: vi.fn() },
     discountCode: { update: vi.fn() },
   };
@@ -51,7 +51,7 @@ function makeService({
         tenant: { name: 'Practice', slug: 'practice', customDomain: null, customDomainStatus: null },
       }),
     },
-    profile: {
+    profile: { findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0), firstName: 'Ada', lastName: 'Obi', phone: '080' }),
       findUnique: vi.fn().mockResolvedValue({ firstName: 'Jane', lastName: 'Smith' }),
     },

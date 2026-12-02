@@ -177,6 +177,24 @@ export class ConsultController {
     return this.consultService.updateService(authenticatedTenantId(req), BigInt(id), dto);
   }
 
+  /**
+   * My sessions in every practice I work at, for the "all practices" week.
+   * Only the signed-in person's own sessions; nothing from anyone else.
+   */
+  @Permissions('clinical.record')
+  @Get('me/hours-across-practices')
+  myHoursAcross(@Req() req: any) {
+    if (!req?.user?.userId) throw new NotFoundException();
+    return this.consultService.myHoursAcross(BigInt(req.user.userId));
+  }
+
+  @Permissions('clinical.record')
+  @Get('me/across-practices')
+  mySessionsAcross(@Req() req: any, @Query('from') from?: string, @Query('days') days?: string) {
+    if (!req?.user?.userId) throw new NotFoundException();
+    return this.consultService.mySessionsAcross(BigInt(req.user.userId), from, days);
+  }
+
   @Permissions('practice.admin')
   @Put('services/:id/therapists')
   @UseGuards(JwtAuthGuard, RolesGuard)
