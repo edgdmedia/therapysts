@@ -32,6 +32,8 @@ export interface PracticeEntitlements {
   /** Compared with an instrument's minimum plan (see `instrumentAllowed`). FREE ranks with STARTER. */
   assessmentRank: number;
   googleCalendarSync: boolean;
+  /** Practice documents (PDFs) without the "Powered by Therapysts Desk" footer. Top plan only. */
+  unbrandedDocuments: boolean;
 }
 
 /** What a person's profile can do. */
@@ -43,7 +45,7 @@ export interface ProfileEntitlements {
 }
 
 /** Practice features a plan either includes or doesn't. Limits and fees are read directly, not asked about. */
-export type PracticeFeature = 'bankTransferPayments' | 'customDomain' | 'googleCalendarSync';
+export type PracticeFeature = 'bankTransferPayments' | 'customDomain' | 'googleCalendarSync' | 'unbrandedDocuments';
 export type ProfileFeature = keyof ProfileEntitlements;
 
 export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
@@ -55,6 +57,7 @@ export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
     staffInviteRoles: [],
     assessmentRank: 0,
     googleCalendarSync: false,
+    unbrandedDocuments: false,
   },
   STARTER: {
     monthlyBookingLimit: 30,
@@ -64,6 +67,7 @@ export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
     staffInviteRoles: [],
     assessmentRank: 0,
     googleCalendarSync: true,
+    unbrandedDocuments: false,
   },
   PRO: {
     monthlyBookingLimit: null,
@@ -73,6 +77,7 @@ export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
     staffInviteRoles: ['ADMIN', 'RECEPTIONIST'],
     assessmentRank: 1,
     googleCalendarSync: true,
+    unbrandedDocuments: false,
   },
   CLINIC: {
     monthlyBookingLimit: null,
@@ -82,6 +87,7 @@ export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
     staffInviteRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'],
     assessmentRank: 2,
     googleCalendarSync: true,
+    unbrandedDocuments: true,
   },
 };
 
