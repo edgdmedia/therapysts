@@ -520,7 +520,7 @@ function AppLayout() {
               <Route path="/privacy" element={<ExternalRedirect to={LEGAL_URLS.privacy} />} />
               <Route path="/terms" element={<ExternalRedirect to={LEGAL_URLS.terms} />} />
               <Route path="/" element={<RootRedirect />} />
-              <Route path="*" element={<NotFoundPage />} />
+              <Route path="*" element={<NotFoundPage inShell />} />
             </Routes>
           </Suspense>
       </PracticeShell>
@@ -568,7 +568,7 @@ function AdminShell() {
           <Route path="/admin/profile-content/guidance" element={<AdminProfileGuidancePage />} />
           <Route path="/admin/video" element={<AdminVideoUsagePage />} />
           <Route path="/admin/profile-reports" element={<AdminProfileReportsPage />} />
-          <Route path="*" element={<NotFoundPage homeHref="/admin" />} />
+          <Route path="*" element={<NotFoundPage homeHref="/admin" inShell />} />
         </Route>
       </Routes>
     </Suspense>

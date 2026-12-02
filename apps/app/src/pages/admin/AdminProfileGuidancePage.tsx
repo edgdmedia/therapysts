@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
-import { Button, Card, Eyebrow, Textarea, useToast } from '@therapysts/ui';
+import { Button, Card, Page, PageHeader, Textarea, useToast } from '@therapysts/ui';
 import { adminProfileContentApi } from './adminProfileContentApi';
 import { ProfileContentTabs } from './ProfileContentTabs';
 import { PROFILE_CONTENT_BASE, SECTION_ORDER, type AdminGuidance } from './profileContentTypes';
@@ -55,21 +55,28 @@ export function AdminProfileGuidancePage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1000px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Profile guidance</h1>
-      <p className="mt-1 max-w-[760px] text-[13.5px] text-[var(--desk-text-muted)]">
-        The short advice shown beside each section of every profile. It is shared by all templates, so keep it useful for any practitioner.
-        Every save is recorded in the admin audit log.
-      </p>
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Profile guidance"
+          secondaryActions={
+            <p className="text-[13.5px] text-[var(--desk-text-muted)]">
+              The short advice shown beside each section of every profile. It is shared by all templates, so keep it useful for any practitioner.
+              Every save is recorded in the admin audit log.
+            </p>
+          }
+        />
+      }
+    >
       <ProfileContentTabs />
 
       {isLoading ? (
-        <Card className="mt-5 p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading guidance…</p></Card>
+        <Card className="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading guidance…</p></Card>
       ) : loadError ? (
-        <Card className="mt-5 p-[22px]"><p className="text-sm text-[var(--desk-danger)]">Could not load guidance. Please refresh.</p></Card>
+        <Card className="p-[22px]"><p className="text-sm text-[var(--desk-danger)]">Could not load guidance. Please refresh.</p></Card>
       ) : (
-        <div className="mt-5 space-y-5">
+        <div className="space-y-5">
           <Card className="p-[22px] space-y-5">
             {SECTION_ORDER.map((section) => (
               <div key={section}>
@@ -107,6 +114,6 @@ export function AdminProfileGuidancePage() {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

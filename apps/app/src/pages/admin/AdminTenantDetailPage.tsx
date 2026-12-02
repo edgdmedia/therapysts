@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import useSWR from 'swr';
-import { ArrowLeft, Loader2, Mail, Phone, MapPin } from 'lucide-react';
+import { ChevronRight, Loader2, Mail, Phone, MapPin } from 'lucide-react';
 import { api } from '../../utils/apiClient';
-import { Card, CardHeader, Eyebrow, StatusBadge, AvatarChip, useToast } from '@therapysts/ui';
+import { Card, CardHeader, Eyebrow, Page, PageHeader, StatusBadge, AvatarChip, useToast } from '@therapysts/ui';
 import { AdminTenantDetail, formatNaira, formatDate } from './adminTypes';
 import { ComplimentaryPlanForm, describePlan, type PlanView } from './ComplimentaryPlanForm';
 import { TIER_NAMES, type Tier } from '../../utils/entitlements';
@@ -72,9 +72,11 @@ export function AdminTenantDetailPage() {
 
   if (isLoading || !tenant) {
     return (
-      <div className="flex-1 flex items-center justify-center text-[var(--desk-text-subtle)]">
-        <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading tenant…
-      </div>
+      <Page header={<PageHeader title="Tenant" />}>
+        <div className="flex items-center justify-center py-10 text-[var(--desk-text-subtle)]">
+          <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading tenant…
+        </div>
+      </Page>
     );
   }
 
@@ -85,55 +87,61 @@ export function AdminTenantDetailPage() {
     .join('');
 
   return (
-    <div className="flex-1 min-w-0 px-[32px] py-[28px] max-w-[1100px] w-full">
-      <Link
-        to="/admin/tenants"
-        className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--desk-text-muted)] hover:text-[var(--desk-pine-600)]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> All tenants
-      </Link>
-
-      <div className="mt-4 flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-4">
-          <div
-            className="h-16 w-16 rounded-[22px] text-white flex items-center justify-center font-extrabold text-xl shrink-0 shadow-sm"
-            style={{ backgroundColor: tenant.primaryColor || '#0F3A53' }}
-          >
-            {initials}
+    <Page
+      header={
+        <PageHeader
+          breadcrumb={
+            <>
+              <Link to="/admin/tenants" className="font-semibold text-[var(--desk-text-muted)] hover:text-[var(--desk-text)]">
+                Tenants
+              </Link>
+              <ChevronRight className="h-4 w-4 text-[var(--desk-text-subtle)]" />
+            </>
+          }
+          title={tenant.name}
+          actions={
+            <button
+              type="button"
+              onClick={toggleActive}
+              disabled={updating === 'active'}
+              className={`inline-flex items-center gap-1.5 h-10 px-4 rounded-[12px] text-[13px] font-bold cursor-pointer transition-colors disabled:opacity-50 ${
+                tenant.isActive
+                  ? 'bg-[var(--desk-danger-bg)] text-[var(--desk-danger)] hover:bg-[var(--desk-danger-bg)]'
+                  : 'bg-[var(--desk-active-bg)] text-[var(--desk-active)] hover:bg-[var(--desk-active-bg)]'
+              }`}
+            >
+              {updating === 'active' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {tenant.isActive ? 'Pause practice' : 'Activate practice'}
+            </button>
+          }
+        />
+      }
+    >
+      <div className="flex items-center gap-4">
+        <div
+          className="h-16 w-16 rounded-[22px] text-white flex items-center justify-center font-extrabold text-xl shrink-0 shadow-sm"
+          style={{ backgroundColor: tenant.primaryColor || '#0F3A53' }}
+        >
+          {initials}
+        </div>
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <StatusBadge status={tenant.isActive ? 'Active' : 'Inactive'} />
           </div>
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">{tenant.name}</h1>
-              <StatusBadge status={tenant.isActive ? 'Active' : 'Inactive'} />
-            </div>
-            <div className="text-[13px] text-[var(--desk-text-muted)] mt-1">
-              {tenant.slug}.{TENANT_ROOT_DOMAIN}{tenant.customDomain ? ` · ${tenant.customDomain}` : ''} · Joined{' '}
-              {formatDate(tenant.createdAt)}
-            </div>
+          <div className="text-[13px] text-[var(--desk-text-muted)] mt-1">
+            {tenant.slug}.{TENANT_ROOT_DOMAIN}{tenant.customDomain ? ` · ${tenant.customDomain}` : ''} · Joined{' '}
+            {formatDate(tenant.createdAt)}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={toggleActive}
-          disabled={updating === 'active'}
-          className={`inline-flex items-center gap-1.5 h-10 px-4 rounded-[12px] text-[13px] font-bold cursor-pointer transition-colors disabled:opacity-50 ${
-            tenant.isActive
-              ? 'bg-[var(--desk-danger-bg)] text-[var(--desk-danger)] hover:bg-[var(--desk-danger-bg)]'
-              : 'bg-[var(--desk-active-bg)] text-[var(--desk-active)] hover:bg-[var(--desk-active-bg)]'
-          }`}
-        >
-          {updating === 'active' && <Loader2 className="h-4 w-4 animate-spin" />}
-          {tenant.isActive ? 'Pause practice' : 'Activate practice'}
-        </button>
       </div>
 
       {error && (
-        <p className="mt-4 text-xs font-medium text-red-600 bg-red-50 rounded-[12px] px-3.5 py-2.5">
+        <p className="text-xs font-medium text-red-600 bg-red-50 rounded-[12px] px-3.5 py-2.5">
           {error}
         </p>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { label: 'Plan', value: TIER_NAMES[tenant.subscriptionTier as Tier] ?? tenant.subscriptionTier },
           { label: 'Clients', value: String(tenant.clients) },
@@ -149,7 +157,7 @@ export function AdminTenantDetailPage() {
         ))}
       </div>
 
-      <Card className="mt-4">
+      <Card>
         <CardHeader
           eyebrow="Billing"
           title="Subscription"
@@ -172,7 +180,7 @@ export function AdminTenantDetailPage() {
         </div>
       </Card>
 
-      <Card className="mt-4">
+      <Card>
         <CardHeader
           eyebrow="Ecosystem"
           title="Unclutter Suite integration"
@@ -202,7 +210,7 @@ export function AdminTenantDetailPage() {
         </p>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader eyebrow="Team" title={`Staff (${tenant.staff.length})`} />
           <div className="space-y-3">
@@ -253,7 +261,7 @@ export function AdminTenantDetailPage() {
         </Card>
       </div>
 
-      <Card className="mt-4">
+      <Card>
         <CardHeader eyebrow="Activity" title={`Recent bookings (${tenant.recentBookings.length})`} />
         <div className="overflow-x-auto">
           <table className="w-full text-left">
@@ -294,6 +302,6 @@ export function AdminTenantDetailPage() {
           </table>
         </div>
       </Card>
-    </div>
+    </Page>
   );
 }

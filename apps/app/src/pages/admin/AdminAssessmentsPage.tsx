@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { api } from '../../utils/apiClient';
-import { Card, Eyebrow, useToast } from '@therapysts/ui';
+import { Card, Eyebrow, Page, PageHeader, useToast } from '@therapysts/ui';
 import { formatDate } from './adminTypes';
 
 interface StoredInstrument {
@@ -134,19 +134,22 @@ export function AdminAssessmentsPage() {
 
   const def = parsed.value;
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1400px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Assessment library</h1>
-          <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">
-            Every instrument is a definition: questions, scale, bands, subscales and rules, with separate clinician and client wording.
-          </p>
-        </div>
-        <button type="button" onClick={() => setSelected('new')} className="h-10 px-4 rounded-[12px] bg-[var(--desk-sidebar)] text-white text-xs font-bold cursor-pointer">
-          New instrument
-        </button>
-      </div>
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Assessment library"
+          actions={
+            <button type="button" onClick={() => setSelected('new')} className="h-10 px-4 rounded-[12px] bg-[var(--desk-sidebar)] text-white text-xs font-bold cursor-pointer">
+              New instrument
+            </button>
+          }
+        />
+      }
+    >
+      <p className="text-[13.5px] text-[var(--desk-text-muted)]">
+        Every instrument is a definition: questions, scale, bands, subscales and rules, with separate clinician and client wording.
+      </p>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-3 space-y-2">
@@ -244,6 +247,6 @@ export function AdminAssessmentsPage() {
           </Card>
         )}
       </div>
-    </div>
+    </Page>
   );
 }

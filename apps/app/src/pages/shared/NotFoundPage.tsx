@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Compass, ArrowLeft } from 'lucide-react';
+import { Page, PageHeader } from '@therapysts/ui';
 
 /**
  * Shown for any route the app does not recognise.
@@ -11,8 +12,11 @@ import { Compass, ArrowLeft } from 'lucide-react';
  * while it is mounted, so a crawler that follows a stale link does not index a
  * "not found" screen as if it were real content. The marketing site, being
  * static, returns a genuine 404 instead.
+ *
+ * Inside a signed-in shell it uses the shared Page + PageHeader; standalone
+ * (auth, booking and fullscreen routes) it keeps the centred card.
  */
-export function NotFoundPage({ homeHref = '/' }: { homeHref?: string }) {
+export function NotFoundPage({ homeHref = '/', inShell = false }: { homeHref?: string; inShell?: boolean }) {
   useEffect(() => {
     const existing = document.querySelector('meta[name="robots"]');
     // Remember what was there so tenant booking pages stay indexable after the
@@ -32,6 +36,25 @@ export function NotFoundPage({ homeHref = '/' }: { homeHref?: string }) {
       }
     };
   }, []);
+
+  if (inShell) {
+    return (
+      <Page header={<PageHeader eyebrow="ERROR 404" title="We couldn't find that page" />}>
+        <p className="text-sm text-[var(--desk-text-muted)] leading-relaxed">
+          The link may be out of date, or the address may have a typo in it.
+        </p>
+        <div>
+          <Link
+            to={homeHref}
+            className="inline-flex items-center justify-center gap-2 h-[48px] px-6 rounded-[14px] bg-[var(--desk-pine-600)] text-white text-[15px] font-bold hover:opacity-90 transition-opacity no-underline"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to safety
+          </Link>
+        </div>
+      </Page>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--desk-surface-muted)] text-[var(--desk-text)] font-outfit flex items-center justify-center p-6 relative overflow-hidden">

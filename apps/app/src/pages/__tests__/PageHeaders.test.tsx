@@ -280,11 +280,12 @@ describe('PageHeader on settings pages (Task 1)', () => {
     expect(headers[0].querySelector('[data-testid="bell"]')).toBeTruthy();
   });
 
-  it('SettingsPage (SettingsHub shell) is headerless by design', async () => {
+  it('SettingsHub is a pure layout shell — no PageHeader, bell stays in the fallback bar', async () => {
     const { SettingsHub } = await import('../practice/settings/SettingsPage');
     shell(<SettingsHub />);
     await vi.waitFor(() => expect(screen.getByTestId('bell')).toBeTruthy());
-    // SettingsHub is a shell; the frame header bar appears (no PageHeader inside)
+    // SettingsHub renders only the tab rail and an <Outlet>; it has no PageHeader.
+    // The bell therefore stays in the fallback bar (app-header).
     const appHeaderBar = screen.getByTestId('app-header');
     expect(appHeaderBar).toBeTruthy();
     expect(appHeaderBar.textContent).toBe('bell');
