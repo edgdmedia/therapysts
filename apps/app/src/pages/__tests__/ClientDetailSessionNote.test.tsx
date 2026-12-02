@@ -12,7 +12,8 @@ import { docOf, textOf, writeIn } from '../../test/richText';
  */
 const apiGet = vi.fn();
 const apiPost = vi.fn();
-vi.mock('../../utils/apiClient', () => ({ api: { get: (...a: unknown[]) => apiGet(...a), post: (...a: unknown[]) => apiPost(...a), patch: vi.fn() } }));
+vi.mock('../../utils/apiClient', () => ({ api: { get: (...a: unknown[]) => apiGet(...a), post: (...a: unknown[]) => apiPost(...a), patch: vi.fn() }, apiDownload: vi.fn() }));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ profile: { id: '6', permissions: ['clinical.record'] }, logout: vi.fn(), refreshProfile: vi.fn() }), useOptionalAuth: () => ({}) }));
 
 const { ClientDetailPage } = await import('../practice/ClientDetailPage');
 

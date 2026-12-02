@@ -4,7 +4,8 @@ import { Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../test/renderWithApp';
 
 const apiGet = vi.fn();
-vi.mock('../../utils/apiClient', () => ({ api: { get: (...a: unknown[]) => apiGet(...a), post: vi.fn(), patch: vi.fn() } }));
+vi.mock('../../utils/apiClient', () => ({ api: { get: (...a: unknown[]) => apiGet(...a), post: vi.fn(), patch: vi.fn() }, apiDownload: vi.fn() }));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ profile: { id: '6', permissions: ['clinical.record'] }, logout: vi.fn(), refreshProfile: vi.fn() }), useOptionalAuth: () => ({}) }));
 
 const { ClientDetailPage } = await import('../practice/ClientDetailPage');
 

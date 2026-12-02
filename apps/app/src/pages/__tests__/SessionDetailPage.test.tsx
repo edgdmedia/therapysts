@@ -8,6 +8,7 @@ const apiGet = vi.fn();
 const apiPatch = vi.fn();
 const apiPost = vi.fn();
 const apiPut = vi.fn();
+const apiDownload = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
   api: {
     get: (...a: unknown[]) => apiGet(...a),
@@ -15,6 +16,7 @@ vi.mock('../../utils/apiClient', () => ({
     post: (...a: unknown[]) => apiPost(...a),
     put: (...a: unknown[]) => apiPut(...a),
   },
+  apiDownload: (...a: unknown[]) => apiDownload(...a),
   getBookingUrl: () => 'https://dr-smith.unclutterdesk.com',
   TENANT_SLUG: 'dr-smith',
 }));
@@ -33,7 +35,7 @@ const DETAIL = {
 };
 
 beforeEach(() => {
-  apiGet.mockReset(); apiPatch.mockReset(); apiPost.mockReset(); apiPut.mockReset();
+  apiGet.mockReset(); apiPatch.mockReset(); apiPost.mockReset(); apiPut.mockReset(); apiDownload.mockReset();
   recapState = { recapAssessmentKeys: [], sentAssessments: [] };
 });
 afterEach(cleanup);
@@ -264,5 +266,45 @@ describe('the notes and summary tabs', () => {
     await waitFor(() => screen.getByRole('heading', { name: 'Ada Ola' }));
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.queryByLabelText('Client recap')).toBeNull();
+  });
+});
+
+describe('the session report button', () => {
+  it('is shown to clinical staff and calls apiDownload with the right path and filename', async () => {
+    renderPage();
+    await waitFor(() => screen.getByRole('heading', { name: 'Ada Ola' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download session report' }));
+    await waitFor(() => {
+      expect(apiDownload).toHaveBeenCalledWith(
+        '/v1/documents/sessions/900/report.pdf',
+        expect.stringMatching(/^session-report-\d{4}-\d{2}-\d{2}\.pdf$/),
+      );
+    });
+  });
+
+  it('is hidden when the staff cannot record clinical notes', async () => {
+    renderPage({ ...DETAIL, can: { edit: true, summary: false, markPaid: true } });
+    await waitFor(() => screen.getByRole('heading', { name: 'Ada Ola' }));
+    expect(screen.queryByRole('button', { name: /Download session report/ })).toBeNull();
+  });
+
+  it('disables the button while downloading', async () => {
+    let release: () => void = () => undefined;
+    apiDownload.mockImplementationOnce(() => new Promise<void>((res) => { release = res; }));
+    renderPage();
+    await waitFor(() => screen.getByRole('button', { name: 'Download session report' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download session report' }));
+    expect(await screen.findByRole('button', { name: /Preparing/ })).toBeTruthy();
+    release();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download session report' }).getAttribute('disabled')).toBeNull());
+  });
+
+  it('shows the API’s reason in a toast when the download fails', async () => {
+    apiDownload.mockRejectedValueOnce(new Error('Cannot download while the session is pending'));
+    renderPage();
+    await waitFor(() => screen.getByRole('button', { name: 'Download session report' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download session report' }));
+    expect(await screen.findByText('Cannot download while the session is pending')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download session report' }).getAttribute('disabled')).toBeNull());
   });
 });
