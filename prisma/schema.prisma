@@ -329,6 +329,7 @@ model ConsultTherapistProfile {
 
   tenant             Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   profile            Profile               @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  offeredServices ConsultServiceTherapist[]
   availabilities     ConsultAvailability[]
   workLocations      TherapistLocation[]
   weeklyTimes        TherapistWeeklyTime[]
@@ -357,6 +358,8 @@ model ConsultService {
   availabilities ConsultAvailability[]
   bookings       ConsultBooking[]
   formats        ConsultServiceFormat[]
+  /// Who offers it. No rows = every bookable therapist (clinic teams).
+  therapists     ConsultServiceTherapist[]
 
   @@index([tenantId, isActive])
 }
@@ -1449,4 +1452,20 @@ model Consent {
   @@index([subjectType, subjectId, consentType])
   @@index([tenantId, consentType])
   @@index([withdrawnAt])
+}
+
+/// Clinic teams: a therapist who offers a service. A service with no rows is
+/// offered by every bookable therapist, so practices that never set this see
+/// no change.
+model ConsultServiceTherapist {
+  id        BigInt @id @default(autoincrement())
+  tenantId  BigInt
+  serviceId BigInt
+  profileId BigInt
+
+  service   ConsultService          @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  therapist ConsultTherapistProfile @relation(fields: [profileId], references: [profileId], onDelete: Cascade)
+
+  @@unique([serviceId, profileId])
+  @@index([tenantId, profileId])
 }

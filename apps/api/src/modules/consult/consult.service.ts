@@ -1,3 +1,4 @@
+import { offeringByService, offeringTherapists, offers, setOfferingTherapists } from './service-therapists';
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
 import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Logger, Optional } from '@nestjs/common';
@@ -156,11 +157,24 @@ export class ConsultService {
       },
     });
 
-    const facts = await this.factsFor(practitioners);
+    const [facts, services, offering, published] = await Promise.all([
+      this.factsFor(practitioners),
+      this.prisma.consultService.findMany({ where: { tenantId, isActive: true }, select: { id: true } }),
+      offeringByService(this.prisma, tenantId),
+      // Their public profile handle, for "Full profile" search-engine links: published profiles only.
+      this.prisma.practitionerProfile.findMany({
+        where: { userId: { in: practitioners.map((p) => p.profile.userId).filter((u): u is bigint => u != null) }, status: 'PUBLISHED' },
+        select: { userId: true, handle: true },
+      }),
+    ]);
+    const handleOf = new Map(published.map((r) => [String(r.userId), r.handle]));
     return practitioners.map((p, i) => {
       const f = facts[i];
       return {
         profileId: p.profileId.toString(),
+        // Clinic teams: the services this therapist offers here.
+        serviceIds: services.map((sv) => sv.id.toString()).filter((id) => offers(offering.get(id), p.profileId)),
+        profileHandle: p.profile.userId != null ? handleOf.get(String(p.profile.userId)) ?? null : null,
         firstName: p.profile.firstName,
         lastName: p.profile.lastName,
         displayName: f.displayName,
@@ -536,14 +550,19 @@ export class ConsultService {
   }
 
   async getPublicServices(tenantId: bigint) {
-    const services = await this.prisma.consultService.findMany({
-      where: { tenantId, isActive: true },
-      include: { formats: true },
-      orderBy: { durationMinutes: 'asc' },
-    });
+    const [services, offering] = await Promise.all([
+      this.prisma.consultService.findMany({
+        where: { tenantId, isActive: true },
+        include: { formats: true },
+        orderBy: { durationMinutes: 'asc' },
+      }),
+      offeringByService(this.prisma, tenantId),
+    ]);
 
     return services
       .map((s) => ({
+        // Clinic teams: who offers it; null = every bookable therapist.
+        therapistIds: offering.has(s.id.toString()) ? [...offering.get(s.id.toString())!] : null,
         id: s.id.toString(),
         title: s.title,
         description: s.description,
@@ -695,12 +714,23 @@ export class ConsultService {
 
   /** Every service the practice has, retired ones included, for its settings page. */
   async listServices(tenantId: bigint) {
-    const services = await this.prisma.consultService.findMany({
-      where: { tenantId },
-      include: { formats: true },
-      orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
-    });
-    return services.map((s) => this.serviceView(s));
+    const [services, offering] = await Promise.all([
+      this.prisma.consultService.findMany({
+        where: { tenantId },
+        include: { formats: true },
+        orderBy: [{ isActive: 'desc' }, { createdAt: 'asc' }],
+      }),
+      offeringByService(this.prisma, tenantId),
+    ]);
+    return services.map((s) => ({
+      ...this.serviceView(s),
+      therapistIds: offering.has(s.id.toString()) ? [...offering.get(s.id.toString())!] : null,
+    }));
+  }
+
+  /** Clinic teams: who offers a service; an empty list means everyone. */
+  setServiceTherapists(tenantId: bigint, serviceId: bigint, profileIds: unknown) {
+    return setOfferingTherapists(this.prisma, tenantId, serviceId, profileIds);
   }
 
   /**
@@ -764,6 +794,12 @@ export class ConsultService {
       },
       orderBy: { startsAt: 'asc' },
     });
+
+    // Clinic teams: only the therapists who offer the chosen service.
+    const offering = serviceId ? await offeringTherapists(this.prisma, tenantId, serviceId) : null;
+    if (offering) {
+      for (let i = slots.length - 1; i >= 0; i--) if (!offers(offering, slots[i]!.providerProfileId)) slots.splice(i, 1);
+    }
 
     // A time shorter than the chosen service would only be refused at booking.
     const service = serviceId
@@ -1349,6 +1385,10 @@ export class ConsultService {
       (await this.prisma.consultService.findFirst({ where: { id: serviceId, tenantId, isActive: true }, include: { formats: true } }));
     if (!service) {
       throw new BadRequestException('That service is no longer offered. Please choose another.');
+    }
+    // Clinic teams: checked here, never trusted from the page.
+    if (!offers(await offeringTherapists(this.prisma, tenantId, service.id), slot.providerProfileId)) {
+      throw new BadRequestException('That therapist does not offer this service. Please choose another time.');
     }
     if (
       !slot.service &&
