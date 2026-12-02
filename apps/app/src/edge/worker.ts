@@ -4,9 +4,10 @@
  * files without running this.
  *
  * On the app's own host those paths go to the profiles Worker's DeskSite
- * entrypoint, which renders the Desk's home and pricing. On any other host
- * (the tenant router fetches practice pages through workers.dev) they stay
- * the app: a practice's `/` is its booking page.
+ * entrypoint, which renders the Desk's home (its plans and comparison live
+ * there now) and answers the old /pricing with a 301 to that section. On any
+ * other host (the tenant router fetches practice pages through workers.dev)
+ * they stay the app: a practice's `/` is its booking page.
  */
 interface Fetcher {
   fetch(request: Request): Promise<Response>;

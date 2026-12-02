@@ -174,12 +174,23 @@ h1,h2,p{margin:0}
    a closing dark band. Marketing headlines are Figtree; profiles keep Fraunces. */
 .home{--home-max:1440px;--home-pad:clamp(16px,5vw,80px);--home-gap:clamp(64px,10vw,120px)}
 .home h1,.home h2{font-family:var(--font);font-variation-settings:normal;margin:0}
-.home h1{font-size:clamp(44px,6.2vw,80px);font-weight:800;letter-spacing:-.045em;line-height:.98}
+/* A2: the headline scales with the viewport but stops short of the old 80px,
+   so the hero's whole block (eyebrow, headline, lead, buttons, note) still
+   reads as one screen on a 1366×768 laptop. 32px on a phone stays readable. */
+.home h1{font-size:clamp(32px,5vw,58px);font-weight:800;letter-spacing:-.045em;line-height:.98}
 .home h2{font-size:clamp(32px,4.4vw,54px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
 .home .eyebrow{font-size:12px}
-.lead{font-size:18px;line-height:1.6;color:var(--muted);max-width:580px}
+.lead{font-size:18px;line-height:1.55;color:var(--muted);max-width:580px}
 .cta-row{display:flex;flex-wrap:wrap;gap:12px}
 .btn-lg{min-height:56px;padding:0 28px;font-size:16px}
+/* A2: on a phone the hero's two buttons have to share one row, and the block
+   has to stay inside the screen with the next section's heading still showing. */
+@media (max-width:460px){
+  .btn-lg{min-height:50px;padding:0 18px;font-size:15px}
+  .home-hero .lead{font-size:16.5px;line-height:1.5}
+  .home-hero .hero-note{font-size:13px}
+  .strip-list li{font-size:16px}
+}
 .btn.outline{background:transparent;color:var(--ds-ink,#0F1B33);border:1px solid var(--ds-ink,#0F1B33)}
 .btn-sand{background:var(--ds-sand,#E9DCC8);color:var(--ds-ink,#0F1B33)}
 .btn-glass{background:rgba(255,255,255,.06);color:#FFFFFF;border:1px solid rgba(255,255,255,.5);gap:10px}
@@ -192,35 +203,40 @@ h1,h2,p{margin:0}
 .home-hero h1,.home-close h2{color:#FFFFFF}
 .home-hero .lead,.home-close .lead{color:rgba(247,250,254,.85)}
 .hl{color:var(--ds-sand,#E9DCC8)}
-.hero-frame{padding:10px clamp(12px,2.5vw,36px) 0}
-.home-hero{position:relative;isolation:isolate;max-width:1840px;margin:0 auto;min-height:725px;padding:200px clamp(20px,5vw,80px) 72px;display:flex;align-items:flex-end;overflow:hidden}
+.hero-frame{padding:8px clamp(12px,2.5vw,36px) 0}
+/* A2: the hero is sized to its own content, with a floor, not a 725px minimum.
+   The top padding only has to clear the headline chip, which sits on the right
+   of a wide screen and goes static on a narrow one, so the whole band fits a
+   laptop screen with the next section's first line still showing. */
+.home-hero{position:relative;isolation:isolate;max-width:1840px;margin:0 auto;min-height:min(46vh,420px);padding:clamp(34px,5.5vh,56px) clamp(20px,5vw,80px) clamp(26px,4vh,40px);display:flex;align-items:flex-end;overflow:hidden}
 .home-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(15,27,51,.92) 0%,rgba(15,27,51,.72) 45%,rgba(15,27,51,.12) 100%)}
 .hero-photo,.hero-photo img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:right center}
-.home-hero-copy{max-width:720px;min-width:0;display:flex;flex-direction:column;gap:24px}
+.home-hero-copy{max-width:720px;min-width:0;display:flex;flex-direction:column;gap:clamp(12px,2vh,18px)}
 .home-hero-art{flex:1 1 400px;min-width:0;position:relative;width:460px;max-width:100%;margin:0 auto;padding-bottom:64px;display:flex;justify-content:center}
 .hero-note{font-size:14px;color:rgba(247,250,254,.75)}
-.route-chip{position:absolute;top:36px;right:clamp(20px,4vw,56px);display:flex;align-items:center;gap:10px;background:var(--ds-sand,#E9DCC8);color:var(--ds-ink,#0F1B33);border-radius:999px;padding:10px 18px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.route-chip{position:absolute;top:18px;right:clamp(20px,4vw,56px);display:flex;align-items:center;gap:10px;background:var(--ds-sand,#E9DCC8);color:var(--ds-ink,#0F1B33);border-radius:999px;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .route-arrow{font-weight:700}
 /* The rotating headline (HeroHeadline): every sentence in one grid cell, so the
-   block keeps the tallest one's height and nothing below it jumps. */
+   block keeps the tallest one's height and nothing below it jumps. Without a
+   rotation (prefers-reduced-motion) only the first sentence is visible. */
 .rotator{display:grid}
 .rotator-item{grid-area:1/1;align-self:end}
 .rotator-item:not(:first-child){visibility:hidden}
-.rotator-pause{display:none}
 @media (prefers-reduced-motion:no-preference){
   .rotator-item{animation:rotator 15s infinite both}
   .rotator-item:not(:first-child){visibility:visible}
   .rotator-item:nth-child(2){animation-delay:5s}
   .rotator-item:nth-child(3){animation-delay:10s}
-  .home-hero:has(.rotator-pause input:checked) .rotator-item{animation-play-state:paused}
-  .rotator-pause{margin-top:-12px;display:inline-flex;align-self:flex-start;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:600;color:rgba(247,250,254,.8);cursor:pointer}
-  .rotator-pause input{width:18px;height:18px;margin:0;accent-color:var(--ds-sky,#8FB6EC)}
 }
 /* First sentence visible from the start; each holds ~4 s, then fades. */
 @keyframes rotator{0%{opacity:0;transform:translateY(10px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-10px)}}
 .rotator-item:first-child{animation-name:rotator-first}
 @keyframes rotator-first{0%,30%{opacity:1;transform:none}34%,96%{opacity:0;transform:translateY(-10px)}100%{opacity:1;transform:none}}
-@media (max-width:760px){.home-hero{min-height:0;padding-top:28px}.home-hero::after{background:rgba(15,27,51,.8)}.hero-photo img{object-position:72% center}.route-chip{position:static;align-self:flex-start}}
+@media (max-width:1100px){.route-chip{position:static;align-self:flex-start}}
+@media (max-width:760px){.home-hero{min-height:0;padding:26px 20px 30px}.home-hero::after{background:rgba(15,27,51,.8)}.hero-photo img{object-position:72% center}.home-hero-copy{gap:12px}.lead{font-size:17px}}
+/* Below a phone's 390px the hero has to give up more still, or its own screen
+   is all hero. */
+@media (max-width:460px){.home-hero{padding:20px 16px 24px}.home-hero-copy{gap:10px}}
 
 /* Product mockups */
 .mock-card{width:320px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:0 24px 60px rgba(15,27,51,.10);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-bottom:24px}
@@ -250,12 +266,15 @@ h1,h2,p{margin:0}
 .hero-profile-text b{font-family:var(--font-head);font-size:17px;font-weight:560;line-height:1.15;font-variation-settings:'SOFT' 100,'WONK' 0}
 .hero-profile-text i{font-style:normal;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* The strip under the hero: a heading and plain facts */
-.strip{max-width:var(--home-max);margin:0 auto;padding:64px var(--home-pad);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 48px}
+/* The strip under the hero: a heading and a real list of plain facts (A3).
+   Each item carries its own tick, so it reads as a list, never as one
+   sentence, and the items wrap onto as many lines as a phone needs. */
+.strip{max-width:var(--home-max);margin:0 auto;padding:clamp(40px,6vh,64px) var(--home-pad);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 48px}
 .home .strip h2{font-size:clamp(24px,3vw,34px);line-height:1.2;letter-spacing:-.03em;max-width:360px}
-.strip-list{flex:1 1 480px;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 30px}
+.strip-list{flex:1 1 480px;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px}
 @media (min-width:900px){.strip-list{justify-content:flex-end}}
-.strip-list li{font-size:17px;font-weight:600;color:var(--muted);padding:10px 0}
+.strip-list li{display:flex;align-items:center;gap:9px;min-width:0;font-size:17px;font-weight:600;color:var(--muted)}
+.strip-list li svg{flex:none;color:var(--accent)}
 
 /* Bands and section heads */
 .band{background:var(--ds-bg-alt,#F7FAFE)}
@@ -266,6 +285,10 @@ h1,h2,p{margin:0}
 .dash-art{flex:0 1 460px;margin:0}
 .feature-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
 .feature-grid li{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:32px;display:flex;flex-direction:column;gap:10px}
+/* A6: the Desk home's eight features are two columns of four on a desktop, and
+   one column below that, so the grid stays balanced however it wraps. */
+@media (min-width:900px){.feature-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.feature-grid-2 li{padding:24px}
 .feature-n{font-size:13px;font-weight:800;color:var(--accent)}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
 .steps li{display:flex;flex-direction:column;gap:8px}
@@ -287,10 +310,9 @@ h1,h2,p{margin:0}
 .home-close-copy{flex:1 1 460px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .home-close .lead{margin:0}
 
-/* Pricing */
-.pricing{width:100%;box-sizing:border-box;max-width:1160px;margin:0 auto;padding:48px 20px 56px;display:flex;flex-direction:column;gap:32px}
-.pricing-head{display:flex;flex-direction:column;gap:12px;max-width:720px}
-.pricing-head h1{font-size:clamp(34px,5vw,48px);font-weight:560;letter-spacing:-.025em;line-height:1.08;margin:0}
+/* Plans and the comparison, on the Desk home (A4). The old standalone
+   /pricing page is a 301 now, so its head styles are gone; the plan cards and
+   the table below are what the home renders. */
 .plans{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;align-items:stretch}
 .plan{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:26px 22px;display:flex;flex-direction:column;gap:12px}
 .plan-popular{border:2px solid var(--accent);box-shadow:0 18px 44px rgba(15,23,42,.10)}
@@ -300,9 +322,39 @@ h1,h2,p{margin:0}
 .plan-price .muted{font-size:15px;font-weight:500;letter-spacing:0}
 .plan-blurb{color:var(--muted);font-size:15px;line-height:1.5;margin:0}
 .plan-features{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;flex:1;font-size:15px}
-.plan-features li{padding-left:22px;position:relative;line-height:1.45}
-.plan-features li::before{content:"";position:absolute;left:2px;top:7px;width:10px;height:6px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}
+.plan-features li{display:flex;align-items:flex-start;gap:9px;position:relative;line-height:1.45}
+.plan-features li svg{flex:none;margin-top:4px;color:var(--accent)}
 .pricing-foot{font-size:14px}
+
+/* The comparison table. Wide screens: the table fills its column and the
+   header row sticks to the top of the viewport while the page scrolls past
+   the plans. Phones: the wrapper scrolls sideways inside itself (the feature
+   column stays pinned to the left) and is keyboard-focusable, so nobody has
+   to know about the gesture to use it. */
+.compare{display:flex;flex-direction:column;gap:16px}
+.compare h3{font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.025em;margin:0}
+.compare-scroll{overflow:visible;-webkit-overflow-scrolling:touch}
+.compare-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:15px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);overflow:hidden}
+/* Every cell is a containing block, so the visually-hidden "Included" and
+   "Not included" names stay inside the sideways scroller instead of escaping
+   it and widening the page. */
+.compare-table th,.compare-table td{position:relative;padding:13px 16px;text-align:left;border-bottom:1px solid var(--border);vertical-align:middle}
+.compare-table tbody tr:last-child th,.compare-table tbody tr:last-child td{border-bottom:0}
+.compare-table thead th{position:sticky;top:0;z-index:2;background:var(--soft);color:var(--text);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.compare-table th[scope="row"]{font-weight:600;color:var(--text);font-size:15px;letter-spacing:0;text-transform:none;background:var(--surface)}
+.compare-table td{color:var(--muted);font-variant-numeric:tabular-nums}
+.compare-table td svg{color:var(--accent)}
+.compare-no{color:var(--muted)}
+.compare-table thead th:first-child{width:30%}
+.compare-table tbody tr:nth-child(even) th,.compare-table tbody tr:nth-child(even) td{background:var(--ds-bg-alt,#F7FAFE)}
+@media (max-width:900px){
+  .compare-scroll{overflow-x:auto;overflow-y:hidden}
+  .compare-table{min-width:560px}
+  .compare-table thead th{top:0}
+  .compare-table th[scope="row"],.compare-table thead th:first-child{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 var(--border)}
+  .compare-table thead th:first-child{z-index:4}
+  .compare-scroll:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+}
 
 /* Phone menu: a disclosure, so it works without JavaScript */
 .site-menu{display:none;position:relative}

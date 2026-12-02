@@ -48,6 +48,16 @@ export function isDeskHost(url: URL, config: ProfilesConfig): boolean {
 }
 
 /**
+ * A4: the plans, their prices and the comparison all live on the Desk home now,
+ * in its `#pricing` section. `/pricing` stays as a route so every old link,
+ * bookmark and search result lands on the right place, but it only answers with
+ * a 301 to here. Absolute, because a redirect's target has to be.
+ */
+export function pricingRedirect(config: ProfilesConfig): string {
+  return `${config.appOrigin}/#pricing`;
+}
+
+/**
  * Where the site pages' links go. Each home page is served on both domains
  * (the Desk home also at therapysts.com/desk, the profiles home also at
  * therapysts.app/profiles), so moving between the two homes never leaves the

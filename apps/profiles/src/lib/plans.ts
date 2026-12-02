@@ -73,3 +73,58 @@ export const PLAN_BLURBS: Record<Plan['tier'], string> = {
   PRO: 'For a full, established practice.',
   CLINIC: 'For a team of therapists.',
 };
+
+/* ── The comparison table (design adjustment A4) ─────────────────────────── */
+
+/**
+ * One cell: a value from the plan's own entitlements, a feature it has, or a
+ * feature it hasn't. Nothing here is a price or a limit written into the page.
+ */
+export type CompareCell = { kind: 'value'; text: string } | { kind: 'included' } | { kind: 'absent' };
+
+export interface CompareRow {
+  /** The row's heading, read as the row header (`<th scope="row">`). */
+  label: string;
+  /** One cell per plan, in the plans' own order. */
+  cells: CompareCell[];
+}
+
+/** What a screen reader hears for a tick, and for a dash. */
+export const COMPARE_INCLUDED = 'Included';
+export const COMPARE_NOT_INCLUDED = 'Not included';
+
+const ROLE_NAMES: Record<string, string> = { THERAPIST: 'Therapist', RECEPTIONIST: 'Reception', ADMIN: 'Admin' };
+
+const roleLabel = (role: string) => ROLE_NAMES[String(role).toUpperCase()] ?? String(role).toLowerCase();
+
+/**
+ * The Desk home's plan comparison: one row per capability, one column per plan.
+ * A row is left out when no plan declares the field at all, so a table follows
+ * the API rather than the page remembering a feature that was never there.
+ */
+export function planComparison(plans: Plan[]): CompareRow[] {
+  const value = (text: string): CompareCell => ({ kind: 'value', text });
+  const flag = (on: boolean): CompareCell => (on ? { kind: 'included' } : { kind: 'absent' });
+  /** Rows whose field no plan sends are dropped, not filled with dashes. */
+  const declared = (read: (p: Plan) => unknown) => plans.some((p) => read(p) !== undefined);
+
+  const rows: CompareRow[] = [
+    { label: 'Monthly price', cells: plans.map((p) => value(p.monthlyPrice)) },
+    {
+      label: 'Bookings a month',
+      cells: plans.map((p) => value(p.monthlyBookingLimit === null ? 'Unlimited' : String(p.monthlyBookingLimit))),
+    },
+    { label: 'Platform fee on payments', cells: plans.map((p) => value(`${p.platformFeePercent}%`)) },
+    { label: 'Profile, link and QR code', cells: plans.map(() => ({ kind: 'included' })) },
+    { label: 'Paystack card payments', cells: plans.map(() => ({ kind: 'included' })) },
+    { label: 'Bank transfer payments', cells: plans.map((p) => flag(p.bankTransferPayments)) },
+    { label: 'Google Calendar sync', cells: plans.map((p) => flag(p.googleCalendarSync)) },
+    { label: 'Profile PDF', cells: plans.map((p) => flag(p.profilePdf)) },
+    { label: 'Staff and roles', cells: plans.map((p) => (p.staffRoles.length ? value(join(p.staffRoles.map(roleLabel))) : { kind: 'absent' })) },
+    { label: 'Scored assessments', cells: plans.map((p) => (p.assessments?.length ? value(join(p.assessments)) : { kind: 'absent' })) },
+  ];
+  if (declared((p) => p.introVideo)) rows.push({ label: 'Intro video', cells: plans.map((p) => flag(p.introVideo === true)) });
+  if (declared((p) => p.customBrandColor)) rows.push({ label: 'Your own brand colour', cells: plans.map((p) => flag(p.customBrandColor === true)) });
+  if (declared((p) => p.customDomain)) rows.push({ label: 'Your own domain', cells: plans.map((p) => flag(p.customDomain)) });
+  return rows;
+}

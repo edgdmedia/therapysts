@@ -194,8 +194,9 @@ export function practiceSections(profile: NavProfile | null | undefined, plan: E
       collapsible: true,
       groups: [{ key: 'forms', items: FORMS.map(toItem) }],
     },
-    { key: 'settings', groups: [{ key: 'settings', items: SETTINGS.map(toItem) }] },
     { key: 'insights', groups: [{ key: 'insights', items: INSIGHTS.map(toItem) }] },
+    // B3: Settings is always the last section in the main nav.
+    { key: 'settings', groups: [{ key: 'settings', items: SETTINGS.map(toItem) }] },
   ];
 }
 

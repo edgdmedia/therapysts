@@ -7,9 +7,9 @@ import { HANDLES } from './fixtures.mjs';
  * palette (spec §6.5). Serious and critical violations fail the run; minor and
  * moderate ones are reported but do not, so the gate stays about real barriers.
  */
-// No /pricing: on this site it only redirects to the Desk's pricing in
-// production, and wrangler dev can't serve a page as the app's host. The Desk
-// home is covered through its copy here at /desk (the same DeskHome).
+// No /pricing: it is a 301 to the Desk home's plans section now (A4), checked
+// as a redirect below. On this site wrangler dev can't serve a page as the
+// app's host anyway, so the Desk home is covered through its copy at /desk.
 const URLS = ['/', '/desk', '/privacy', '/terms', ...HANDLES.map((h) => `/${h}`)];
 const BLOCKING = new Set(['serious', 'critical']);
 
@@ -46,3 +46,100 @@ for (const path of ['/privacy', '/terms']) {
     expect(scrollWidth, `${path} is wider than the screen`).toBeLessThanOrEqual(clientWidth);
   });
 }
+
+/* ── The 1 Dec 2026 design adjustments, on the pages as they are served ─────
+   These are about markup a unit test can't see (does the list actually render
+   as a list, does the comparison table have its headers), so they run here,
+   against the built Worker, not against a copy of the component source. */
+
+const HOMES = ['/', '/desk'];
+
+for (const path of HOMES) {
+  test(`${path}: the hero's headline rotates without a pause control and rests on one line when motion is reduced`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path, { waitUntil: 'load' });
+    expect(await page.locator('.rotator-pause').count()).toBe(0);
+    expect(await page.getByText('Pause headlines').count()).toBe(0);
+    const items = page.locator('.rotator-item');
+    expect(await items.count()).toBeGreaterThan(1);
+    await expect(items.nth(0)).toBeVisible();
+    await expect(items.nth(1)).toBeHidden();
+  });
+
+  test(`${path}: the hero fits a laptop and a phone with the next section showing`, async ({ page }) => {
+    for (const size of [
+      { width: 1366, height: 768 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto(path, { waitUntil: 'load' });
+      const hero = page.locator('.home-hero');
+      await expect(hero, `hero at ${size.width}x${size.height}`).toBeInViewport();
+      const box = await hero.boundingBox();
+      if (!box) throw new Error(`no hero at ${size.width}x${size.height} on ${path}`);
+      expect(box.height, `hero height at ${size.width}x${size.height}`).toBeLessThanOrEqual(size.height * 0.7);
+      // The main call to action, and the first line of the section after it.
+      await expect(hero.locator('.cta-row .btn').first(), `cta at ${size.width}x${size.height}`).toBeInViewport();
+      await expect(page.locator('.strip h2'), `next heading at ${size.width}x${size.height}`).toBeInViewport();
+    }
+  });
+
+  test(`${path}: its run-on facts are a real list with a marker on every item`, async ({ page }) => {
+    await page.goto(path, { waitUntil: 'load' });
+    const list = page.locator('.strip-list');
+    await expect(list).toHaveCount(1);
+    expect(await list.evaluate((el) => el.tagName)).toBe('UL');
+    const items = list.locator('li');
+    const count = await items.count();
+    expect(count).toBeGreaterThanOrEqual(4);
+    for (let i = 0; i < count; i += 1) {
+      const item = items.nth(i);
+      expect(await item.evaluate((el) => el.querySelector('svg') !== null), `marker on item ${i}`).toBe(true);
+      expect((await item.innerText()).trim().length, `text on item ${i}`).toBeGreaterThan(0);
+    }
+  });
+
+  test(`${path}: the footer credits us as "by", not "Run by"`, async ({ page }) => {
+    await page.goto(path, { waitUntil: 'load' });
+    const footer = page.locator('.site-footer span').first();
+    await expect(footer).toContainText('© Therapysts · by EDGD Media Digital Solutions Ltd');
+    await expect(footer).not.toContainText('Run by');
+  });
+}
+
+test('the Desk home holds the plans and a comparison table, and links to it in page', async ({ page }) => {
+  await page.goto('/desk', { waitUntil: 'load' });
+  await expect(page.locator('#pricing .plans .plan')).not.toHaveCount(0);
+
+  const compare = page.locator('#compare');
+  await expect(compare).toHaveCount(1);
+  await expect(compare.locator('table')).toHaveCount(1);
+
+  const columns = await page.locator('#compare thead th[scope="col"]').count();
+  const planColumns = await page.locator('#pricing .plans .plan').count();
+  expect(columns).toBe(planColumns + 1); // one feature column, one per plan
+  const rows = page.locator('#compare tbody tr');
+  const rowCount = await rows.count();
+  expect(rowCount).toBeGreaterThan(6);
+  for (let i = 0; i < rowCount; i += 1) {
+    await expect(rows.nth(i).locator('th[scope="row"]')).toHaveCount(1);
+    expect(await rows.nth(i).locator('td').count()).toBe(planColumns);
+  }
+
+  // A tick says "Included" and a dash says "Not included" to a screen reader.
+  const named = await page.locator('#compare tbody .sr-only').allInnerTexts();
+  expect(new Set(named)).toEqual(new Set(['Included', 'Not included']));
+  const cells = await page.locator('#compare tbody td').count();
+  expect(cells).toBe(rowCount * planColumns);
+
+  // "Compare plans" is an in-page link, and there is no /pricing left on the page.
+  await expect(page.locator('#pricing a[href="#compare"]')).toHaveCount(1);
+  expect(await page.locator('a[href$="/pricing"]').count()).toBe(0);
+});
+
+test('the old /pricing answers a permanent redirect to the plans section', async ({ request }) => {
+  const res = await request.get('/pricing', { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  // Absolute, to the Desk home's plans section; the host comes from APP_URL, not this file.
+  expect(res.headers().location).toMatch(/^https:\/\/[^/]+\/#pricing$/);
+});
