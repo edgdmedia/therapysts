@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
-import { Badge, Button, Card, Eyebrow, Input, Toggle, useToast } from '@therapysts/ui';
+import { Badge, Button, Card, Page, PageHeader, Input, Toggle, useToast } from '@therapysts/ui';
 import { adminProfileContentApi } from './adminProfileContentApi';
 import { ProfileContentTabs } from './ProfileContentTabs';
 import { PROFILE_CONTENT_BASE, TAXONOMY_KINDS, TAXONOMY_KIND_LABELS, TAXONOMY_KIND_SINGULAR, type AdminTaxonomyTerm, type TaxonomyKind } from './profileContentTypes';
@@ -180,16 +180,23 @@ export function AdminProfileTaxonomyPage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1100px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Profile taxonomy</h1>
-      <p className="mt-1 max-w-[780px] text-[13.5px] text-[var(--desk-text-muted)]">
-        The terms practitioners choose from. Deactivated terms stay on existing profiles in the database but disappear from public pages and the editor.
-        Renames, deactivations and reorders purge the pages that use them. Every change is recorded in the admin audit log.
-      </p>
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Profile taxonomy"
+          secondaryActions={
+            <p className="text-[13.5px] text-[var(--desk-text-muted)]">
+              The terms practitioners choose from. Deactivated terms stay on existing profiles in the database but disappear from public pages and the editor.
+              Renames, deactivations and reorders purge the pages that use them. Every change is recorded in the admin audit log.
+            </p>
+          }
+        />
+      }
+    >
       <ProfileContentTabs />
 
-      <Card className="mt-5 p-[22px] space-y-4">
+      <Card className="p-[22px] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[16px] font-bold text-[var(--desk-text)]">{selected ? 'Edit term' : 'Add a term'}</p>
@@ -264,11 +271,11 @@ export function AdminProfileTaxonomyPage() {
       </Card>
 
       {isLoading ? (
-        <Card className="mt-5 p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading terms…</p></Card>
+        <Card className="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading terms…</p></Card>
       ) : loadError ? (
-        <Card className="mt-5 p-[22px]"><p className="text-sm text-[var(--desk-danger)]">Could not load taxonomy. Please refresh.</p></Card>
+        <Card className="p-[22px]"><p className="text-sm text-[var(--desk-danger)]">Could not load taxonomy. Please refresh.</p></Card>
       ) : (
-        <div className="mt-5 space-y-4">
+        <div className="space-y-4">
           {groups.map((group) => (
             <Card key={group.kind} className="p-[22px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -325,6 +332,6 @@ export function AdminProfileTaxonomyPage() {
           ))}
         </div>
       )}
-    </div>
+    </Page>
   );
 }

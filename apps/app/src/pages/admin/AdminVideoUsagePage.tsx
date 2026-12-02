@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import useSWR from 'swr';
-import { Card, Eyebrow, SkeletonRows } from '@therapysts/ui';
+import { Card, Eyebrow, Page, PageHeader, SkeletonRows } from '@therapysts/ui';
 
 type VideoUsageReport = {
   month: string;
@@ -49,10 +49,8 @@ export function AdminVideoUsagePage() {
   const total = (provider: string) => data?.totals.find((t) => t.provider === provider);
 
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1200px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Video usage</h1>
-      <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">Minutes spent in session rooms, by provider and by practice. Google Meet time isn't counted.</p>
+    <Page header={<PageHeader eyebrow="PLATFORM CONSOLE" title="Video usage" />}>
+      <p className="text-[13.5px] text-[var(--desk-text-muted)]">Minutes spent in session rooms, by provider and by practice. Google Meet time isn't counted.</p>
 
       <label className="mt-5 inline-flex flex-col gap-1 text-[11.5px] font-bold text-[var(--desk-text-body)]">
         Month
@@ -104,6 +102,6 @@ export function AdminVideoUsagePage() {
           </Card>
         </>
       ) : null}
-    </div>
+    </Page>
   );
 }

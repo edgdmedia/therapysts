@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
-import { Button, Card, Eyebrow, Input, Textarea, Toggle, useToast } from '@therapysts/ui';
+import { Button, Card, Page, PageHeader, Input, Textarea, Toggle, useToast } from '@therapysts/ui';
 import { adminProfileContentApi } from './adminProfileContentApi';
 import { ProfileContentTabs } from './ProfileContentTabs';
 import { formatDate } from './adminTypes';
@@ -118,21 +118,28 @@ export function AdminProfileTemplatesPage() {
   }
 
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1240px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Profile templates</h1>
-      <p className="mt-1 max-w-[760px] text-[13.5px] text-[var(--desk-text-muted)]">
-        Starting content for different kinds of practitioner. Prompts sit beside each section in the editor; examples can be inserted and rewritten.
-        Every save is recorded in the admin audit log.
-      </p>
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Profile templates"
+          secondaryActions={
+            <p className="text-[13.5px] text-[var(--desk-text-muted)]">
+              Starting content for different kinds of practitioner. Prompts sit beside each section in the editor; examples can be inserted and rewritten.
+              Every save is recorded in the admin audit log.
+            </p>
+          }
+        />
+      }
+    >
       <ProfileContentTabs />
 
       {isLoading ? (
-        <Card className="mt-5 p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading templates…</p></Card>
+        <Card className="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">Loading templates…</p></Card>
       ) : loadError ? (
-        <Card className="mt-5 p-[22px]"><p className="text-sm text-[var(--desk-danger)]">Could not load templates. Please refresh.</p></Card>
+        <Card className="p-[22px]"><p className="text-sm text-[var(--desk-danger)]">Could not load templates. Please refresh.</p></Card>
       ) : !templates?.length ? (
-        <Card className="mt-5 p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">No templates exist yet.</p></Card>
+        <Card className="p-[22px]"><p className="text-sm text-[var(--desk-text-muted)]">No templates exist yet.</p></Card>
       ) : (
         <div className="mt-5 grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
           <Card className="p-[14px]">
@@ -276,6 +283,6 @@ export function AdminProfileTemplatesPage() {
           ) : null}
         </div>
       )}
-    </div>
+    </Page>
   );
 }

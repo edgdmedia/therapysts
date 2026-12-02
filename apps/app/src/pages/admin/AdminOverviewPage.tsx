@@ -11,7 +11,7 @@ import {
   ArrowRight,
   } from 'lucide-react';
 import { api } from '../../utils/apiClient';
-import { Card, CardHeader, Eyebrow, StatusBadge, SkeletonRows } from '@therapysts/ui';
+import { Card, CardHeader, Eyebrow, Page, PageHeader, StatusBadge, SkeletonRows } from '@therapysts/ui';
 import {
   AdminStats,
   AdminTenant,
@@ -37,18 +37,22 @@ export function AdminOverviewPage() {
   ];
 
   return (
-    <div className="flex-1 min-w-0 px-[32px] py-[28px] max-w-[1200px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <div className="mt-1 flex items-end justify-between gap-4 flex-wrap">
-        <h1 className="text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Overview</h1>
-        <p className="text-[13.5px] text-[var(--desk-text-muted)]">
-          {tenantsLoading || !tenants
-            ? 'Loading tenant activity…'
-            : `${activeTenantCount} of ${tenants.length} tenants active`}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mt-6">
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Overview"
+          secondaryActions={
+            <p className="text-[13px] text-[var(--desk-text-muted)] whitespace-nowrap">
+              {tenantsLoading || !tenants
+                ? 'Loading tenant activity…'
+                : `${activeTenantCount} of ${tenants.length} tenants active`}
+            </p>
+          }
+        />
+      }
+    >
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {tiles.map((t) => {
           const Icon = t.icon;
           return (
@@ -68,7 +72,7 @@ export function AdminOverviewPage() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="lg:col-span-1">
           <div className="flex items-center justify-between">
             <div>
@@ -110,7 +114,7 @@ export function AdminOverviewPage() {
         </p>
       )}
 
-      <Card className="mt-6">
+      <Card>
         <CardHeader
           eyebrow="Directory"
           title="Recent tenants"
@@ -176,6 +180,6 @@ export function AdminOverviewPage() {
           </div>
         )}
       </Card>
-    </div>
+    </Page>
   );
 }

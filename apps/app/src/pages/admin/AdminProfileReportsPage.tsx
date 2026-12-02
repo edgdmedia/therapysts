@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import useSWR from 'swr';
-import { Card, Eyebrow, useToast, SkeletonRows } from '@therapysts/ui';
+import { Card, Page, PageHeader, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { profilePath } from '../../config/domains';
 import { formatDate } from './adminTypes';
@@ -101,14 +101,20 @@ export function AdminProfileReportsPage() {
   const button = 'h-9 px-3 rounded-[10px] border border-[var(--desk-border)] bg-white text-xs font-bold text-[var(--desk-text)] hover:bg-[var(--desk-surface)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
   const reports = data?.reports ?? [];
   return (
-    <div className="flex-1 min-w-0 px-4 md:px-[32px] py-[28px] max-w-[1200px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Profile reports</h1>
-      <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">
-        Reports from the public profile pages. The therapist never sees who reported them. A reason is required to act on a profile; the therapist is emailed it.
-      </p>
-
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Status">
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Profile reports"
+          secondaryActions={
+            <p className="text-[13.5px] text-[var(--desk-text-muted)]">
+              Reports from the public profile pages. The therapist never sees who reported them. A reason is required to act on a profile; the therapist is emailed it.
+            </p>
+          }
+        />
+      }
+    >
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
         {STATUSES.map((s) => (
           <button
             key={s}
@@ -122,7 +128,7 @@ export function AdminProfileReportsPage() {
         ))}
       </div>
 
-      <div className="mt-4 space-y-3">
+      <div className="space-y-3">
         {isLoading ? (
           <Card padding="p-[22px]"><SkeletonRows rows={4} label="Loading…" /></Card>
         ) : !reports.length ? (
@@ -183,6 +189,6 @@ export function AdminProfileReportsPage() {
           })
         )}
       </div>
-    </div>
+    </Page>
   );
 }

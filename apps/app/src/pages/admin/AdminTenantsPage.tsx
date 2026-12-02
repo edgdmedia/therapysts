@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import { Loader2, Building2, Search } from 'lucide-react';
 import { api } from '../../utils/apiClient';
-import { Card, Eyebrow, StatusBadge, useToast, SkeletonRows } from '@therapysts/ui';
+import { Card, Page, PageHeader, StatusBadge, useToast, SkeletonRows } from '@therapysts/ui';
 import { AdminTenant, formatNaira, formatDate } from './adminTypes';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';
 
@@ -45,33 +45,34 @@ export function AdminTenantsPage() {
   };
 
   return (
-    <div className="flex-1 min-w-0 px-[32px] py-[28px] max-w-[1200px] w-full">
-      <Eyebrow>Platform console</Eyebrow>
-      <div className="mt-1 flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-[26px] font-bold tracking-[-0.03em] text-[var(--desk-text)]">Tenants</h1>
-          <p className="mt-1 text-[13.5px] text-[var(--desk-text-muted)]">
-            Every practice on the Therapysts platform.
-          </p>
-        </div>
-        <div className="flex items-center gap-3 rounded-[14px] border border-[var(--desk-border)] bg-white px-4 h-[44px] w-full sm:w-[280px]">
-          <Search className="h-4 w-4 text-[var(--desk-text-subtle)]" strokeWidth={2} />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search practices…"
-            className="flex-1 min-w-0 bg-transparent border-none outline-none text-[14px] text-[var(--desk-text)] placeholder:text-[var(--desk-text-subtle)]"
-          />
-        </div>
-      </div>
+    <Page
+      header={
+        <PageHeader
+          eyebrow="PLATFORM CONSOLE"
+          title="Tenants"
+          actions={
+            <div className="flex items-center gap-3 rounded-[14px] border border-[var(--desk-border)] bg-white px-4 h-[44px] w-full sm:w-[280px]">
+              <Search className="h-4 w-4 text-[var(--desk-text-subtle)]" strokeWidth={2} />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search practices…"
+                className="flex-1 min-w-0 bg-transparent border-none outline-none text-[14px] text-[var(--desk-text)] placeholder:text-[var(--desk-text-subtle)]"
+              />
+            </div>
+          }
+        />
+      }
+    >
+      <p className="text-[13.5px] text-[var(--desk-text-muted)]">Every practice on the Therapysts platform.</p>
 
       {error && (
-        <p className="mt-4 text-xs font-medium text-red-600 bg-red-50 rounded-[12px] px-3.5 py-2.5">
+        <p className="text-xs font-medium text-red-600 bg-red-50 rounded-[12px] px-3.5 py-2.5">
           {error}
         </p>
       )}
 
-      <Card className="mt-6">
+      <Card>
         {isLoading || !tenants ? (
           <div className="px-5 py-2"><SkeletonRows rows={6} label="Loading tenants…" /></div>
         ) : filtered.length === 0 ? (
@@ -152,6 +153,6 @@ export function AdminTenantsPage() {
           </div>
         )}
       </Card>
-    </div>
+    </Page>
   );
 }
