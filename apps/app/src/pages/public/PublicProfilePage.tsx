@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { PageSkeleton } from '@therapysts/ui';
+import { TeamSection } from './TeamSection';
+import type { PublicTherapist as TeamTherapist } from './booking/team';
+import type { PublicService } from './booking/useBookingData';
 import { PracticeLogo } from '../../components/public/PracticeLogo';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Star } from 'lucide-react';
@@ -65,6 +69,8 @@ export function PublicProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [previewProps, setPreviewProps] = useState<PublicProfilePreviewProps | null>(null);
+  // Clinic teams: the whole team and its services, for "Our therapists".
+  const [team, setTeam] = useState<{ therapists: TeamTherapist[]; services: PublicService[] }>({ therapists: [], services: [] });
 
   useEffect(() => {
     let cancelled = false;
@@ -73,13 +79,15 @@ export function PublicProfilePage() {
       setLoading(true);
       setError(null);
       try {
-        const [tenantInfo, therapists, availability, reviewPayload] = await Promise.all([
+        const [tenantInfo, therapists, availability, reviewPayload, services] = await Promise.all([
           api.get<PublicTenantInfo>(tenantInfoPath),
           api.get<PublicTherapist[]>('/v1/consult/public/therapists'),
           api.get<PublicAvailability[]>('/v1/consult/public/availability'),
           api.get<PublicReviewsPayload>('/v1/intake/public/reviews'),
+          api.get<PublicService[]>('/v1/consult/public/services').catch(() => [] as PublicService[]),
         ]);
         if (cancelled) return;
+        setTeam({ therapists: (therapists ?? []) as unknown as TeamTherapist[], services: services ?? [] });
         const therapist = therapists.find((entry) => entry.specialty) ?? therapists[0] ?? null;
         
         const primaryColor = tenantInfo?.primaryColor || brand.primaryColor || '#0F3A53';
@@ -139,13 +147,7 @@ export function PublicProfilePage() {
     };
   }, [tenantInfoPath, brand]);
 
-  if (loading) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-[14px] font-medium text-[var(--desk-text-subtle)]">
-        Loading practice profile...
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton tiles={0} rows={4} label="Loading practice profile" />;
   if (error) {
     return (
       <div className="flex-1 flex items-center justify-center px-4">
@@ -159,6 +161,7 @@ export function PublicProfilePage() {
   return (
     <div className="min-h-screen bg-[var(--desk-surface)] flex flex-col font-sans">
       <PublicProfilePreview {...previewProps!} interactive={true} signedIn={signedIn} />
+      <TeamSection therapists={team.therapists} services={team.services} />
     </div>
   );
 }

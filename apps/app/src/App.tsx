@@ -38,6 +38,7 @@ const LocationsSettingsPage = lazy(() => import('./pages/practice/settings/Locat
 const TelehealthVideoRoomPage = lazy(() => import('./pages/practice/TelehealthVideoRoomPage').then((m) => ({ default: m.TelehealthVideoRoomPage })));
 const SessionPrepPage = lazy(() => import('./pages/practice/SessionPrepPage').then((m) => ({ default: m.SessionPrepPage })));
 const OnboardingWizardPage = lazy(() => import('./pages/practice/OnboardingWizardPage').then((m) => ({ default: m.OnboardingWizardPage })));
+const TeamMemberPage = lazy(() => import('./pages/public/TeamMemberPage').then((m) => ({ default: m.TeamMemberPage })));
 const BookingWizardPage = lazy(() => import('./pages/public/booking/BookingWizardPage').then((m) => ({ default: m.BookingWizardPage })));
 const PublicProfilePage = lazy(() => import('./pages/public/PublicProfilePage').then((m) => ({ default: m.PublicProfilePage })));
 const PublicReviewFormPage = lazy(() => import('./pages/public/PublicReviewFormPage').then((m) => ({ default: m.PublicReviewFormPage })));
@@ -626,6 +627,7 @@ export function App() {
               <Routes>
                 <Route path="/" element={<PublicProfilePage />} />
                 <Route path="/book" element={<BookingWizardPage />} />
+                <Route path="/team/:handle" element={<TeamMemberPage />} />
                 <Route path="/review" element={<PublicReviewFormPage />} />
                 {CLIENT_PORTAL_ROUTES}
                 <Route path="/assessment/:token" element={<AssessmentPage />} />
