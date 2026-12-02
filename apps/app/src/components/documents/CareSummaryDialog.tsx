@@ -52,7 +52,6 @@ export function CareSummaryDialog({ clientId, clientName, primaryColor, onClose,
     const reasonOk = reason.trim();
     const standingOk = standing.trim();
     if (!reasonOk) { setError('Please describe the reason for coming.'); return; }
-    if (trimmedGoals.length === 0) { setError('Please add at least one goal.'); return; }
     if (!standingOk) { setError('Please describe where things stand.'); return; }
     setError(null);
     setBusy(true);

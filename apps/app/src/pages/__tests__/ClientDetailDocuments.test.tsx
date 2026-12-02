@@ -124,11 +124,20 @@ describe('the Summary of care dialog', () => {
     });
   });
 
-  it('requires reason, at least one goal and standing', async () => {
+  it('requires reason and where things stand', async () => {
     await openDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/reason/i);
     expect(apiDownload).not.toHaveBeenCalled();
+  });
+
+  it('goals are optional', async () => {
+    await openDialog();
+    fireEvent.change(screen.getByLabelText('Reason for coming'), { target: { value: 'Worry at work' } });
+    fireEvent.change(screen.getByLabelText('Where things stand'), { target: { value: 'Improving' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(apiDownload).toHaveBeenCalled());
+    expect(apiDownload.mock.calls[0][2].body.goals).toEqual([]);
   });
 
   it('shows the API error on failure', async () => {
