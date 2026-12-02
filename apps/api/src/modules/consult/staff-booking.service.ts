@@ -5,6 +5,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { CalendarService } from '../calendar/calendar.service';
 import { ConsultService } from './consult.service';
 import { assertWithinMonthlyLimit } from './booking-limits';
+import { assertFreeElsewhere } from './across-practices';
 import { lagosTomorrowStart } from '../../common/lagos-time';
 import { paidAmount, parseStaffPayment, paymentsAllowed, payLinkToken, payLinkTokenValid, staffLinkHold } from './staff-booking-rules';
 import { allowedFormats, asFormat, priceFor } from './formats';
@@ -221,6 +222,7 @@ export class StaffBookingService {
     const now = new Date();
     const plans = [];
     for (const t of times) plans.push(await this.planTime(tenantId, actorProfileId, dto, payment, ctx, t, now));
+    for (const p of plans) await assertFreeElsewhere(this.prisma, tenantId, providerId, p.time.startsAt, p.time.endsAt);
 
     // §5.5: a session today (Lagos time) is never blocked by the month's
     // limit, though it counts; future ones follow the limit, together.

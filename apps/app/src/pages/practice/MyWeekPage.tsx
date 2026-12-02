@@ -158,7 +158,7 @@ export function MyWeekPage() {
         <section aria-labelledby="my-hours" className="flex flex-col gap-3 pt-3">
           <h2 id="my-hours" className="m-0 text-[17px] font-bold text-[var(--desk-text)]">My working hours</h2>
           <p className="m-0 text-[13.5px] text-[var(--desk-text-muted)]">
-            Each practice keeps its own hours. A time already booked at one practice is never offered at another.
+            Each practice keeps its own hours, and hours that overlap another practice can't be saved. A time booked at one practice is never offered at another.
           </p>
           {hours.map((h) => {
             const overlaps = h.times.filter((t) => t.overlapsWith);
@@ -201,7 +201,7 @@ export function MyWeekPage() {
                 )}
                 {overlaps.length ? (
                   <p className="m-0 mt-2.5 text-[13px] text-[var(--desk-warning-text,#8A4B00)]">
-                    {overlaps.length === 1 ? '1 time overlaps' : `${overlaps.length} times overlap`} your hours at {[...new Set(overlaps.map((t) => t.overlapsWith))].join(', ')}. Clients can only book one of them.
+                    {overlaps.length === 1 ? '1 time overlaps' : `${overlaps.length} times overlap`} your hours at {[...new Set(overlaps.map((t) => t.overlapsWith))].join(', ')}. Change one of them: until you do, saving hours at either practice is refused.
                   </p>
                 ) : null}
               </Card>

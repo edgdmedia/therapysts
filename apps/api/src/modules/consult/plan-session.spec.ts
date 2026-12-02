@@ -98,7 +98,7 @@ function make(over: { booking?: any; plan?: any; line?: any; ps?: any; slot?: an
     },
     consultTherapistProfile: { findFirst: vi.fn().mockResolvedValue({ profile: { firstName: 'Segun', lastName: 'Ade', timezone: 'Africa/Lagos' } }) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ id: TENANT, name: 'Calm Practice', slug: 'calm', subscriptionTier: 'PRO' }) },
-    profile: { findFirst: vi.fn().mockResolvedValue({ id: CLIENT, firstName: 'Ada', lastName: 'Ola', email: 'ada@example.com', timezone: null }) },
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: CLIENT, firstName: 'Ada', lastName: 'Ola', email: 'ada@example.com', timezone: null }) },
     $transaction: vi.fn(async (fn: any) => fn(tx)),
   };
   const consult: any = {

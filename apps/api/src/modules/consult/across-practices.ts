@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 
 /**
@@ -97,6 +98,22 @@ export function clashes(busy: { start: number; end: number }[] | undefined, star
   return busy.some((b) => s < b.end && e > b.start);
 }
 
+/** Staff see why; a client is only told the time has gone. */
+export const BOOKED_ELSEWHERE = 'That time is already booked at another practice this therapist works at. Choose another.';
+
+/** Refuses [start, end) when this practitioner is booked then at another practice. */
+export async function assertFreeElsewhere(
+  db: PrismaService,
+  tenantId: bigint,
+  providerProfileId: bigint,
+  start: Date,
+  end: Date,
+  message = BOOKED_ELSEWHERE,
+): Promise<void> {
+  const busy = await busyElsewhere(db, tenantId, [providerProfileId], start, end);
+  if (clashes(busy.get(providerProfileId.toString()), start, end)) throw new BadRequestException(message);
+}
+
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 /**
@@ -135,4 +152,38 @@ export async function myHoursAcross(db: PrismaService, userId: bigint) {
       }),
     };
   });
+}
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/**
+ * Saving a working week: refuses any time that overlaps this person's hours
+ * at another practice, so the same hour is never offered twice.
+ */
+export async function assertHoursFreeElsewhere(
+  db: PrismaService,
+  tenantId: bigint,
+  profileId: bigint,
+  weekly: { weekday: number; start: string }[],
+  lengthMinutes: number,
+): Promise<void> {
+  if (weekly.length === 0) return;
+  const me = await db.profile.findFirst({ where: { id: profileId }, select: { userId: true } });
+  if (!me?.userId) return;
+  const others = await db.consultTherapistProfile.findMany({
+    where: { tenantId: { not: tenantId }, profile: { userId: me.userId, status: 'active' }, tenant: { isActive: true } },
+    select: { sessionLengthMinutes: true, tenant: { select: { name: true } }, weeklyTimes: { select: { weekday: true, start: true } } },
+  });
+  for (const t of weekly) {
+    const from = toMinutes(t.start);
+    const to = from + lengthMinutes;
+    for (const o of others) {
+      const hit = o.weeklyTimes.find((w) => w.weekday === t.weekday && from < toMinutes(w.start) + o.sessionLengthMinutes && to > toMinutes(w.start));
+      if (hit) {
+        throw new BadRequestException(
+          `${DAYS[t.weekday] ?? t.weekday} ${t.start} overlaps your hours at ${o.tenant.name} (${hit.start}). Change one of them first.`,
+        );
+      }
+    }
+  }
 }

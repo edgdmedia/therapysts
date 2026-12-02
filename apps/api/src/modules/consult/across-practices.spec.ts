@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { busyElsewhere, clashes, myHoursAcross, mySessionsAcross } from './across-practices';
+import { assertFreeElsewhere, assertHoursFreeElsewhere, busyElsewhere, clashes, myHoursAcross, mySessionsAcross } from './across-practices';
 
 // Ada (user 7) is therapist 10 at her own practice (tenant 1) and therapist 20 at Calm Clinic (tenant 2).
 const at = (iso: string, mins = 50) => ({ startsAt: new Date(iso), endsAt: new Date(new Date(iso).getTime() + mins * 60_000) });
@@ -80,5 +80,51 @@ describe('my working hours in all practices', () => {
       { weekday: 0, start: '09:30', overlapsWith: 'Ada Practice' },
       { weekday: 1, start: '09:00', overlapsWith: null },
     ]);
+  });
+});
+
+describe('refusing a time taken at another practice', () => {
+  const booked = () => ({
+    profile: { findMany: vi.fn().mockResolvedValueOnce([{ id: 10n, userId: 7n }]).mockResolvedValueOnce([{ id: 20n, userId: 7n }]) },
+    consultBooking: { findMany: vi.fn().mockResolvedValue([{ availability: { ...at('2026-12-07T09:00:00Z'), providerProfileId: 20n } }]) },
+  });
+
+  it('tells staff why, and a client only that the time has gone', async () => {
+    const t = at('2026-12-07T09:30:00Z');
+    await expect(assertFreeElsewhere(booked() as any, 1n, 10n, t.startsAt, t.endsAt)).rejects.toThrow(/another practice/);
+    await expect(assertFreeElsewhere(booked() as any, 1n, 10n, t.startsAt, t.endsAt, 'That time is no longer available')).rejects.toThrow(
+      'That time is no longer available',
+    );
+  });
+
+  it('lets a free time through', async () => {
+    const t = at('2026-12-07T11:00:00Z');
+    await expect(assertFreeElsewhere(booked() as any, 1n, 10n, t.startsAt, t.endsAt)).resolves.toBeUndefined();
+  });
+});
+
+describe('saving working hours', () => {
+  const db = () =>
+    ({
+      profile: { findFirst: vi.fn().mockResolvedValue({ userId: 7n }) },
+      consultTherapistProfile: {
+        findMany: vi.fn().mockResolvedValue([{ sessionLengthMinutes: 50, tenant: { name: 'Calm Clinic' }, weeklyTimes: [{ weekday: 0, start: '09:00' }] }]),
+      },
+    }) as any;
+
+  it('refuses a time that overlaps my hours at another practice', async () => {
+    await expect(assertHoursFreeElsewhere(db(), 1n, 10n, [{ weekday: 0, start: '09:30' }], 50)).rejects.toThrow(
+      'Monday 09:30 overlaps your hours at Calm Clinic (09:00)',
+    );
+  });
+
+  it('allows back-to-back times and other days', async () => {
+    await expect(assertHoursFreeElsewhere(db(), 1n, 10n, [{ weekday: 0, start: '09:50' }, { weekday: 1, start: '09:00' }], 50)).resolves.toBeUndefined();
+  });
+
+  it('only looks at my other practices', async () => {
+    const d = db();
+    await assertHoursFreeElsewhere(d, 1n, 10n, [{ weekday: 2, start: '09:00' }], 50);
+    expect(d.consultTherapistProfile.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: { not: 1n }, profile: { userId: 7n } });
   });
 });

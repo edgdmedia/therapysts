@@ -1,5 +1,5 @@
 import { offeringByService, offeringTherapists, offers, setOfferingTherapists } from './service-therapists';
-import { busyElsewhere, clashes, myHoursAcross, mySessionsAcross } from './across-practices';
+import { assertFreeElsewhere, assertHoursFreeElsewhere, busyElsewhere, clashes, myHoursAcross, mySessionsAcross } from './across-practices';
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
 import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Logger, Optional } from '@nestjs/common';
@@ -1201,6 +1201,7 @@ export class ConsultService {
       const errs = timeErrors({ formats: t.formats, locationId: t.locationId }, tf, activeIds);
       if (errs.length) throw new BadRequestException(`${DAY_NAMES[t.weekday] ?? t.weekday} ${t.start}: ${errs[0]}`);
     }
+    await assertHoursFreeElsewhere(this.prisma, tenantId, providerProfileId, weekly, length);
 
     await this.prisma.therapistWeeklyTime.deleteMany({ where: { tenantId, profileId: providerProfileId } });
     if (weekly.length) {
@@ -1979,6 +1980,7 @@ export class ConsultService {
     if (await this.isAway(tenantId, target.providerProfileId, target.startsAt)) {
       throw new BadRequestException('The practice is away on that day. Choose another time.');
     }
+    await assertFreeElsewhere(this.prisma, tenantId, target.providerProfileId, target.startsAt, target.endsAt, 'That time is no longer available');
     // SET-06: the move keeps the format that was bought; it never changes it
     // silently. Rows predating the flags read as online, as they were.
     const boughtFormat = asFormat((booking as { format?: string | null }).format ?? 'ONLINE') ?? 'ONLINE';
