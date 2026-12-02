@@ -182,13 +182,6 @@ export class ConsultController {
    * Only the signed-in person's own sessions; nothing from anyone else.
    */
   @Permissions('clinical.record')
-  @Get('me/hours-across-practices')
-  myHoursAcross(@Req() req: any) {
-    if (!req?.user?.userId) throw new NotFoundException();
-    return this.consultService.myHoursAcross(BigInt(req.user.userId));
-  }
-
-  @Permissions('clinical.record')
   @Get('me/across-practices')
   mySessionsAcross(@Req() req: any, @Query('from') from?: string, @Query('days') days?: string) {
     if (!req?.user?.userId) throw new NotFoundException();

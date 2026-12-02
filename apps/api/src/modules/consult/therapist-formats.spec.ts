@@ -21,7 +21,7 @@ function make(therapistOver: Record<string, unknown> = {}) {
       }),
       update: vi.fn().mockResolvedValue({}),
     },
-    profile: { update: vi.fn().mockResolvedValue({}) },
+    profile: { update: vi.fn().mockResolvedValue({}), findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]) },
     practiceLocation: { findMany: vi.fn().mockResolvedValue([{ id: 4n }, { id: 9n }]) },
     therapistLocation: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }), createMany: vi.fn().mockResolvedValue({ count: 1 }), findMany: vi.fn().mockResolvedValue([{ profileId: PROVIDER, locationId: 4n }]) },
     therapistWeeklyTime: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn(), createMany: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 0 }) },

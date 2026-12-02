@@ -34,7 +34,7 @@ model Tenant {
   welcomeMessage    String?
   tagline           String?
   /// meet.jit.si as a last-resort video fallback. Off by default: no agreement with 8x8 covers it, so each client must consent (video_public_client).
-  allowPublicJitsi            Boolean @default(false)
+  allowPublicJitsi  Boolean @default(false)
   publicEmail       String?
   publicPhone       String?
   city              String?
@@ -62,7 +62,7 @@ model Tenant {
   closureRequestedBy BigInt?
 
   // §6.2: slug history for redirects when a practice renames its booking address.
-  slugHistory         TenantSlugHistory[]
+  slugHistory TenantSlugHistory[]
 
   // Paystack subscription billing
   paystackCustomerCode      String?                   @unique
@@ -124,6 +124,7 @@ model Tenant {
   discountCodes           DiscountCode[]
   locations               PracticeLocation[]
   weeklyTimes             TherapistWeeklyTime[]
+  therapistHours          TherapistHours[]
   timeOff                 TimeOff[]
   pendingInvites          ConsultPendingInvite[]
   universalForms          UniversalForm[]
@@ -200,6 +201,7 @@ model User {
 
   platformRole        String? // "SUPER_ADMIN", "ADMIN" — platform-level staff, no tenant context
   profiles            Profile[]
+  therapistHours      TherapistHours[]
   tokens              Token[]
   practitionerProfile PractitionerProfile?
   inviteSends         InviteSend[]
@@ -330,9 +332,9 @@ model ConsultTherapistProfile {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
-  tenant             Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  profile            Profile               @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  offeredServices ConsultServiceTherapist[]
+  tenant             Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile            Profile                   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  offeredServices    ConsultServiceTherapist[]
   availabilities     ConsultAvailability[]
   workLocations      TherapistLocation[]
   weeklyTimes        TherapistWeeklyTime[]
@@ -357,7 +359,7 @@ model ConsultService {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime?
 
-  tenant         Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant         Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   availabilities ConsultAvailability[]
   bookings       ConsultBooking[]
   formats        ConsultServiceFormat[]
@@ -398,6 +400,7 @@ model PracticeLocation {
   tenant         Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   therapists     TherapistLocation[]
   weeklyTimes    TherapistWeeklyTime[]
+  therapistHours TherapistHours[]
   availabilities ConsultAvailability[]
   bookings       ConsultBooking[]
 
@@ -432,6 +435,29 @@ model TherapistWeeklyTime {
 
   @@unique([profileId, weekday, start])
   @@index([tenantId, profileId])
+}
+
+/// One diary per therapist (docs/plans/2026-12-02-person-diary.md): working
+/// hours belong to the person. tenantId null = open to any practice they work
+/// at (online only); otherwise for that practice. Each practice cuts a range
+/// into sessions with its own session length and gap.
+model TherapistHours {
+  id             BigInt   @id @default(autoincrement())
+  userId         BigInt
+  tenantId       BigInt?
+  weekday        Int // 0 = Monday ... 6 = Sunday
+  start          String   @db.VarChar(5) // 'HH:MM', Lagos time
+  end            String   @db.VarChar(5) // 'HH:MM', after start
+  allowsOnline   Boolean  @default(true)
+  allowsInPerson Boolean  @default(false)
+  locationId     BigInt?
+  createdAt      DateTime @default(now())
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant   Tenant?           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  location PracticeLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, tenantId])
 }
 
 /// A date or date range the therapist is away. Those days close to booking;

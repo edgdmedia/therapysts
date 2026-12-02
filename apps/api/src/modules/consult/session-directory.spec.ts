@@ -192,6 +192,7 @@ describe('rescheduleByStaff', () => {
   });
   function tx(over: Record<string, any> = {}) {
     return {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       consultBooking: {
         findFirst: vi.fn().mockResolvedValue({ id: 900n, tenantId: TENANT, status: 'CONFIRMED', availabilityId: 300n, serviceId: 20n, ...(over.booking ?? {}) }),
         update: vi.fn(),

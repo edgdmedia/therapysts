@@ -30,6 +30,7 @@ function make(loc: ReturnType<typeof stored> | null = stored()) {
     },
     therapistLocation: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
     therapistWeeklyTime: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+    therapistHours: { updateMany: vi.fn().mockResolvedValue({ count: 0 }), deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), deleteMany: vi.fn().mockResolvedValue({ count: 0 }), findMany: vi.fn().mockResolvedValue([]) },
     consultBooking: {
       findMany: vi.fn().mockResolvedValue([]),
