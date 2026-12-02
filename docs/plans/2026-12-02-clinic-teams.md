@@ -22,6 +22,15 @@ Decided with the owner on 2 Dec 2026.
 3. **Per-therapist prices: a later version.** The service price applies to all.
 4. **"Book with me"** on a clinic therapist's personal profile opens the
    clinic's booking with that therapist chosen.
+5. **A profile opened from a practice stays in that practice.** "Full
+   profile" on the practice page or in booking opens the therapist's profile
+   inside the practice's site (`<practice address>/team/<handle>`), with the
+   practice's header and only its services and booking. Other practices the
+   therapist works at are never shown there, so a client the practice
+   brought in is not sent elsewhere.
+6. **Therapists choose which practices appear on their therapysts.com
+   profile.** Each practice can be hidden from "Practises at" by the
+   therapist; booking through that practice still works.
 
 ## The rule clients and therapists see
 
@@ -61,7 +70,8 @@ profile with booking and reviews).
 - Steps: Service → **Therapist** (only when more than one offers it) → Time →
   Details → Review and pay.
 - Therapist cards: photo, name, specialty, "Full profile" (opens
-  therapysts.com/name in a new tab). Choosing one shows only their times.
+  `/team/<handle>` on the practice's own site, same tab). Choosing one shows
+  only their times.
 - `/book?therapist=<handle>` opens with that therapist chosen; if they offer
   only one service, it is chosen too. A handle the practice doesn't have is
   ignored.
@@ -71,18 +81,28 @@ profile with booking and reviews).
 
 - An **Our therapists** section: one card each with photo, name, specialties,
   the services they offer, **Book with [name]** (`/book?therapist=`) and
-  **Full profile**.
+  **Full profile** (`/team/<handle>`).
+- **`/team/<handle>`**: the therapist's profile (the same content as their
+  therapysts.com page) inside the practice's site: practice header and menu,
+  a "Book with [name] at [practice]" card listing only the services they offer
+  there, and no "Practises at" block. Search engines are pointed at the
+  therapysts.com page (canonical), so the therapist doesn't compete with
+  themselves. A handle that isn't a bookable therapist of this practice: 404.
 - The hero leads with the practice, not one therapist.
 
 ## Personal profile (apps/profiles, therapysts.com/name)
 
 - A **Practises at** block listing each practice the person is a bookable
-  therapist at, each with **Book with me**
+  therapist at and hasn't hidden, each with **Book with me**
   (`https://<practice address>/book?therapist=<handle>`).
 - A therapist who has left a practice: the block drops it on the next profile
   refresh (purge the profile's cache tag when membership changes).
 
 ## Dashboard
+
+- My profile → **Where I practise**: each practice the therapist belongs to,
+  with "Show on my therapysts.com profile" (on by default). New
+  `showOnProfile` flag on the membership.
 
 - Settings → Services: each service gets **Who offers this**: "Everyone" (the
   default) or chosen therapists, with a note when a chosen therapist has no
@@ -100,7 +120,10 @@ profile with booking and reviews).
 - Wizard: step shown with two or more therapists, skipped with one; `?therapist=`
   preselects; an unknown handle is ignored.
 - Practice page shows the team only with more than one bookable therapist.
-- Profile shows each practice with a correct Book with me link.
+- Profile shows each practice with a correct Book with me link, and none the
+  therapist has hidden.
+- `/team/<handle>` shows only that practice's services and booking, never
+  another practice; 404 for someone who isn't on the team.
 
 ## Later
 

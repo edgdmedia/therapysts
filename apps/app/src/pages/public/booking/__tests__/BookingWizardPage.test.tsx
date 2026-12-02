@@ -39,7 +39,7 @@ const CLIENT_NOTICE = {
   hash: 'h',
 };
 
-function network({ services = twoServices, slots = [slot], bankTransfer = true, slotsAfterReload, consentMissing = [] }: { services?: unknown[]; slots?: unknown[]; bankTransfer?: boolean; slotsAfterReload?: unknown[]; consentMissing?: string[] } = {}) {
+function network({ services = twoServices, slots = [slot], bankTransfer = true, slotsAfterReload, consentMissing = [], therapists }: { services?: unknown[]; slots?: unknown[]; bankTransfer?: boolean; slotsAfterReload?: unknown[]; consentMissing?: string[]; therapists?: unknown[] } = {}) {
   let availabilityCalls = 0;
   get.mockImplementation(async (url: string) => {
     if (url === '/v1/consents/mine') return { missing: consentMissing, notice: consentMissing.length ? CLIENT_NOTICE : null };
@@ -50,6 +50,7 @@ function network({ services = twoServices, slots = [slot], bankTransfer = true, 
       return availabilityCalls > 1 && slotsAfterReload ? slotsAfterReload : slots;
     }
     if (url === '/v1/intake/public/reviews') return { averageRating: 4.9, count: 32 };
+    if (url === '/v1/consult/public/therapists' && therapists) return therapists;
     if (url === '/v1/consult/public/payment-options') return { online: true, bankTransfer };
     throw new Error(`unexpected ${url}`);
   });
@@ -282,5 +283,65 @@ describe('BookingWizardPage', () => {
     expect(await screen.findByText(/arrived after this time was taken/i)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Pick a time' })).toBeTruthy();
   });
-});
 
+  // Clinic teams: the client chooses a therapist only when more than one offers the service.
+  describe('with a team', () => {
+    const kids = { id: '3', title: 'Child & adolescent therapy', durationMinutes: 50, priceKobo: '3000000', therapistIds: ['70', '80'] };
+    const adults = { id: '2', title: 'Individual therapy', durationMinutes: 50, priceKobo: '3500000', therapistIds: ['90'] };
+    const team = [
+      { profileId: '70', firstName: 'Adaeze', lastName: 'Nwosu', credentials: 'Clinical psychologist', publicUsername: 'adaeze', specialties: ['Anxiety'] },
+      { profileId: '80', firstName: 'Tobi', lastName: 'Bankole', credentials: 'Counsellor', publicUsername: 'tobi', specialties: [] },
+      { profileId: '90', firstName: 'Kunle', lastName: 'Eze', credentials: 'Psychologist', publicUsername: 'kunle', specialties: [] },
+    ];
+    const at = (id: string, provider: string, iso: string, name: string) => ({ ...slot, id, providerProfileId: provider, therapistName: name, startsAt: iso, endsAt: new Date(new Date(iso).getTime() + 50 * 60_000).toISOString() });
+    const slots = [
+      at('11', '70', '2026-10-06T10:30:00Z', 'Adaeze Nwosu'),
+      at('12', '80', '2026-10-07T10:30:00Z', 'Tobi Bankole'),
+      at('13', '90', '2026-10-06T10:30:00Z', 'Kunle Eze'),
+    ];
+
+    it('asks who, then shows only that therapist’s times; never a therapist who doesn’t offer it', async () => {
+      network({ services: [kids, adults], slots, therapists: team });
+      renderWithApp(<BookingWizardPage />, { route: '/book' });
+      fireEvent.click(await screen.findByRole('button', { name: /Child & adolescent therapy/ }));
+      fireEvent.click(cta('Continue'));
+      const group = await screen.findByRole('group', { name: 'Choose your therapist' });
+      expect(within(group).getAllByRole('radio')).toHaveLength(2);
+      expect(within(group).queryByText('Kunle Eze')).toBeNull();
+      // Full profile stays inside this practice's site.
+      expect(within(group).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+        ['Full profile: Adaeze Nwosu', '/team/adaeze'],
+        ['Full profile: Tobi Bankole', '/team/tobi'],
+      ]);
+      fireEvent.click(within(group).getByLabelText(/Adaeze Nwosu/));
+      expect(await screen.findByText(/Times with/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Tue, 6 Oct/ })).toBeTruthy();
+      // Tobi's day has no times with Adaeze.
+      const wed = screen.getByRole('button', { name: /Wed, 7 Oct/ }) as HTMLButtonElement;
+      expect(wed.disabled || wed.getAttribute('aria-disabled') === 'true').toBe(true);
+    });
+
+    it('goes straight to the times when only one therapist offers the service', async () => {
+      network({ services: [kids, adults], slots, therapists: team });
+      renderWithApp(<BookingWizardPage />, { route: '/book' });
+      fireEvent.click(await screen.findByRole('button', { name: /Individual therapy/ }));
+      fireEvent.click(cta('Continue'));
+      expect(await screen.findByRole('button', { name: /Tue, 6 Oct/ })).toBeTruthy();
+      expect(screen.queryByRole('group', { name: 'Choose your therapist' })).toBeNull();
+    });
+
+    it('?therapist= arrives with that therapist chosen; an unknown one is ignored', async () => {
+      network({ services: [kids, adults], slots, therapists: team });
+      renderWithApp(<BookingWizardPage />, { route: '/book?therapist=tobi' });
+      fireEvent.click(await screen.findByRole('button', { name: /Child & adolescent therapy/ }));
+      fireEvent.click(cta('Continue'));
+      expect((await screen.findByText(/Times with/)).textContent).toContain('Tobi Bankole');
+      cleanup();
+      network({ services: [kids, adults], slots, therapists: team });
+      renderWithApp(<BookingWizardPage />, { route: '/book?therapist=nobody' });
+      fireEvent.click(await screen.findByRole('button', { name: /Child & adolescent therapy/ }));
+      fireEvent.click(cta('Continue'));
+      expect(await screen.findByRole('group', { name: 'Choose your therapist' })).toBeTruthy();
+    });
+  });
+});

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, apiRequest } from '../../../utils/apiClient';
 import type { Slot } from './bookingSlots';
+import type { PublicTherapist } from './team';
 
 export type PublicPractice = {
   id: string;
@@ -17,7 +18,7 @@ export type PublicPractice = {
   formats?: Array<'ONLINE' | 'IN_PERSON'>;
 };
 
-export type PublicService = { id: string; title: string; description?: string | null; durationMinutes: number; priceKobo: string; formats?: Array<{ format: 'ONLINE' | 'IN_PERSON'; priceKobo: string; isActive: boolean }> };
+export type PublicService = { id: string; title: string; /** Clinic teams: who offers it; null = everyone. */ therapistIds?: string[] | null; description?: string | null; durationMinutes: number; priceKobo: string; formats?: Array<{ format: 'ONLINE' | 'IN_PERSON'; priceKobo: string; isActive: boolean }> };
 export type Reviews = { averageRating: number | null; count: number };
 
 type Status = 'loading' | 'ready' | 'error';
@@ -27,6 +28,8 @@ export interface BookingData {
   practice: PublicPractice | null;
   services: PublicService[];
   slots: Slot[];
+  /** The practice's bookable therapists (clinic teams). */
+  therapists: PublicTherapist[];
   reviews: Reviews;
   bankTransfer: boolean;
   /** The practice has a working payout account, so clients can pay by card. */
@@ -47,6 +50,7 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
   const [practice, setPractice] = useState<PublicPractice | null>(null);
   const [services, setServices] = useState<PublicService[]>([]);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [therapists, setTherapists] = useState<PublicTherapist[]>([]);
   const [reviews, setReviews] = useState<Reviews>({ averageRating: null, count: 0 });
   const [bankTransfer, setBankTransfer] = useState(false);
   const [online, setOnline] = useState(true);
@@ -66,6 +70,7 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
       get<PublicService[]>('/v1/consult/public/services'),
       get<Slot[]>('/v1/consult/public/availability'),
       get<Reviews>('/v1/intake/public/reviews').catch(() => ({ averageRating: null, count: 0 })),
+      get<PublicTherapist[]>('/v1/consult/public/therapists').catch(() => [] as PublicTherapist[]),
       get<{ online?: boolean; bankTransfer?: boolean; fullyBookedThisMonth?: boolean }>('/v1/consult/public/payment-options').catch(() => ({
         // Unknown: offer card and let the API refuse if the practice cannot take it.
         online: true,
@@ -73,11 +78,12 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
         fullyBookedThisMonth: false,
       })),
     ])
-      .then(([p, s, a, r, options]) => {
+      .then(([p, s, a, r, team, options]) => {
         if (cancelled) return;
         setPractice(p);
         setServices(s ?? []);
         setSlots(a ?? []);
+        setTherapists(Array.isArray(team) ? team : []);
         setReviews({ averageRating: r?.averageRating ?? null, count: r?.count ?? 0 });
         setBankTransfer(Boolean(options?.bankTransfer));
         setOnline(options?.online !== false);
@@ -98,5 +104,5 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
     return fresh;
   }, [get]);
 
-  return { status, practice, services, slots, reviews, bankTransfer, online, fullyBooked, reloadSlots };
+  return { status, practice, services, slots, therapists, reviews, bankTransfer, online, fullyBooked, reloadSlots };
 }

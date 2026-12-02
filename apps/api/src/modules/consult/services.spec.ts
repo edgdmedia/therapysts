@@ -26,7 +26,9 @@ function stored(over: Record<string, unknown> = {}) {
 
 function makeService(existing: ReturnType<typeof stored> | null = stored(), formatRows: any[] = (existing as any)?.formats ?? []) {
   const prisma: any = {
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     consultService: {
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
       findFirst: vi.fn().mockResolvedValue(existing),
       findMany: vi.fn().mockResolvedValue(existing ? [{ ...existing, formats: formatRows }] : []),
       create: vi.fn().mockImplementation(({ data }) => Promise.resolve({ id: 8n, description: null, ...data })),

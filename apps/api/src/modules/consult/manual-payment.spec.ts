@@ -8,6 +8,7 @@ const DETAILS = { bankName: 'GTBank', accountName: 'Calm Practice Ltd', accountN
 
 function manualService(tenant: Record<string, unknown> = {}) {
   const prisma: any = {
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     tenant: {
       findUnique: vi.fn().mockResolvedValue({ manualPaymentsEnabled: true, manualPaymentDetails: DETAILS, subscriptionTier: 'PRO', subscriptionStatus: 'active', ...tenant }),
       update: vi.fn(),
@@ -142,6 +143,7 @@ describe('booking with a bank transfer', () => {
       discountCode: { update: vi.fn() },
     };
     const prisma: any = {
+      consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
       consultAvailability: {
         findFirst: vi.fn().mockResolvedValue({
           id: 3n, tenantId: TENANT, isActive: true, startsAt, endsAt: new Date(startsAt.getTime() + 50 * 60_000),
@@ -193,6 +195,7 @@ describe('releasing unpaid holds', () => {
       consultAvailability: { updateMany: vi.fn() },
     };
     const prisma: any = {
+      consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
       consultBooking: { findMany: vi.fn().mockResolvedValue([{ id: 7n, availabilityId: 3n, paymentMethod: 'MANUAL' }]) },
       $transaction: vi.fn(async (cb: any) => cb(tx)),
     };
@@ -211,7 +214,8 @@ describe('releasing unpaid holds', () => {
 
 describe('staff payment-link bookings', () => {
   it('the cron uses the booking’s own hold, and 35 minutes only for online bookings made before holds were recorded', async () => {
-    const prisma: any = { consultBooking: { findMany: vi.fn().mockResolvedValue([]) } };
+    const prisma: any = {
+      consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) }, consultBooking: { findMany: vi.fn().mockResolvedValue([]) } };
     await new ConsultCron(prisma, {} as any, { verifyTransaction: vi.fn() } as any, { settle: vi.fn() } as any, { holdReleased: vi.fn() } as any).handleBookingExpiry();
     const or = prisma.consultBooking.findMany.mock.calls[0][0].where.OR;
     expect(or).toEqual([
@@ -226,6 +230,7 @@ describe('staff payment-link bookings', () => {
       consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     };
     const prisma: any = {
+      consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
       consultBooking: { findMany: vi.fn().mockResolvedValue([{ id: 7n, availabilityId: 3n, paymentMethod: 'PAYSTACK' }]) },
       $transaction: vi.fn(async (cb: any) => cb(tx)),
     };

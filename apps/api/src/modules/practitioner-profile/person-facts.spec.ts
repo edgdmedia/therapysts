@@ -15,6 +15,8 @@ const legacy = {
 
 function prismaWith(profile: Record<string, unknown> | null) {
   return {
+    consultService: { findMany: vi.fn().mockResolvedValue([]) },
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     practitionerProfile: { findMany: vi.fn(async () => (profile ? [profile] : [])) },
     consultTherapistProfile: {
       findMany: vi.fn(async () => [{ profileId: 70n, publicUsername: 'ada', isPublic: true, ...legacy, profile: { id: 70n, userId: 7n, firstName: 'Ada', lastName: 'Obi', email: 'a@x.test', avatarUrl: legacy.avatarUrl, status: 'active' } }]),

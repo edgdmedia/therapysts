@@ -39,6 +39,7 @@ function make({ booking = null as any, slots = [] as any[] } = {}) {
       findMany: vi.fn().mockResolvedValue(slots),
     },
     consultService: { findFirst: vi.fn().mockResolvedValue({ id: 4n, title: 'Individual therapy', priceKobo: 3500000n, durationMinutes: 50 }) },
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
     consultBooking: { count: vi.fn().mockResolvedValue(0), findFirst: vi.fn().mockResolvedValue(booking), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     profile: { findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com', firstName: 'Ada', lastName: 'Okafor', phone: '080' }) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ slug: 'smith', customDomain: null, customDomainStatus: null }) },

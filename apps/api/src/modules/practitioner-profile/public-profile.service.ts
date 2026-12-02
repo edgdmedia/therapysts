@@ -94,7 +94,7 @@ export class PublicProfileService {
           orderBy: [{ isMain: 'desc' }, { sortOrder: 'asc' }],
           include: {
             tenant: { select: { name: true, slug: true, customDomain: true, customDomainStatus: true, isActive: true } },
-            therapistProfile: { select: { allowProfileBooking: true } },
+            therapistProfile: { select: { allowProfileBooking: true, showOnProfile: true } },
           },
         },
       },
@@ -125,14 +125,35 @@ export class PublicProfileService {
     // A place is available when the tenant is active AND the therapist profile
     // allows profile booking there. The primary Book button uses the first
     // available place (main first, then by sort order).
-    const places: PublicPlace[] = profile.places.map((place) => {
-      const available = place.tenant.isActive && place.therapistProfile.allowProfileBooking;
-      return {
-        name: place.tenant.name,
-        takesOnlineBookings: available,
-        bookingUrl: available ? `${tenantWebOrigin(place.tenant)}/book` : null,
-      };
+    // Clinic teams: every practice where this person is a bookable therapist,
+    // not only their own; their own (main) place first. A practice they've
+    // hidden (showOnProfile) is left out. "Book with me" opens that practice's
+    // booking with them chosen.
+    const memberships = await this.prisma.consultTherapistProfile.findMany({
+      where: { isPublic: true, profile: { userId: profile.userId, status: 'active' } },
+      select: {
+        profileId: true,
+        allowProfileBooking: true,
+        showOnProfile: true,
+        tenant: { select: { name: true, slug: true, customDomain: true, customDomainStatus: true, isActive: true } },
+      },
+      orderBy: { createdAt: 'asc' },
     });
+    const listed = new Set(profile.places.map((p) => String(p.therapistProfileId)));
+    const rows = [
+      ...profile.places.map((p) => ({ tenant: p.tenant, allowProfileBooking: p.therapistProfile.allowProfileBooking, showOnProfile: p.therapistProfile.showOnProfile })),
+      ...memberships.filter((m) => !listed.has(m.profileId.toString()) && m.tenant.isActive),
+    ];
+    const places: PublicPlace[] = rows
+      .filter((row) => row.showOnProfile !== false)
+      .map((row) => {
+        const available = row.tenant.isActive && row.allowProfileBooking;
+        return {
+          name: row.tenant.name,
+          takesOnlineBookings: available,
+          bookingUrl: available ? `${tenantWebOrigin(row.tenant)}/book?therapist=${encodeURIComponent(profile.handle)}` : null,
+        };
+      });
     const firstAvailable = places.find((p) => p.takesOnlineBookings);
     const deskBookingUrl = profile.bookingMode === 'DESK' && firstAvailable ? firstAvailable.bookingUrl : null;
 

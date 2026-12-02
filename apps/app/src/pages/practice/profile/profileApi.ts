@@ -142,6 +142,9 @@ export const profileApi = {
   setTaxonomy: (terms: { termId: string; isPrimary?: boolean }[]) => api.put<OwnProfile>(`${BASE}/me/taxonomy`, { terms }),
   setTimeline: (entries: TimelineEntry[]) => api.put<OwnProfile>(`${BASE}/me/timeline`, { entries }),
   booking: () => api.get<BookingInfo>(`${BASE}/me/booking`),
+  /** Clinic teams: the practices I work at, and which show under "Where I practise". */
+  places: () => api.get<{ id: string; name: string; showOnProfile: boolean }[]>(`${BASE}/me/places`),
+  setPlaceShown: (id: string, showOnProfile: boolean) => api.put<{ id: string; showOnProfile: boolean }>(`${BASE}/me/places/${id}`, { showOnProfile }),
   setBooking: (body: { mode: BookingMode; externalBookingUrl?: string; slug?: string }) => api.put<BookingInfo>(`${BASE}/me/booking`, body),
   setPhoto: (image: string) => api.put<OwnProfile>(`${BASE}/me/photo`, { image }),
   removePhoto: () => api.delete<OwnProfile>(`${BASE}/me/photo`),

@@ -177,6 +177,16 @@ export class ConsultController {
     return this.consultService.updateService(authenticatedTenantId(req), BigInt(id), dto);
   }
 
+  @Permissions('practice.admin')
+  @Put('services/:id/therapists')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Who offers a service (clinic teams). An empty list means every therapist' })
+  setServiceTherapists(@Req() req: any, @Param('id') id: string, @Body() dto: { therapistIds?: unknown }) {
+    if (!/^\d+$/.test(id)) throw new NotFoundException('That service could not be found.');
+    return this.consultService.setServiceTherapists(authenticatedTenantId(req), BigInt(id), dto?.therapistIds);
+  }
+
   @Get('public/review-invite')
   @ApiOperation({ summary: 'What a review request link names: the client and the session' })
   getReviewInvite(@Req() req: TenantRequest, @Query('booking') booking?: string, @Query('t') token?: string) {

@@ -21,6 +21,8 @@ import {
 } from './BookingShell';
 import { ServiceStep } from './ServiceStep';
 import { TimeStep } from './TimeStep';
+import { TherapistChooser } from './TherapistChooser';
+import { findTherapist, offersService, teamFor, teamSlots, therapistName as teamMemberName } from './team';
 import { DetailsStep, type BookingClient } from './DetailsStep';
 import { ReviewPayStep, totalKobo } from './ReviewPayStep';
 import { ConfirmationStep, type ConfirmedBooking } from './ConfirmationStep';
@@ -141,6 +143,36 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   const consentReady = !consentNeeded || consentComplete(consents.notice, consent, consents.missing);
   const service = data.services.find((s) => s.id === state.serviceId) ?? null;
   const slot = data.slots.find((s) => s.id === state.slotId) ?? null;
+  // Clinic teams: the therapists who offer this service and have times; the
+  // client chooses only when there is more than one.
+  const team = useMemo(() => (service ? teamFor(service, data.therapists, data.slots) : []), [service, data.therapists, data.slots]);
+  const choosing = team.length > 1;
+  const chosenTherapist = choosing ? team.find((t) => t.profileId === state.therapistId) ?? null : null;
+  const timeSlots = useMemo(
+    () => (service ? teamSlots(data.slots, service, chosenTherapist?.profileId ?? null) : data.slots),
+    [service, data.slots, chosenTherapist],
+  );
+  // A chosen therapist who doesn't offer the newly chosen service is let go.
+  useEffect(() => {
+    if (state.therapistId && service && !team.some((t) => t.profileId === state.therapistId) && team.length > 1) {
+      dispatch({ type: 'chooseTherapist', therapistId: null });
+    }
+  }, [state.therapistId, service, team]);
+  // `?therapist=` (Book with me / Book with [name]): that therapist chosen,
+  // and their service too when they offer only one. Someone not on the team is ignored.
+  const preset = useRef(false);
+  useEffect(() => {
+    if (preset.current || data.therapists.length === 0) return;
+    preset.current = true;
+    const t = findTherapist(data.therapists, params.get('therapist'));
+    if (!t) return;
+    dispatch({ type: 'chooseTherapist', therapistId: t.profileId });
+    const offered = data.services.filter((sv) => offersService(sv, t.profileId));
+    if (!state.serviceId && offered.length === 1) {
+      dispatch({ type: 'chooseService', serviceId: offered[0]!.id });
+      if (state.step === 1) dispatch({ type: 'next' });
+    }
+  }, [data.therapists, data.services, params, state.serviceId, state.step]);
   const total = service ? totalKobo(service, state, slot) : null;
   // No payout account: card is off, and bank transfer (when offered) is the way to pay.
   useEffect(() => {
@@ -284,7 +316,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   // Signed out on step 3, the account form's own button is how the client moves on.
   const showCta = !(step === 1 && data.services.length === 0) && !(step === 3 && !me);
   const onBack = state.step > state.firstStep ? () => dispatch({ type: 'back' }) : undefined;
-  const therapistName = slot?.therapistName ?? data.slots[0]?.therapistName ?? null;
+  const therapistName = slot?.therapistName ?? (chosenTherapist ? teamMemberName(chosenTherapist) : null) ?? (choosing ? null : data.slots[0]?.therapistName) ?? null;
 
   const subs: Record<1 | 2 | 3 | 4, string> = {
     1: `Pick the kind of session you would like with ${therapistName ?? practice.name}.`,
@@ -296,10 +328,21 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   const body =
     step === 1 ? (
       <ServiceStep status="ready" services={data.services} slots={data.slots} selectedId={state.serviceId} onChoose={(id) => dispatch({ type: 'chooseService', serviceId: id })} practiceEmail={practice.publicEmail} />
+    ) : step === 2 && service && choosing && !chosenTherapist ? (
+      <TherapistChooser team={team} serviceTitle={service.title} chosenId={null} onChoose={(id) => dispatch({ type: 'chooseTherapist', therapistId: id })} />
     ) : step === 2 && service ? (
+      <>
+      {choosing && chosenTherapist ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[var(--desk-border)] bg-white px-4 py-3 mb-3">
+          <span className="text-[13.5px] text-[var(--desk-text-muted)]">Times with <strong className="text-[var(--desk-text)]">{teamMemberName(chosenTherapist)}</strong></span>
+          <button type="button" className="text-[13px] font-bold text-[var(--brand-primary,var(--desk-pine-600))] hover:underline cursor-pointer" onClick={() => dispatch({ type: 'chooseTherapist', therapistId: null })}>
+            Choose someone else
+          </button>
+        </div>
+      ) : null}
       <TimeStep
         service={service}
-        slots={data.slots}
+        slots={timeSlots}
         today={today}
         state={state}
         dispatch={dispatch}
@@ -308,6 +351,7 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
         singleService={Boolean(single)}
         onChangeService={() => dispatch({ type: 'goTo', step: 1 })}
       />
+      </>
     ) : step === 3 ? (
       <DetailsStep
         me={me}

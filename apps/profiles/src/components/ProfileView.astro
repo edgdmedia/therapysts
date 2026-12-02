@@ -171,7 +171,9 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
               {places.map((place) => (
                 <li>
                   <span class="place-name">{place.name}</span>
-                  {!place.takesOnlineBookings && <span class="place-status">Not taking online bookings here right now</span>}
+                  {place.takesOnlineBookings && place.bookingUrl
+                    ? <a class="place-book" href={place.bookingUrl}>Book with me<span class="sr-only">{` at ${place.name}`}</span></a>
+                    : <span class="place-status">Not taking online bookings here right now</span>}
                 </li>
               ))}
             </ul>

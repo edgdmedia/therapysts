@@ -70,6 +70,20 @@ export class PractitionerProfileController {
   }
 
   @Permissions('clinical.record')
+  @Get('me/places')
+  @ApiOperation({ summary: 'The practices I work at, and which show on my public profile' })
+  places(@Req() req: any) {
+    return this.profiles.listPlaces(authenticatedUserId(req));
+  }
+
+  @Permissions('clinical.record')
+  @Put('me/places/:practice')
+  @ApiOperation({ summary: 'Show or hide one practice on my public profile' })
+  setPlace(@Req() req: any, @Param('practice') practice: string, @Body() dto: { showOnProfile?: unknown }) {
+    return this.profiles.setPlaceShown(authenticatedUserId(req), practice, dto?.showOnProfile);
+  }
+
+  @Permissions('clinical.record')
   @Put('me/handle')
   @ApiOperation({ summary: 'Change my handle; the old one keeps redirecting' })
   changeHandle(@Req() req: any, @Body() dto: { handle?: string }) {

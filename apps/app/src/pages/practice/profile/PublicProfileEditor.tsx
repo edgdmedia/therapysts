@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, Input, ProgressRow, Textarea, useToast } from '@therapysts/ui';
 import { AppearancePicker } from './AppearancePicker';
+import { WherePractise } from './WherePractise';
 import { BookingChoice } from './BookingChoice';
 import { BookingNudge } from './BookingNudge';
 import { SocialLinksField } from './SocialLinksField';
@@ -725,6 +726,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
 
         <Section id="fees" guidance={guidance('fees')} prompt={prompt('fees')}>
           <BookingChoice />
+          <WherePractise />
           <Input
             label="Fee range"
             optionalLabel="(e.g. ₦15,000–₦25,000 per session)"
