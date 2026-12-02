@@ -1282,6 +1282,118 @@ export class ConsultService {
     return this.getTherapistAvailability(tenantId, providerProfileId);
   }
 
+  /** The practices I work at as a therapist, with what each lets me offer there. */
+  private async myPractices(userId: bigint) {
+    const rows = await this.prisma.consultTherapistProfile.findMany({
+      where: { profile: { userId, status: 'active' }, tenant: { isActive: true } },
+      select: {
+        profileId: true,
+        tenantId: true,
+        sessionLengthMinutes: true,
+        gapMinutes: true,
+        offersOnline: true,
+        offersInPerson: true,
+        tenant: { select: { name: true } },
+        profile: { select: { firstName: true, lastName: true } },
+        workLocations: { select: { location: { select: { id: true, name: true, isActive: true } } } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((r) => ({ ...r, locations: r.workLocations.map((w) => w.location).filter((l) => l.isActive) }));
+  }
+
+  /** One diary per person: all my working hours, for every practice and for any practice. */
+  async myHours(userId: bigint) {
+    const [practices, hours] = await Promise.all([
+      this.myPractices(userId),
+      this.prisma.therapistHours.findMany({ where: { userId }, orderBy: [{ weekday: 'asc' }, { start: 'asc' }] }),
+    ]);
+    const mine = new Set(practices.map((p) => p.tenantId.toString()));
+    return {
+      practices: practices.map((p) => ({
+        tenantId: p.tenantId.toString(),
+        name: p.tenant.name,
+        sessionLengthMinutes: p.sessionLengthMinutes,
+        gapMinutes: p.gapMinutes,
+        offersOnline: p.offersOnline,
+        offersInPerson: p.offersInPerson,
+        locations: p.locations.map((l) => ({ id: l.id.toString(), name: l.name })),
+      })),
+      // Hours kept for a practice I have since left are not shown or offered.
+      hours: hours
+        .filter((h) => h.tenantId === null || mine.has(h.tenantId.toString()))
+        .map((h) => ({
+          weekday: h.weekday,
+          start: h.start,
+          end: h.end,
+          tenantId: h.tenantId?.toString() ?? null,
+          formats: [h.allowsOnline && 'ONLINE', h.allowsInPerson && 'IN_PERSON'].filter(Boolean) as Format[],
+          locationId: h.locationId?.toString() ?? null,
+        })),
+    };
+  }
+
+  /**
+   * Replaces all my working hours, then rebuilds open times at every practice
+   * I work at. A block names one of my practices or none ("any practice",
+   * online only); in person needs a place I work at in that practice.
+   */
+  async replaceMyHours(userId: bigint, dto: { hours?: unknown }) {
+    const input = Array.isArray(dto?.hours) ? dto.hours : null;
+    if (!input) throw new BadRequestException('Send your hours as a list.');
+    if (input.length > 200) throw new BadRequestException('That is more blocks than a week can hold. Combine some.');
+    const practices = await this.myPractices(userId);
+    if (!practices.length) throw new ForbiddenException('You are not a therapist at any practice yet.');
+    const byTenant = new Map(practices.map((p) => [p.tenantId.toString(), p]));
+    const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+    const rows = input.map((raw: any) => {
+      const weekday = Number(raw?.weekday);
+      const start = String(raw?.start ?? '');
+      const end = String(raw?.end ?? '');
+      const day = DAY_NAMES[weekday];
+      if (!Number.isInteger(weekday) || !day) throw new BadRequestException('Choose a day for every block.');
+      if (!hhmm.test(start) || !hhmm.test(end)) throw new BadRequestException(`${day}: enter times as hours and minutes.`);
+      if (end <= start) throw new BadRequestException(`${day} ${start}: the end must be after the start.`);
+      const formats = (Array.isArray(raw?.formats) ? raw.formats : []).map(asFormat).filter(Boolean) as Format[];
+      const tenantKey = raw?.tenantId == null || raw.tenantId === '' ? null : String(raw.tenantId);
+      if (tenantKey === null) {
+        if (!formats.length) throw new BadRequestException(`${day} ${start}: choose online.`);
+        if (formats.includes('IN_PERSON')) {
+          throw new BadRequestException(`${day} ${start}: hours for any practice are online only. Choose a practice for in-person hours.`);
+        }
+        return { userId, tenantId: null, weekday, start, end, allowsOnline: true, allowsInPerson: false, locationId: null };
+      }
+      const practice = byTenant.get(tenantKey);
+      if (!practice) throw new BadRequestException(`${day} ${start}: choose one of your practices.`);
+      const locationId = formats.includes('IN_PERSON') && /^\d{1,18}$/.test(String(raw?.locationId ?? '')) ? BigInt(String(raw.locationId)) : null;
+      const name = [practice.profile?.firstName, practice.profile?.lastName].filter(Boolean).join(' ') || 'You';
+      const errs = timeErrors(
+        { formats, locationId },
+        { offersOnline: practice.offersOnline, offersInPerson: practice.offersInPerson, locationIds: practice.locations.map((l) => l.id), name },
+        practice.locations.map((l) => l.id),
+      );
+      if (errs.length) throw new BadRequestException(`${day} ${start} at ${practice.tenant.name}: ${errs[0]}`);
+      return {
+        userId,
+        tenantId: practice.tenantId,
+        weekday,
+        start,
+        end,
+        allowsOnline: formats.includes('ONLINE'),
+        allowsInPerson: formats.includes('IN_PERSON'),
+        locationId,
+      };
+    });
+
+    await this.prisma.$transaction([
+      this.prisma.therapistHours.deleteMany({ where: { userId } }),
+      this.prisma.therapistHours.createMany({ data: rows }),
+    ]);
+    for (const p of practices) await this.regenerateFromPattern(p.tenantId, p.profileId);
+    return this.myHours(userId);
+  }
+
   /**
    * Rebuilds the next 28 days of open slots from the stored weekly pattern.
    * Booked slots and one-off changes are never deleted, and no generated slot
