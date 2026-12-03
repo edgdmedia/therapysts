@@ -163,13 +163,15 @@ const ALL_PRACTICES_NAV: typeof PRACTICE_BOTTOM_NAV = [
   { href: '/dashboard', label: 'Today', icon: Home },
   { href: '/dashboard/schedule', label: 'Schedule', icon: Calendar },
   { href: '/dashboard/sessions', label: 'Sessions', icon: ClipboardList, tourId: 'nav-sessions' },
-  { href: '/dashboard/settings/availability', label: 'Availability', icon: CalendarClock },
   { href: '/dashboard/notifications', label: 'Notifications', icon: Bell },
 ];
 
+/** Settings that are the person's own, so they work across practices. */
+const ALL_PRACTICES_SETTINGS = ['/dashboard/settings/availability', '/dashboard/settings/account'];
+
 /** The phone's bottom bar for this person. */
 export function bottomNavFor(profile: NavProfile | null | undefined, allPractices = false): typeof PRACTICE_BOTTOM_NAV {
-  if (allPractices) return ALL_PRACTICES_NAV.slice(0, 4);
+  if (allPractices) return [...ALL_PRACTICES_NAV.slice(0, 3), { href: '/dashboard/settings/availability', label: 'Availability', icon: CalendarClock }];
   return isProfileFirst(profile) ? PROFILE_FIRST_BOTTOM_NAV : PRACTICE_BOTTOM_NAV;
 }
 
@@ -185,7 +187,29 @@ export function practiceSections(profile: NavProfile | null | undefined, plan: E
     badge: missingPlanFor(e.requires, plan) ? <PlanTag tier={missingPlanFor(e.requires, plan)!} /> : undefined,
     tourId: e.tourId,
   });
-  if (allPractices) return [{ key: 'main', groups: [{ key: 'main', items: ALL_PRACTICES_NAV.map(toItem) }] }];
+  // Settings opens in the menu: each page of it, grouped as on the Settings page.
+  const settings = (only?: string[]): SidebarSection => {
+    const tabs = settingsTabsFor(profile, plan).filter(
+      (t) => t.href !== '/dashboard/profile' && (!only || only.includes(t.href)),
+    );
+    const groups = [...new Set(tabs.map((t) => t.group))].map((group) => ({
+      key: `settings-${group}`,
+      label: only ? undefined : group,
+      items: tabs
+        .filter((t) => t.group === group)
+        .map((t) => ({
+          key: t.href,
+          label: t.label,
+          href: t.href,
+          icon: <t.icon />,
+          badge: t.badgeTier ? <PlanTag tier={t.badgeTier} /> : undefined,
+          // The tour's Settings step starts with Availability.
+          tourId: t.href === '/dashboard/settings/availability' ? 'nav-settings' : undefined,
+        })),
+    }));
+    return { key: 'settings', label: 'Settings', icon: <Settings className="h-3.5 w-3.5" />, collapsible: true, groups };
+  };
+  if (allPractices) return [{ key: 'main', groups: [{ key: 'main', items: ALL_PRACTICES_NAV.map(toItem) }] }, settings(ALL_PRACTICES_SETTINGS)];
   if (isProfileFirst(profile)) {
     // §6.8: the profile leads; the practice features are one quiet entry away.
     return [
@@ -197,7 +221,7 @@ export function practiceSections(profile: NavProfile | null | undefined, plan: E
         collapsible: true,
         groups: [{ key: 'booking', items: [...MAIN, ...FORMS].map(toItem) }],
       },
-      { key: 'settings', groups: [{ key: 'settings', items: SETTINGS.map(toItem) }] },
+      settings(),
     ];
   }
   return [
@@ -211,7 +235,7 @@ export function practiceSections(profile: NavProfile | null | undefined, plan: E
     },
     { key: 'insights', groups: [{ key: 'insights', items: INSIGHTS.map(toItem) }] },
     // B3: Settings is always the last section in the main nav.
-    { key: 'settings', groups: [{ key: 'settings', items: SETTINGS.map(toItem) }] },
+    settings(),
   ];
 }
 

@@ -19,15 +19,19 @@ describe('practiceSections (GEN-03)', () => {
       '/dashboard/submissions',
       '/dashboard/assessments',
       '/dashboard/analytics',
-      '/dashboard/settings',
+      ...settingsTabsFor({ role: 'OWNER' }).map((t) => t.href).filter((h) => h !== '/dashboard/profile'),
     ]);
   });
 
-  it('the settings area is ONE entry, and Notifications and Hours log are not in the sidebar', () => {
+  it('Settings opens in the menu: each settings page, grouped as on the Settings page', () => {
+    const settings = practiceSections({ role: 'OWNER' }, CLINIC).find((s) => s.key === 'settings')!;
+    expect(settings.label).toBe('Settings');
+    expect(settings.collapsible).toBe(true);
+    expect(settings.groups.map((g) => g.label)).toEqual(['You', 'Practice', 'Booking page', 'Money']);
     const hrefs = hrefsOf(practiceSections({ role: 'OWNER' }, CLINIC));
     expect(hrefs).not.toContain('/dashboard/hours');
     expect(hrefs).not.toContain('/dashboard/notifications');
-    expect(hrefs.filter((h) => h === '/dashboard/settings')).toHaveLength(1);
+    expect(hrefs.filter((h) => h === '/dashboard/profile')).toHaveLength(1); // My profile stays in the main list only
   });
 
   it('renames Analytics to Reports and keeps the tour ids that still have a home', () => {
@@ -38,15 +42,18 @@ describe('practiceSections (GEN-03)', () => {
     }
   });
 
-  it('receptionists keep the same menu shape; deep settings are gated by tabs, not the sidebar', () => {
-    const hrefs = hrefsOf(practiceSections({ role: 'RECEPTIONIST', type: 'receptionist' }, CLINIC));
-    expect(hrefs).not.toContain('/dashboard/hours');
-    expect(hrefs).toContain('/dashboard/settings');
+  it('receptionists keep the same menu shape, with only their own settings', () => {
+    const sections = practiceSections({ role: 'RECEPTIONIST', type: 'receptionist' }, CLINIC);
+    expect(hrefsOf(sections)).not.toContain('/dashboard/hours');
+    expect(hrefsOf(sections.filter((s) => s.key === 'settings'))).toEqual(['/dashboard/settings/account', '/dashboard/settings/availability']);
   });
 
-  it('tags nothing the API does not gate: Forms is on every plan', () => {
-    const items = practiceSections({ role: 'OWNER' }, summary()).flatMap((s) => s.groups.flatMap((g) => g.items));
+  it('tags nothing the API does not gate: Forms is on every plan; settings tag what the plan lacks', () => {
+    const sections = practiceSections({ role: 'OWNER' }, summary());
+    const items = sections.filter((s) => s.key !== 'settings').flatMap((s) => s.groups.flatMap((g) => g.items));
     expect(items.every((i) => !i.badge)).toBe(true);
+    const team = sections.find((s) => s.key === 'settings')!.groups.flatMap((g) => g.items).find((i) => i.href === '/dashboard/settings/team');
+    expect(team?.badge).toBeTruthy();
   });
 });
 
@@ -125,7 +132,7 @@ describe('profile-first practices (§6.8)', () => {
     expect(booking.label).toBe('Set up booking');
     expect(booking.collapsible).toBe(true);
     expect(booking.groups[0].items.map((i) => i.href)).toEqual(expect.arrayContaining(['/dashboard', '/dashboard/schedule', '/dashboard/clients']));
-    expect(hrefs(sections)).toContain('/dashboard/settings');
+    expect(hrefs(sections)).toContain('/dashboard/settings/availability');
     expect(bottomNavFor(owner).map((i) => i.href)).toEqual(['/dashboard/profile', '/dashboard/settings']);
   });
 

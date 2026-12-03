@@ -127,9 +127,9 @@ describe('All practices in the switcher (phase 4)', () => {
     expect(await screen.findByRole('button', { name: /Practice: All practices/ })).toBeTruthy();
   });
 
-  it('shows only the pages that add up across practices in the menu', () => {
+  it('shows only the pages that add up across practices in the menu, settings included', () => {
     const items = practiceSections({ role: 'OWNER' }, null, true).flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.label)));
-    expect(items).toEqual(['Today', 'Schedule', 'Sessions', 'Availability', 'Notifications']);
+    expect(items).toEqual(['Today', 'Schedule', 'Sessions', 'Notifications', 'Account & preferences', 'Availability']);
   });
 });
 
