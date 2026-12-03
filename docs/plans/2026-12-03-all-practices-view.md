@@ -1,0 +1,71 @@
+# One app, every practice
+
+Decided with the product owner on 3 Dec 2026, after trying the person diary
+(PR #200) locally. Builds on docs/plans/2026-12-02-person-diary.md.
+
+## The problem
+
+Switching practice signs you in again as your profile there and reloads to
+Today. About 26 of the app's 29 staff screens are per practice, and that
+stays (clients, notes and money live inside each practice, person-diary
+decision 6). The friction is elsewhere:
+
+- you lose your place on every switch;
+- your own sessions and hours across practices live on separate pages
+  (My week, My hours) that look nothing like Sessions and Availability;
+- a session at another practice cannot be opened without switching first,
+  then finding it again;
+- notifications are per practice, so you only hear about the one you are in.
+
+## Decisions
+
+1. **Switching keeps your page.** Schedule at A opens Schedule at B. A page
+   about one record (a session, a client, a form) opens its list instead,
+   since that record is not in the other practice.
+2. **Sessions and Availability have a scope: "This practice" or "All
+   practices".** Same page, same layout, same table. The choice is shown only
+   to people in two or more practices, and lives in the address
+   (`?scope=all`) so links and a switch keep it.
+3. **Sessions, All practices** lists *your own* sessions everywhere: the same
+   columns, tabs (Upcoming, Past, All) and search, plus a Practice column.
+   Never other practitioners' sessions at other practices, even for someone
+   who sees every diary in one of them.
+4. **Availability, All practices** is your weekly hours as one diary: each
+   block marked "Any practice (online)" or a named practice (what My hours
+   does now), and your time off, which already applies everywhere. Settings
+   that belong to one practice (session length, gap, cancellation notice,
+   one-off times) are shown per practice, read-only, with a link to edit them
+   there.
+5. **Opening something at another practice switches for you.** Clicking a
+   session in All practices switches to its practice and opens that session
+   in one step. The same holds for notifications (decision 7).
+6. **The practice is always named** on anything from all practices: a column
+   in Sessions, a label on each block in Availability, a tag on each
+   notification.
+7. **Notifications from every practice** in the one bell and list, each
+   tagged with its practice. Unread counts add up across practices.
+8. **My week and My hours retire.** Their addresses redirect to Sessions and
+   Availability with `?scope=all`; the switcher's links point there.
+
+## How it is built
+
+- **Switch:** the switcher sends you to the same path at the new practice;
+  `/dashboard/sessions/:id` → `/dashboard/sessions`, `/dashboard/clients/:id`
+  → `/dashboard/clients`, form editors → forms. Query string kept.
+- **Open across:** `?practice=<profileId>` on a session link. The page
+  switches first when the profile isn't the current one, then loads.
+- **API, sessions:** `GET /v1/consult/me/sessions?status=&q=` returns the
+  Sessions row shape plus `practice { profileId, name }`, for the signed-in
+  person's own profiles only (extends `mySessionsAcross`).
+- **API, hours:** the existing `GET`/`PUT /v1/consult/me/hours`.
+- **API, notifications:** `GET /v1/notifications?scope=all` across the
+  person's active profiles, with the practice on each row; marking read stays
+  per row and is checked against the person's own profiles.
+
+## Phases
+
+1. **Switch keeps your page; Sessions with All practices** (replaces My week,
+   opens across practices, Practice column).
+2. **Availability with All practices** (replaces My hours, time off there,
+   per-practice settings read-only).
+3. **Notifications from every practice.**
