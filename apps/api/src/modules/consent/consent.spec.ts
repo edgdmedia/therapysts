@@ -1,6 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'crypto';
+// These cover the staff consent while it is on; it is switched off for now (STAFF_TRANSFER_CONSENT).
+vi.mock('./consent-notices', async (importOriginal) => ({ ...(await importOriginal<typeof import('./consent-notices')>()), STAFF_TRANSFER_CONSENT: true }));
 import { ConsentService } from './consent.service';
 import { __resetNoticesForTest, __setNoticesForTest, renderNotice } from './consent-notices';
 import { AuthService } from '../auth/auth.service';

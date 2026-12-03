@@ -51,7 +51,7 @@ export function ProfileSignupPage() {
   const [kind, setKind] = useState('');
   const [templateKey, setTemplateKey] = useState('');
   const [agreed, setAgreed] = useState(false);
-  const { notice, error: noticeError } = useConsentNotice('staff');
+  const { notice, error: noticeError, off: consentOff } = useConsentNotice('staff');
   const [consent, setConsent] = useState<GivenConsent | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [check, setCheck] = useState<HandleState>({ status: 'idle' });
@@ -95,7 +95,7 @@ export function ProfileSignupPage() {
   }, [handle]);
 
   const passwordOk = useMemo(() => PASSWORD_RULES.every((r) => r.test(password)), [password]);
-  const ready = firstName.trim() && lastName.trim() && email.trim() && passwordOk && check.status === 'free' && kind && agreed && consentComplete(notice, consent);
+  const ready = firstName.trim() && lastName.trim() && email.trim() && passwordOk && check.status === 'free' && kind && agreed && (consentOff || consentComplete(notice, consent));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
