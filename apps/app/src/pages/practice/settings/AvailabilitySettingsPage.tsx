@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Info, Plus, Save } from 'lucide-react';
 import { Button, Card, Eyebrow, Page, PageHeader, SegmentedControl, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ScopeToggle, usePracticeScope } from '../../../components/shell/PracticeScope';
 import { PersonHours } from './PersonHours';
 import { formatClock } from '../../../utils/displayFormat';
@@ -30,6 +30,8 @@ type TimeOffView = TimeOff & {
     clientName: string;
     serviceTitle: string;
     status: string;
+    /** A session at another practice: moved there, not here. */
+    practice?: { profileId: string; name: string } | null;
   }>;
 };
 
@@ -517,8 +519,12 @@ export function AvailabilitySettingsPage() {
                       <div className="mt-3 space-y-1.5">
                         {t.bookings.map((b) => (
                           <div key={b.id} className="flex items-center justify-between text-[12px] bg-[var(--desk-pending-bg)] border border-[var(--desk-pending-border)] rounded-[10px] px-3 py-2">
-                            <span><span className="font-bold">{b.clientName}</span> · {b.serviceTitle} · {new Date(b.startsAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span>
-                            <button className="text-[var(--desk-pine-600)] underline font-bold cursor-pointer" onClick={() => void startMove(b)}>Move</button>
+                            <span><span className="font-bold">{b.clientName}</span> · {b.serviceTitle} · {new Date(b.startsAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}{b.practice ? ` · ${b.practice.name}` : ''}</span>
+                            {b.practice ? (
+                              <Link to={`/dashboard/sessions/${b.id}?practice=${b.practice.profileId}`} className="text-[var(--desk-pine-600)] underline font-bold">Move at {b.practice.name}</Link>
+                            ) : (
+                              <button className="text-[var(--desk-pine-600)] underline font-bold cursor-pointer" onClick={() => void startMove(b)}>Move</button>
+                            )}
                           </div>
                         ))}
                       </div>

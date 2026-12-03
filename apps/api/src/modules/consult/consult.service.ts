@@ -1013,18 +1013,21 @@ export class ConsultService {
    * them is listed to move rather than being cancelled behind the client's back.
    */
   async listTimeOff(tenantId: bigint, providerProfileId: bigint) {
+    // Time off is the person's, so the sessions it touches are theirs at every practice.
+    const mine = await this.practicesOf(tenantId, providerProfileId);
     const [timeOff, bookings] = await Promise.all([
       this.timeOffOf(tenantId, providerProfileId),
       this.prisma.consultBooking.findMany({
         where: {
-          tenantId,
+          tenantId: { in: mine.map((p) => p.tenantId) },
           status: { not: 'CANCELLED' },
-          availability: { providerProfileId },
+          availability: { providerProfileId: { in: mine.map((p) => p.id) } },
         },
         include: {
+          tenant: { select: { name: true } },
           client: { select: { firstName: true, lastName: true } },
           service: { select: { title: true } },
-          availability: { select: { startsAt: true, endsAt: true } },
+          availability: { select: { startsAt: true, endsAt: true, providerProfileId: true } },
         },
       }),
     ]);
@@ -1040,6 +1043,8 @@ export class ConsultService {
           [b.client.firstName, b.client.lastName].filter(Boolean).join(' ') || 'Client',
         serviceTitle: b.service?.title ?? 'Session',
         status: b.status,
+        // Set for a session at another practice: it is moved there.
+        practice: b.tenantId === tenantId ? null : { profileId: b.availability.providerProfileId.toString(), name: b.tenant.name },
       }))
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 

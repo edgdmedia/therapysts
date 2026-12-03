@@ -80,7 +80,8 @@ decision 6). The friction is elsewhere:
   (was My hours, saved through `me/hours`) plus each practice's booking rules
   with a "Change at" link; Time off as before; Upcoming times and the booking
   rules form stay per practice. `/dashboard/my-hours` redirects there.
-  Time off clashes are listed for the current practice only.
+  Time off lists the sessions already on those days at every practice; one at
+  another practice links there to move it.
 - **Phase 3:** the bell is always across practices for staff (no `?scope`
   parameter needed): `NotificationService.bellProfiles` = the signed-in
   profile plus the person's other active, non-client profiles. List, count,
