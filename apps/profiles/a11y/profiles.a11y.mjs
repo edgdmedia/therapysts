@@ -66,7 +66,9 @@ for (const path of HOMES) {
     await expect(items.nth(1)).toBeHidden();
   });
 
-  test(`${path}: the hero fits a laptop and a phone with the next section showing`, async ({ page }) => {
+  // The hero ends one header-height above the bottom of the screen, so the
+  // next section peeks out by as much as the header shows: it sits centred.
+  test(`${path}: the hero fills the first view, with one header-height of the next section showing`, async ({ page }) => {
     for (const size of [
       { width: 1366, height: 768 },
       { width: 390, height: 844 },
@@ -77,10 +79,12 @@ for (const path of HOMES) {
       await expect(hero, `hero at ${size.width}x${size.height}`).toBeInViewport();
       const box = await hero.boundingBox();
       if (!box) throw new Error(`no hero at ${size.width}x${size.height} on ${path}`);
-      expect(box.height, `hero height at ${size.width}x${size.height}`).toBeLessThanOrEqual(size.height * 0.7);
+      const header = await page.locator('.site-top').boundingBox();
+      if (!header) throw new Error(`no header on ${path}`);
+      expect(size.height - (box.y + box.height), `space below the hero at ${size.width}x${size.height}`).toBeCloseTo(header.height, 0);
       // The main call to action, and the first line of the section after it.
       await expect(hero.locator('.cta-row .btn').first(), `cta at ${size.width}x${size.height}`).toBeInViewport();
-      await expect(page.locator('.strip h2'), `next heading at ${size.width}x${size.height}`).toBeInViewport();
+      await expect(page.locator('.strip'), `next section at ${size.width}x${size.height}`).toBeInViewport();
     }
   });
 

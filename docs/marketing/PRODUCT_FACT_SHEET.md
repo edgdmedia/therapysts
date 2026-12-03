@@ -1,78 +1,236 @@
-# Therapysts — product fact sheet (for marketing)
+# Therapysts — product fact sheet
 
-As of 3 December 2026. Written from the code, so every line here is true of the live product. Use it as the brief for the marketing plan, brand items and flyers. Anything not listed here should not be promised.
+As of 3 December 2026. Everything here is in the live product; it was checked against the code. This is the brief for the marketing plan, website copy, brand items and flyers. If something is not in this document, don't promise it.
 
-## What Therapysts is
+---
 
-Online tools for therapists and therapy practices in Nigeria: a public profile clients can find and share, a booking page that takes payment in naira, and the back office for running sessions (schedule, clients, notes, forms, video).
+## 1. What Therapysts is
 
-Two web addresses:
-- **therapysts.com**: therapist profiles and listings (what clients see).
-- **therapysts.app**: the practice dashboard ("Desk") and its marketing; each practice also gets its own booking address, `yourname.therapysts.app/book`.
+Therapysts gives therapists and therapy practices in Nigeria everything they need to be found, booked, paid and to run their sessions, in one place:
 
-## Who it's for (three ways in)
+- a **public profile** clients can find and share;
+- a **booking page** that takes payment in naira;
+- the **practice dashboard** ("Desk") for the schedule, clients, notes, forms, assessments and video sessions;
+- a **client portal** where clients book, pay, fill in forms and see their session recaps.
 
-| Way in | Who | What they get first |
+**One-line descriptions you can use**
+- "Your therapy practice, online: be found, get booked, get paid."
+- "A professional profile, a booking page that takes payment, and the tools to run your sessions."
+
+## 2. Web addresses
+
+| Address | What it is |
+|---|---|
+| **therapysts.com** | Therapist profiles: what clients see and share. Also the pricing, privacy and terms pages. |
+| **therapysts.app** | The practice dashboard (Desk) and its information pages. |
+| **yourname.therapysts.app** | Each practice's own address: booking page (`/book`), client sign-in and the client portal. |
+| **Your own domain** | On Pro and Clinic, a practice can use its own web address (for example `book.mypractice.com`); booking and client sign-in work there too. |
+
+## 3. Who it's for
+
+| | Who | Starts with |
 |---|---|---|
-| **Profile only** | A therapist who wants to be found and shared, not (yet) take bookings online | A public profile page, its share kit, and a quiet menu. One button, "Take bookings", switches the practice on when they're ready. |
-| **Solo practice** | A therapist taking clients themselves | Profile + booking page + payments + schedule, notes and forms. |
-| **Clinic** | A practice with several therapists and front-desk staff | Everything above, plus team members with roles, and one schedule across therapists. |
+| **Profile only** | A therapist who wants a professional presence and to be found, without taking bookings online yet | A public profile, its share kit, and a simple menu: My profile, Take bookings, Account, Subscription. Nothing else until they choose to take bookings. |
+| **Solo practice** | A therapist seeing their own clients | Profile, booking page, payments, schedule, clients, notes, forms, assessments and video. |
+| **Clinic** | A practice with several therapists and front-desk staff | Everything a solo practice has, plus a team with roles, one schedule across therapists, and services any free therapist can take. |
+| **Therapist at several practices** | Someone with their own practice who also works at a clinic, or at several | One login. Switch between practices, or open **All practices** to see their own day, schedule and sessions everywhere at once. |
 
-A therapist can work at several practices (their own and a clinic) with one login and switch between them, or see **All practices** at once: one Today, Schedule and Sessions across everywhere they work.
+Professions a profile can be set up for: counsellor, psychotherapist, psychologist, psychiatrist, social worker, trainee.
 
-## Features you can market
+## 4. Public profile (therapysts.com)
 
-**Profile (therapysts.com)**
-- Public profile page: photo, specialties, approach, languages, training timeline, where they practise.
-- Templates with writing prompts, themes and layouts; a completeness score before publishing.
-- Share kit: link, WhatsApp share, QR code, email signature; a one-page PDF on paid plans.
-- "Book a session" button: through Therapysts, to the therapist's own booking link, or contact only.
+**The page**
+- Name, photo, profession, credentials, years of experience and a headline.
+- About, approach, and who they work with.
+- Specialties (up to three marked as main), therapy approaches, client groups and languages.
+- Training and career timeline.
+- Where they practise (the practices they work at, each shown or hidden by them).
+- Online, in person, or both.
+- A "Book a session" button (see below).
+- Intro video (paid plans).
 
-**Booking and payment**
-- Branded booking page on the practice's own address; custom domain on Pro and Clinic.
-- Clients choose a service and an open time, and pay in naira by card (Paystack); bank transfer on paid plans.
-- Money goes to the practice's own bank account (direct payouts).
-- Cancellation policy and booking rules; confirmations and reminders by email and in-app.
-- Working hours belong to the therapist: no double-booking across the practices they work at.
-- "Any available therapist" services for clinics, and moving a session to another therapist.
+**Making it**
+- Start from a template for their profession, with writing prompts, examples and guidance for each section.
+- A completeness score, the next thing to add, and what is stopping it from being published.
+- Writing tips, including a strong warning against putting client details on the page.
+- Themes, layouts and colour palettes, previewed as they choose; their own brand colour on paid plans.
+- Their own address, `therapysts.com/theirname`; if they change it, the old one keeps redirecting.
+- Publish or take the profile off the web at any time.
 
-**Sessions and clinical work**
-- Video sessions in the browser (Daily.co, falling back to 8x8), or Google Meet links with Google Calendar connected.
-- Google Calendar sync (one way) and calendar downloads.
-- SOAP notes with live autosave; clinical notes are encrypted at rest.
-- Intake forms and consent forms.
-- Auto-scored questionnaires: PHQ-9, GAD-7, DAR-5 and RSES on every plan; PCL-5, DASS-21 and BPAQ on Pro and Clinic.
+**Sharing (the share kit)**
+- Copy link and share to WhatsApp.
+- QR code to download (for cards, flyers, the clinic wall).
+- Email signature.
+- One-page profile PDF to print or attach (paid plans).
 
-**Practice**
-- Roles: owner, admin, therapist, receptionist.
-- Practice analytics (basic).
-- Public reviews and testimonials.
+**The Book button, three choices**
+1. **Clients book through Therapysts** (recommended): opens their booking page, with times, fees and payment. A therapist at several practices chooses which practice clients book through.
+2. **Their own booking link**: for someone already using another booking tool.
+3. **Contact only**: no booking button; clients use the contact details on the profile.
 
-## Plans (monthly, in naira)
+**Safety**
+- Anyone can report a profile; Therapysts reviews reports and can unpublish a profile, telling the therapist why.
 
-| | Free | Starter ₦5,000 | Pro ₦15,000 | Clinic ₦45,000 |
+## 5. Booking and payments
+
+**For clients**
+- Choose a service, a therapist (in a clinic) and an open time, then pay.
+- Online or in person, at the practice's locations.
+- Pay in naira by card through Paystack; or by bank transfer on paid plans (the client says they have paid, the practice confirms it arrived).
+- Discount codes at checkout.
+- Confirmation by email, with a calendar file to add to their own calendar.
+- Reminders before the session.
+- Move their own session to another open time, within the practice's rules.
+- Sessions paid for in advance (for example a block of sessions) can be scheduled one by one, whenever the client is ready.
+- A client who books for free confirms their email first.
+
+**For the practice**
+- Services with their own length, price, format (online, in person, or both) and which therapists offer them.
+- **"Any available therapist"** services for clinics: the client books a time and any free therapist takes it; sessions can be moved to another therapist later.
+- Booking rules: session length, the gap between sessions, and the cancellation policy (how many hours before a session clients can cancel or move).
+- Working hours belong to the therapist, so they can never be double-booked across the practices they work at.
+- Days off and date ranges close the calendar; it lists any sessions already booked on those days so they can be moved.
+- Staff can book for a client, book several sessions at once (all or none), and change what was booked (any extra price becomes a balance the client owes).
+- Send a client a payment link; record a balance as paid at the practice, or waive it.
+- Money goes straight to the practice's own bank account (Paystack split payouts; Nigerian bank account name checked automatically).
+- When Free or Starter practices reach their monthly bookings, the booking page says "Fully booked this month", not an error.
+
+## 6. Sessions and clinical work
+
+**Video**
+- Video sessions in the browser, nothing to install: Daily.co, with 8x8 as the backup.
+- Or Google Meet links, with Google Calendar connected (Starter and up).
+
+**Calendar**
+- Schedule by day, week and month, across therapists in a clinic.
+- Google Calendar sync, one way, from Therapysts to Google (Starter and up).
+- Calendar file download for any booking.
+
+**Notes**
+- SOAP notes that save as you type; locked when finished.
+- Clinical notes are encrypted at rest.
+- Session prep: what happened last time, ahead of the next session.
+
+**Forms**
+- Intake questionnaires and consent forms, built by the practice; clients fill them in from their portal.
+- Save a form as a template; share templates with other practices (reviewed by Therapysts first).
+- Submissions to review in one list.
+
+**Assessments (auto-scored questionnaires)**
+- Every plan: PHQ-9 (depression), GAD-7 (anxiety), DAR-5 (anger), RSES (self-esteem).
+- Pro and Clinic: PCL-5 (PTSD), DASS-21 (depression, anxiety and stress), BPAQ (aggression).
+- Practices can build their own questionnaires and check the scoring before using them.
+- Send an assessment to a client by email; scores are kept over time.
+
+**Session recap**
+- After a session, the therapist sends the client a recap: what was covered, what to do next, with assessments attached.
+- The client gets it by email and in their portal, and can tick things off.
+
+**Documents (PDF)**
+- Session report: details, signed note, assessments, next session.
+- Client summary of care: sessions, scores over time, goals and where things stand.
+- Parent or guardian report: attendance and progress, with no clinical notes.
+- Hours log for supervision (see below).
+- Documents carry a small "Powered by Therapysts" footer, except on Clinic.
+
+**Hours log**
+- Completed sessions are logged automatically; supervision, group work and training can be added by hand.
+- Set a target number of hours and see progress.
+- Export to CSV, or a PDF with signature lines for a supervisor; client names as initials unless chosen otherwise.
+
+**Unclutter Journal link** (where switched on for a practice)
+- A client can link their Unclutter Journal account; the therapist writes journaling prompts after a session.
+- The therapist sees the client's progress, and an entry's words only when the client chooses to share it.
+
+## 7. Client portal
+
+At the practice's own address. Clients can:
+- see upcoming and past sessions, book and move sessions, and join video sessions;
+- schedule sessions they've already paid for;
+- pay, and see their payment history;
+- fill in forms and assessments;
+- read their session recaps;
+- update their details.
+
+Clients get an account when they book, or when the practice invites them.
+
+## 8. Running the practice
+
+**Team (roles)**
+- **Owner**: everything, including plan, money and settings.
+- **Admin**: runs the practice day to day.
+- **Therapist**: their own clients, sessions and notes.
+- **Receptionist**: bookings and the front desk, no clinical notes.
+- Extra permissions can be given to individual staff members.
+
+**Dashboard**
+- Today: the day's sessions and what needs attention.
+- Sessions register, clients list (with each client's sessions, notes, forms and payments) and basic practice analytics.
+- Notifications in the app and by email, with a choice of which to receive.
+- Reviews: clients are emailed a link to review a completed session; the practice approves which reviews appear publicly.
+
+**Practice settings**
+- Practice profile, logo and brand colours on the booking page and client portal.
+- Locations (for in-person sessions).
+- Services, booking rules, payments and bank details, discount codes.
+- Custom domain (Pro and Clinic).
+- Emails sent from the practice's own domain, where set up.
+- Team and invitations.
+
+**Several practices, one login**
+- Switch between practices without signing in again.
+- **All practices**: one Today, Schedule and Sessions across every practice, and notifications from all of them.
+
+## 9. Security and privacy
+
+- Clinical notes are encrypted at rest.
+- Role-based access: each person sees only what their role allows.
+- See and sign out signed-in devices; sign out everywhere.
+- Email verification and password reset.
+- Clients give consent for their health information to be recorded, and where it is stored, when they book.
+- A practice can close its account; its records are kept for the required period, then erased.
+
+## 10. Plans and prices (monthly, in naira)
+
+| | **Free** | **Starter** | **Pro** | **Clinic** |
 |---|---|---|---|---|
+| Price | ₦0 | ₦5,000 | ₦15,000 | ₦45,000 |
+| Public profile | ✓ | ✓ | ✓ | ✓ |
 | Bookings a month | 10 | 30 | Unlimited | Unlimited |
 | Fee on online payments | 5% | None | None | None |
+| Card payments (Paystack) | ✓ | ✓ | ✓ | ✓ |
 | Bank-transfer payments | — | ✓ | ✓ | ✓ |
-| Google Calendar / Meet | — | ✓ | ✓ | ✓ |
+| Video sessions in the browser | ✓ | ✓ | ✓ | ✓ |
+| Google Calendar sync and Meet links | — | ✓ | ✓ | ✓ |
 | Custom domain | — | — | ✓ | ✓ |
-| Team | Owner only | Owner only | + admin, receptionist | + therapists |
+| Team | Owner only | Owner only | + admins, receptionists | + therapists |
 | Assessments | PHQ-9, GAD-7, DAR-5, RSES | Same as Free | + PCL-5, DASS-21, BPAQ | Same as Pro |
 | Profile PDF, intro video, own brand colour | — | ✓ | ✓ | ✓ |
-| Documents without "Powered by" footer | — | — | — | ✓ |
+| Documents without the "Powered by" footer | — | — | — | ✓ |
 
-## Copy rules (from the launch feature matrix)
+**How plans work**
+- Everyone starts on Free. There is no free trial.
+- Pay monthly by card through Paystack.
+- If a paid plan lapses: 7 days' grace and 14 days' notice with the exact date, then it moves to Free. Staff other than the owner are paused, and return when the plan is paid again.
+- Invite codes can give a paid plan free for a set number of days (for partners, launches and early users).
 
-- **No free trial.** Everyone starts on Free. Say "start free".
-- "No platform fee" only with "on paid plans": Free takes 5% of online payments.
-- Say "clinical notes are encrypted at rest", not "everything is encrypted".
-- Video: name Daily.co and 8x8, not "Jitsi or Google Meet".
-- Only these roles exist: owner, admin, therapist, receptionist. No supervisor or finance roles.
-- Not live, don't promise: cloud recording of sessions, advanced permission settings, assessment trend dashboards.
-- Plan figures must match the table above.
+## 11. Copy rules
 
-## Check before publishing
+Say:
+- "Start free" (never "free trial").
+- "No platform fee on paid plans" (the Free plan takes 5% of online payments).
+- "Clinical notes are encrypted at rest" (not "everything is encrypted").
+- "Video in the browser with Daily.co and 8x8" (not "Jitsi" or "Zoom").
+- The roles by name: owner, admin, therapist, receptionist.
+- Plan figures exactly as in the table above.
 
-- `docs/LAUNCH_FEATURE_MATRIX.md` still lists therapist profiles as "coming soon". They are live (profile signup, editor, share kit). Update the matrix when the plan is agreed.
-- Prices and plan contents come from `apps/api/src/modules/billing/subscription-plans.ts` and `apps/api/src/modules/entitlements/entitlements.ts`; if either changes, this sheet is out of date.
+## 12. Coming soon
+
+Market these only as "coming soon", never as available now:
+- A directory on therapysts.com where clients search and find a therapist (today clients reach a therapist through the link they share).
+- Recording of video sessions.
+- Supervisor and finance roles, and a full permissions matrix.
+- Assessment trend dashboards.
+- Two-way Google Calendar sync (today it is one way, to Google).
+- A mobile app (today it is a website that works on phones).
+- Insurance and HMO billing, and payment in currencies other than naira.

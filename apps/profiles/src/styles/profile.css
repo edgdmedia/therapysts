@@ -208,7 +208,10 @@ h1,h2,p{margin:0}
    The top padding only has to clear the headline chip, which sits on the right
    of a wide screen and goes static on a narrow one, so the whole band fits a
    laptop screen with the next section's first line still showing. */
-.home-hero{position:relative;isolation:isolate;max-width:1840px;margin:0 auto;min-height:min(46vh,420px);padding:clamp(34px,5.5vh,56px) clamp(20px,5vw,80px) clamp(26px,4vh,40px);display:flex;align-items:flex-end;overflow:hidden}
+/* The hero ends one header-height (78px) above the bottom of the screen, so
+   the next section peeks out by as much as the header shows above: the hero
+   sits centred in the first view. 164px = header 78 + frame 8 + peek 78. */
+.home-hero{position:relative;isolation:isolate;max-width:1840px;margin:0 auto;min-height:calc(100svh - 164px);padding:clamp(34px,5.5vh,56px) clamp(20px,5vw,80px) clamp(26px,4vh,40px);display:flex;align-items:flex-end;overflow:hidden}
 .home-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(15,27,51,.92) 0%,rgba(15,27,51,.72) 45%,rgba(15,27,51,.12) 100%)}
 .hero-photo,.hero-photo img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:right center}
 .home-hero-copy{max-width:720px;min-width:0;display:flex;flex-direction:column;gap:clamp(12px,2vh,18px)}
@@ -237,6 +240,19 @@ h1,h2,p{margin:0}
 /* Below a phone's 390px the hero has to give up more still, or its own screen
    is all hero. */
 @media (max-width:460px){.home-hero{padding:20px 16px 24px}.home-hero-copy{gap:10px}}
+/* Phones: edge to edge (no frame), still ending one header-height above the
+   bottom (156px = header 78 + peek 78). The photo shows at the top; the words
+   sit at the bottom on a gradient, and the buttons are full width. */
+@media (max-width:760px){
+  .hero-frame{padding:0}
+  .home-hero{border-radius:0;min-height:calc(100svh - 156px);padding:22px 20px 32px}
+  .home-hero::after{background:linear-gradient(180deg,rgba(15,27,51,.25) 0%,rgba(15,27,51,.55) 30%,rgba(15,27,51,.9) 58%,rgba(15,27,51,.96) 100%)}
+  .home-hero .route-chip{position:absolute;top:20px;left:20px;right:auto;margin:0}
+  .home-hero-copy{gap:16px}
+  .home-hero .cta-row{flex-direction:column;align-items:stretch;gap:12px;margin-top:6px}
+  .home-hero .cta-row .btn{justify-content:center;width:100%}
+  .home-hero .hero-note{margin-top:2px}
+}
 
 /* Product mockups */
 .mock-card{width:320px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:0 24px 60px rgba(15,27,51,.10);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-bottom:24px}
