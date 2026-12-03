@@ -39,6 +39,7 @@ function setup(over: Record<string, any> = {}) {
   };
   const client = over.client === undefined ? { id: CLIENT, firstName: 'Ada', lastName: 'Ola', email: 'ada@example.com' } : over.client;
   const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
     consultAvailability: {
       updateMany: vi.fn().mockResolvedValue({ count: over.claimCount ?? 1 }),
       create: vi.fn(async ({ data }: any) => ({ id: 301n, ...data })),
@@ -47,7 +48,6 @@ function setup(over: Record<string, any> = {}) {
       create: vi.fn(async ({ data }: any) => ({ id: 900n, ...data })),
       findFirst: vi.fn().mockResolvedValue(over.clash ?? null),
     },
-    $executeRaw: vi.fn().mockResolvedValue(1),
   };
   const prisma: any = {
     profile: {
@@ -257,7 +257,7 @@ describe('a custom time', () => {
     const { service, tx } = setup();
     await service.createForClient(TENANT, OWNER, custom(inDays(3)));
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(tx.$executeRaw.mock.calls[0].slice(1)).toEqual([`staff-booking:${TENANT}:${OWNER}`]);
+    expect(tx.$executeRaw.mock.calls[0].slice(1)).toEqual([`diary:p${OWNER}`]);
   });
 
   it('deactivates overlapping open slots before it checks for clashes', async () => {

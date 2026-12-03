@@ -192,6 +192,7 @@ describe('rescheduleByStaff', () => {
   });
   function tx(over: Record<string, any> = {}) {
     return {
+      $executeRaw: vi.fn().mockResolvedValue(1),
       consultBooking: {
         findFirst: vi.fn().mockResolvedValue({ id: 900n, tenantId: TENANT, status: 'CONFIRMED', availabilityId: 300n, serviceId: 20n, ...(over.booking ?? {}) }),
         update: vi.fn(),
@@ -220,11 +221,20 @@ describe('rescheduleByStaff', () => {
     await service.rescheduleByStaff(TENANT, DESK, 900n, 301n);
     expect(t.consultBooking.update).toHaveBeenCalledWith({ where: { id: 900n }, data: { availabilityId: 301n, videoProvider: null, videoRoomName: null } });
   });
-  it('refuses a slot another practitioner owns', async () => {
-    const t = tx({ slot: slot({ providerProfileId: 66n }) });
+  it('lets the front desk hand the session to another therapist who offers the service', async () => {
+    const t = { ...tx({ slot: slot({ providerProfileId: 66n }) }), consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([{ serviceId: 20n, profileId: 66n }]) } };
     const { service, prisma } = make();
     prisma.$transaction = vi.fn(async (fn: any) => fn(t));
-    await expect(service.rescheduleByStaff(TENANT, DESK, 900n, 301n)).rejects.toThrow(/same practitioner/i);
+    await service.rescheduleByStaff(TENANT, DESK, 900n, 301n);
+    expect(t.consultBooking.update).toHaveBeenCalledWith({ where: { id: 900n }, data: { availabilityId: 301n } });
+  });
+  it("refuses another therapist who doesn't offer the service, and a therapist moving their session to someone else", async () => {
+    const t = { ...tx({ slot: slot({ providerProfileId: 66n }) }), consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([{ serviceId: 20n, profileId: 77n }]) } };
+    const { service, prisma } = make();
+    prisma.$transaction = vi.fn(async (fn: any) => fn(t));
+    await expect(service.rescheduleByStaff(TENANT, DESK, 900n, 301n)).rejects.toThrow(/doesn't offer this service/);
+    const own = { profileId: ACTOR, viewAll: false, clinical: true, desk: false };
+    await expect(service.rescheduleByStaff(TENANT, own, 900n, 301n)).rejects.toThrow(/same practitioner/i);
     expect(t.consultBooking.update).not.toHaveBeenCalled();
   });
   it('refuses a taken slot, a past slot, or the wrong service', async () => {

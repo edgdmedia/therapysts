@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assertFreeElsewhere, assertHoursFreeElsewhere, busyElsewhere, clashes, myHoursAcross, mySessionsAcross } from './across-practices';
+import { NOT_FREE, TAKEN, assertFreeElsewhere, busyElsewhere, clashes, holdDiary, mySessionsAcross, personProfiles } from './across-practices';
 
 // Ada (user 7) is therapist 10 at her own practice (tenant 1) and therapist 20 at Calm Clinic (tenant 2).
 const at = (iso: string, mins = 50) => ({ startsAt: new Date(iso), endsAt: new Date(new Date(iso).getTime() + mins * 60_000) });
@@ -60,41 +60,17 @@ describe('my sessions in all practices', () => {
   });
 });
 
-describe('my working hours in all practices', () => {
-  it('shows each practice’s week and marks times that overlap another practice', async () => {
-    const db: any = {
-      consultTherapistProfile: {
-        findMany: vi.fn().mockResolvedValue([
-          { profileId: 10n, sessionLengthMinutes: 50, tenant: { name: 'Ada Practice' }, weeklyTimes: [{ weekday: 0, start: '09:00' }, { weekday: 0, start: '11:00' }] },
-          { profileId: 20n, sessionLengthMinutes: 60, tenant: { name: 'Calm Clinic' }, weeklyTimes: [{ weekday: 0, start: '09:30' }, { weekday: 1, start: '09:00' }] },
-        ]),
-      },
-    };
-    const [own, clinic] = await myHoursAcross(db, 7n);
-    expect(db.consultTherapistProfile.findMany.mock.calls[0][0].where).toEqual({ profile: { userId: 7n, status: 'active' }, tenant: { isActive: true } });
-    expect(own.times).toEqual([
-      { weekday: 0, start: '09:00', overlapsWith: 'Calm Clinic' },
-      { weekday: 0, start: '11:00', overlapsWith: null },
-    ]);
-    expect(clinic.times).toEqual([
-      { weekday: 0, start: '09:30', overlapsWith: 'Ada Practice' },
-      { weekday: 1, start: '09:00', overlapsWith: null },
-    ]);
-  });
-});
-
 describe('refusing a time taken at another practice', () => {
   const booked = () => ({
     profile: { findMany: vi.fn().mockResolvedValueOnce([{ id: 10n, userId: 7n }]).mockResolvedValueOnce([{ id: 20n, userId: 7n }]) },
     consultBooking: { findMany: vi.fn().mockResolvedValue([{ availability: { ...at('2026-12-07T09:00:00Z'), providerProfileId: 20n } }]) },
   });
 
-  it('tells staff why, and a client only that the time has gone', async () => {
+  it('never names the other practice: the therapist is simply not available', async () => {
     const t = at('2026-12-07T09:30:00Z');
-    await expect(assertFreeElsewhere(booked() as any, 1n, 10n, t.startsAt, t.endsAt)).rejects.toThrow(/another practice/);
-    await expect(assertFreeElsewhere(booked() as any, 1n, 10n, t.startsAt, t.endsAt, 'That time is no longer available')).rejects.toThrow(
-      'That time is no longer available',
-    );
+    await expect(assertFreeElsewhere(booked() as any, 1n, 10n, t.startsAt, t.endsAt)).rejects.toThrow(NOT_FREE);
+    await expect(assertFreeElsewhere(booked() as any, 1n, 10n, t.startsAt, t.endsAt, TAKEN)).rejects.toThrow(TAKEN);
+    expect(NOT_FREE + TAKEN).not.toMatch(/practice/i);
   });
 
   it('lets a free time through', async () => {
@@ -103,28 +79,26 @@ describe('refusing a time taken at another practice', () => {
   });
 });
 
-describe('saving working hours', () => {
-  const db = () =>
-    ({
-      profile: { findFirst: vi.fn().mockResolvedValue({ userId: 7n }) },
-      consultTherapistProfile: {
-        findMany: vi.fn().mockResolvedValue([{ sessionLengthMinutes: 50, tenant: { name: 'Calm Clinic' }, weeklyTimes: [{ weekday: 0, start: '09:00' }] }]),
+describe('one diary per person', () => {
+  it('locks on the person, so two practices cannot book them at once', async () => {
+    const db: any = {
+      profile: { findFirst: vi.fn().mockResolvedValue({ userId: 7n }), findMany: vi.fn().mockResolvedValue([]) },
+      consultBooking: { findMany: vi.fn() },
+    };
+    const tx = { $executeRaw: vi.fn().mockResolvedValue(1) };
+    const t = at('2026-12-07T09:00:00Z');
+    await holdDiary(tx, db, 1n, 10n, t.startsAt, t.endsAt);
+    expect(tx.$executeRaw.mock.calls[0].slice(1)).toEqual(['diary:7']);
+  });
+
+  it('finds every practice profile of the same person', async () => {
+    const db: any = {
+      profile: {
+        findFirst: vi.fn().mockResolvedValue({ id: 10n, tenantId: 1n, userId: 7n }),
+        findMany: vi.fn().mockResolvedValue([{ id: 10n, tenantId: 1n }, { id: 20n, tenantId: 2n }]),
       },
-    }) as any;
-
-  it('refuses a time that overlaps my hours at another practice', async () => {
-    await expect(assertHoursFreeElsewhere(db(), 1n, 10n, [{ weekday: 0, start: '09:30' }], 50)).rejects.toThrow(
-      'Monday 09:30 overlaps your hours at Calm Clinic (09:00)',
-    );
-  });
-
-  it('allows back-to-back times and other days', async () => {
-    await expect(assertHoursFreeElsewhere(db(), 1n, 10n, [{ weekday: 0, start: '09:50' }, { weekday: 1, start: '09:00' }], 50)).resolves.toBeUndefined();
-  });
-
-  it('only looks at my other practices', async () => {
-    const d = db();
-    await assertHoursFreeElsewhere(d, 1n, 10n, [{ weekday: 2, start: '09:00' }], 50);
-    expect(d.consultTherapistProfile.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: { not: 1n }, profile: { userId: 7n } });
+    };
+    expect(await personProfiles(db, 10n)).toEqual([{ id: 10n, tenantId: 1n }, { id: 20n, tenantId: 2n }]);
+    expect(db.profile.findMany.mock.calls[0][0].where).toEqual({ userId: 7n });
   });
 });

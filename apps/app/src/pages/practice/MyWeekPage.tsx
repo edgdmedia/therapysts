@@ -16,12 +16,6 @@ type Row = {
   format: string;
 };
 
-type Hours = { profileId: string; practiceName: string; sessionLengthMinutes: number; times: { weekday: number; start: string; overlapsWith: string | null }[] };
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const clock = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-};
 
 const TZ = 'Africa/Lagos';
 const dayKey = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
@@ -45,11 +39,6 @@ export function MyWeekPage() {
   const [start, setStart] = useState(() => dayKey(new Date().toISOString()));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [hours, setHours] = useState<Hours[] | null>(null);
-
-  useEffect(() => {
-    api.get<Hours[]>('/v1/consult/me/hours-across-practices').then((h) => setHours(Array.isArray(h) ? h : [])).catch(() => setHours([]));
-  }, []);
 
   useEffect(() => {
     let live = true;
@@ -66,16 +55,6 @@ export function MyWeekPage() {
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const practices = new Set((rows ?? []).map((r) => r.practiceName));
-
-  const goTo = async (profileId: string, practiceName: string, path: string) => {
-    if (profileId === profile?.id) return void window.location.assign(path);
-    try {
-      await switchPractice(profileId);
-      window.location.assign(path);
-    } catch {
-      toast.error(`We couldn't open ${practiceName}. Please try again.`);
-    }
-  };
 
   const open = async (r: Row) => {
     try {
@@ -154,61 +133,6 @@ export function MyWeekPage() {
           );
         })
       )}
-      {hours && hours.length > 1 ? (
-        <section aria-labelledby="my-hours" className="flex flex-col gap-3 pt-3">
-          <h2 id="my-hours" className="m-0 text-[17px] font-bold text-[var(--desk-text)]">My working hours</h2>
-          <p className="m-0 text-[13.5px] text-[var(--desk-text-muted)]">
-            Each practice keeps its own hours, and hours that overlap another practice can't be saved. A time booked at one practice is never offered at another.
-          </p>
-          {hours.map((h) => {
-            const overlaps = h.times.filter((t) => t.overlapsWith);
-            return (
-              <Card key={h.profileId}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="m-0 text-[15px] font-bold text-[var(--desk-text)]">{h.practiceName}</h3>
-                  <button
-                    type="button"
-                    onClick={() => void goTo(h.profileId, h.practiceName, '/dashboard/settings/availability')}
-                    className="text-[13px] font-bold text-[var(--desk-pine-600)] hover:underline cursor-pointer"
-                  >
-                    Edit hours<span className="sr-only"> at {h.practiceName}</span>
-                  </button>
-                </div>
-                {h.times.length === 0 ? (
-                  <p className="m-0 mt-2 text-[13px] text-[var(--desk-text-subtle)]">No working hours set.</p>
-                ) : (
-                  <dl className="m-0 mt-2 grid gap-1.5" style={{ gridTemplateColumns: 'max-content 1fr' }}>
-                    {WEEKDAYS.map((d, i) => {
-                      const day = h.times.filter((t) => t.weekday === i);
-                      return day.length ? (
-                        <div key={d} className="contents">
-                          <dt className="text-[13px] font-bold text-[var(--desk-text-muted)] pr-4">{d}</dt>
-                          <dd className="m-0 flex flex-wrap gap-1.5">
-                            {day.map((t) => (
-                              <span
-                                key={t.start}
-                                className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${t.overlapsWith ? 'bg-[var(--desk-warning-bg,#FFF4E0)] text-[var(--desk-warning-text,#8A4B00)] border border-[var(--desk-warning-border,#F2C98A)]' : 'bg-[var(--desk-surface-alt)] text-[var(--desk-text)]'}`}
-                              >
-                                {clock(t.start)}
-                                {t.overlapsWith ? <span className="sr-only"> overlaps {t.overlapsWith}</span> : null}
-                              </span>
-                            ))}
-                          </dd>
-                        </div>
-                      ) : null;
-                    })}
-                  </dl>
-                )}
-                {overlaps.length ? (
-                  <p className="m-0 mt-2.5 text-[13px] text-[var(--desk-warning-text,#8A4B00)]">
-                    {overlaps.length === 1 ? '1 time overlaps' : `${overlaps.length} times overlap`} your hours at {[...new Set(overlaps.map((t) => t.overlapsWith))].join(', ')}. Change one of them: until you do, saving hours at either practice is refused.
-                  </p>
-                ) : null}
-              </Card>
-            );
-          })}
-        </section>
-      ) : null}
     </Page>
   );
 }

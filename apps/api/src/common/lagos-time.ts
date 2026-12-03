@@ -25,6 +25,13 @@ export function lagosDayStart(now: Date = new Date()): Date {
   return new Date(Date.UTC(year, month, day) - LAGOS_OFFSET_MS);
 }
 
+/** The instant the Lagos week (Monday to Sunday) holding `at` began. */
+export function lagosWeekStart(at: Date): Date {
+  const day = lagosDayStart(at);
+  const weekday = (new Date(day.getTime() + LAGOS_OFFSET_MS).getUTCDay() + 6) % 7;
+  return new Date(day.getTime() - weekday * 24 * 60 * 60 * 1000);
+}
+
 /** The instant tomorrow begins in Lagos: anything before it is "today or earlier". */
 export function lagosTomorrowStart(now: Date = new Date()): Date {
   return new Date(lagosDayStart(now).getTime() + 24 * 60 * 60 * 1000);

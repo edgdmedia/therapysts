@@ -22,7 +22,7 @@ import {
 import { ServiceStep } from './ServiceStep';
 import { TimeStep } from './TimeStep';
 import { TherapistChooser } from './TherapistChooser';
-import { findTherapist, offersService, teamFor, teamSlots, therapistName as teamMemberName } from './team';
+import { ANY_THERAPIST, anyTherapistSlots, anyTimeId, findTherapist, offersService, teamFor, teamSlots, therapistName as teamMemberName } from './team';
 import { DetailsStep, type BookingClient } from './DetailsStep';
 import { ReviewPayStep, totalKobo } from './ReviewPayStep';
 import { ConfirmationStep, type ConfirmedBooking } from './ConfirmationStep';
@@ -142,22 +142,27 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   const consentNeeded = consents.missing.length > 0;
   const consentReady = !consentNeeded || consentComplete(consents.notice, consent, consents.missing);
   const service = data.services.find((s) => s.id === state.serviceId) ?? null;
-  const slot = data.slots.find((s) => s.id === state.slotId) ?? null;
   // Clinic teams: the therapists who offer this service and have times; the
   // client chooses only when there is more than one.
   const team = useMemo(() => (service ? teamFor(service, data.therapists, data.slots) : []), [service, data.therapists, data.slots]);
   const choosing = team.length > 1;
+  // Decision 9: the service may let the client pick a time and leave the person to the practice.
+  const anyAllowed = choosing && Boolean(service?.anyTherapist);
+  const anyChosen = anyAllowed && state.therapistId === ANY_THERAPIST;
   const chosenTherapist = choosing ? team.find((t) => t.profileId === state.therapistId) ?? null : null;
-  const timeSlots = useMemo(
-    () => (service ? teamSlots(data.slots, service, chosenTherapist?.profileId ?? null) : data.slots),
-    [service, data.slots, chosenTherapist],
-  );
+  const timeSlots = useMemo(() => {
+    if (!service) return data.slots;
+    const mine = teamSlots(data.slots, service, chosenTherapist?.profileId ?? null);
+    return anyChosen ? anyTherapistSlots(mine) : mine;
+  }, [service, data.slots, chosenTherapist, anyChosen]);
+  const slot = (anyChosen ? timeSlots : data.slots).find((s) => s.id === state.slotId) ?? null;
   // A chosen therapist who doesn't offer the newly chosen service is let go.
   useEffect(() => {
-    if (state.therapistId && service && !team.some((t) => t.profileId === state.therapistId) && team.length > 1) {
+    const stale = state.therapistId === ANY_THERAPIST ? !anyAllowed : !team.some((t) => t.profileId === state.therapistId);
+    if (state.therapistId && service && stale && team.length > 1) {
       dispatch({ type: 'chooseTherapist', therapistId: null });
     }
-  }, [state.therapistId, service, team]);
+  }, [state.therapistId, service, team, anyAllowed]);
   // `?therapist=` (Book with me / Book with [name]): that therapist chosen,
   // and their service too when they offer only one. Someone not on the team is ignored.
   const preset = useRef(false);
@@ -186,7 +191,10 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   function bookingBody(extra: Record<string, unknown> = {}) {
     return {
       serviceId: state.serviceId,
-      availabilityId: state.slotId,
+      // "Any available therapist": a real time at that start; the API assigns who.
+      ...(anyChosen && slot && service
+        ? { availabilityId: anyTimeId(teamSlots(data.slots, service, null), slot), anyTherapist: true }
+        : { availabilityId: state.slotId }),
       phone: me?.phone ?? undefined,
       notes: state.note.trim() || undefined,
       format: state.format ?? undefined,
@@ -274,7 +282,8 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
       setBusy(true);
       try {
         const fresh = await data.reloadSlots();
-        if (!fresh.some((s) => s.id === state.slotId)) {
+        const stillOpen = anyChosen && service && slot ? anyTimeId(teamSlots(fresh, service, null), slot) !== null : fresh.some((s) => s.id === state.slotId);
+        if (!stillOpen) {
           dispatch({ type: 'slotTaken' });
           return;
         }
@@ -328,13 +337,13 @@ function Wizard({ data }: { data: ReturnType<typeof useBookingData> }) {
   const body =
     step === 1 ? (
       <ServiceStep status="ready" services={data.services} slots={data.slots} selectedId={state.serviceId} onChoose={(id) => dispatch({ type: 'chooseService', serviceId: id })} practiceEmail={practice.publicEmail} />
-    ) : step === 2 && service && choosing && !chosenTherapist ? (
-      <TherapistChooser team={team} serviceTitle={service.title} chosenId={null} onChoose={(id) => dispatch({ type: 'chooseTherapist', therapistId: id })} />
+    ) : step === 2 && service && choosing && !chosenTherapist && !anyChosen ? (
+      <TherapistChooser team={team} serviceTitle={service.title} chosenId={null} allowAny={anyAllowed} onChoose={(id) => dispatch({ type: 'chooseTherapist', therapistId: id })} />
     ) : step === 2 && service ? (
       <>
-      {choosing && chosenTherapist ? (
+      {choosing && (chosenTherapist || anyChosen) ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[var(--desk-border)] bg-white px-4 py-3 mb-3">
-          <span className="text-[13.5px] text-[var(--desk-text-muted)]">Times with <strong className="text-[var(--desk-text)]">{teamMemberName(chosenTherapist)}</strong></span>
+          <span className="text-[13.5px] text-[var(--desk-text-muted)]">Times with <strong className="text-[var(--desk-text)]">{chosenTherapist ? teamMemberName(chosenTherapist) : 'any available therapist'}</strong></span>
           <button type="button" className="text-[13px] font-bold text-[var(--brand-primary,var(--desk-pine-600))] hover:underline cursor-pointer" onClick={() => dispatch({ type: 'chooseTherapist', therapistId: null })}>
             Choose someone else
           </button>

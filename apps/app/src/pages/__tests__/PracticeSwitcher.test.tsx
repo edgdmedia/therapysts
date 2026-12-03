@@ -71,7 +71,7 @@ describe('the practice switcher', () => {
 });
 
 describe('My week across practices', () => {
-  it('lists sessions from every practice, opens another practice’s session by switching, and flags overlapping hours', async () => {
+  it('lists sessions from every practice, opens another practice’s session by switching', async () => {
     get.mockImplementation(async (url: string) => {
       if (url.startsWith('/v1/consult/me/across-practices')) {
         const today = new Date();
@@ -79,12 +79,6 @@ describe('My week across practices', () => {
         return [
           { bookingId: '1', profileId: '10', practiceName: 'Ada Practice', serviceTitle: 'Therapy', clientName: 'Bola A.', startsAt: at(9), endsAt: at(10), status: 'CONFIRMED', format: 'ONLINE' },
           { bookingId: '2', profileId: '20', practiceName: 'Calm Clinic', serviceTitle: 'Therapy', clientName: 'Chi O.', startsAt: at(11), endsAt: at(12), status: 'CONFIRMED', format: 'IN_PERSON' },
-        ];
-      }
-      if (url === '/v1/consult/me/hours-across-practices') {
-        return [
-          { profileId: '10', practiceName: 'Ada Practice', sessionLengthMinutes: 50, times: [{ weekday: 0, start: '09:00', overlapsWith: 'Calm Clinic' }] },
-          { profileId: '20', practiceName: 'Calm Clinic', sessionLengthMinutes: 60, times: [{ weekday: 0, start: '09:30', overlapsWith: 'Ada Practice' }] },
         ];
       }
       return [];
@@ -98,7 +92,7 @@ describe('My week across practices', () => {
     fireEvent.click(other!);
     await waitFor(() => expect(switchPractice).toHaveBeenCalledWith('20'));
     expect(assign).toHaveBeenCalledWith('/dashboard/sessions/2');
-    expect(await screen.findByRole('heading', { name: 'My working hours' })).toBeTruthy();
-    expect(screen.getByText(/1 time overlaps your hours at Calm Clinic/)).toBeTruthy();
+    // One diary per person: hours can't overlap across practices, so there is nothing to compare here.
+    expect(screen.queryByRole('heading', { name: 'My working hours' })).toBeNull();
   });
 });

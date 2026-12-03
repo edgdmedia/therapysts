@@ -5,7 +5,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { CalendarService } from '../calendar/calendar.service';
 import { ConsultService } from './consult.service';
 import { assertWithinMonthlyLimit } from './booking-limits';
-import { assertFreeElsewhere } from './across-practices';
+import { NOT_FREE, TAKEN, holdDiary } from './across-practices';
 import { lagosTomorrowStart } from '../../common/lagos-time';
 import { paidAmount, parseStaffPayment, paymentsAllowed, payLinkToken, payLinkTokenValid, staffLinkHold } from './staff-booking-rules';
 import { allowedFormats, asFormat, priceFor } from './formats';
@@ -222,7 +222,6 @@ export class StaffBookingService {
     const now = new Date();
     const plans = [];
     for (const t of times) plans.push(await this.planTime(tenantId, actorProfileId, dto, payment, ctx, t, now));
-    for (const p of plans) await assertFreeElsewhere(this.prisma, tenantId, providerId, p.time.startsAt, p.time.endsAt);
 
     // §5.5: a session today (Lagos time) is never blocked by the month's
     // limit, though it counts; future ones follow the limit, together.
@@ -490,6 +489,8 @@ export class StaffBookingService {
     practitionerName: string,
     timeZone: string,
   ): Promise<bigint> {
+    // One diary per person: holds this therapist at every practice until commit.
+    await holdDiary(tx, this.prisma, tenantId, providerId, time.startsAt, time.endsAt, time.kind === 'slot' ? TAKEN : NOT_FREE);
     if (time.kind === 'slot') {
       const claimed = await tx.consultAvailability.updateMany({
         where: { id: time.slotId, tenantId, isActive: true },
@@ -498,10 +499,6 @@ export class StaffBookingService {
       if (claimed.count === 0) throw new BadRequestException('That time is no longer open. Choose another.');
       return time.slotId;
     }
-
-    // One custom booking at a time per practitioner, for this transaction.
-    const lockKey = `staff-booking:${tenantId}:${providerId}`;
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
 
     // Close overlapping open slots FIRST. This update waits on any public
     // booking mid-claim of one of them, so the clash check below, which runs

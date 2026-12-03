@@ -50,6 +50,7 @@ function makeService({
         ...data,
       })),
     },
+    consultTherapistProfile: { create: vi.fn().mockResolvedValue({}) },
   };
 
   const prisma: any = {
@@ -97,6 +98,19 @@ describe('AuthService.claimInvite', () => {
     it('treats the address as verified, since the invite reached it', async () => {
       await service.claimInvite(dto);
       expect(tx.profile.create.mock.calls[0][0].data.emailVerified).toBe(true);
+    });
+
+    it('gives an invited therapist their therapist record in the practice', async () => {
+      await service.claimInvite(dto);
+      expect(tx.consultTherapistProfile.create).toHaveBeenCalledWith({
+        data: { tenantId: TENANT, profileId: 40n, bookingEmail: 'segun@practice.ng', notificationEmail: 'segun@practice.ng' },
+      });
+    });
+
+    it('gives no therapist record to a receptionist', async () => {
+      const r = makeService({ invite: { id: 77n, tenantId: TENANT, email: 'desk@practice.ng', role: 'RECEPTIONIST', expiresAt: new Date(Date.now() + 86400000) } });
+      await r.service.claimInvite(dto);
+      expect(r.tx.consultTherapistProfile.create).not.toHaveBeenCalled();
     });
 
     it('signs the claimant in', async () => {

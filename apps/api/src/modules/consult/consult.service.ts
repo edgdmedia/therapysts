@@ -1,5 +1,5 @@
 import { offeringByService, offeringTherapists, offers, setOfferingTherapists } from './service-therapists';
-import { assertFreeElsewhere, assertHoursFreeElsewhere, busyElsewhere, clashes, myHoursAcross, mySessionsAcross } from './across-practices';
+import { TAKEN, busyElsewhere, clashes, holdDiary, mySessionsAcross, personProfiles } from './across-practices';
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
 import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Logger, Optional } from '@nestjs/common';
@@ -19,10 +19,12 @@ import { decryptNoteFields } from '../../common/field-encryption';
 import { cleanImageUrl } from '../tenant/tenant.service';
 import { holdExpiry, ManualPaymentService, transferReference } from './manual-payment.service';
 import { allowedFormats, asFormat, listPrice, mapsLink, priceFor, timeErrors, type Format } from './formats';
-import { slotsFromPattern, timesInHours, type WeeklyTime } from './hours';
+import { rangeOf, slotsFromPattern, timesInHours, weekFromHours, type WeeklyTime } from './hours';
 import { BookingNotifier } from '../notifications/booking-notifier.service';
 import { BookingPaymentSettler } from '../billing/booking-payment-settler.service';
 import { onlineHoldExpiry } from './online-hold';
+import { pickTherapist } from './any-therapist';
+import { lagosWeekStart } from '../../common/lagos-time';
 import { returnPlanSessionOnCancel } from './plan-session-rules';
 import { assertWithinMonthlyLimit, monthlyLimitReached } from './booking-limits';
 import { PLAN_SELECT } from '../entitlements/entitlements';
@@ -570,6 +572,7 @@ export class ConsultService {
         durationMinutes: s.durationMinutes,
         priceKobo: s.priceKobo.toString(),
         isActive: s.isActive,
+        anyTherapist: Boolean((s as any).anyTherapist),
         formats: ((s as any).formats ?? []).filter((f: any) => f.isActive).map((f: any) => this.formatView(f)),
       }))
       // A service with no active format is not on offer, whatever its own
@@ -634,6 +637,7 @@ export class ConsultService {
     durationMinutes?: number | string;
     priceKobo?: number | string;
     isActive?: boolean;
+    anyTherapist?: boolean;
   }) {
     const data: {
       title?: string;
@@ -641,6 +645,7 @@ export class ConsultService {
       durationMinutes?: number;
       priceKobo?: bigint;
       isActive?: boolean;
+      anyTherapist?: boolean;
     } = {};
 
     if (dto.title !== undefined) {
@@ -665,6 +670,7 @@ export class ConsultService {
       data.priceKobo = BigInt(raw);
     }
     if (dto.isActive !== undefined) data.isActive = Boolean(dto.isActive);
+    if (dto.anyTherapist !== undefined) data.anyTherapist = dto.anyTherapist === true;
     return data;
   }
 
@@ -675,6 +681,7 @@ export class ConsultService {
     durationMinutes: number;
     priceKobo: bigint;
     isActive: boolean;
+    anyTherapist?: boolean;
     formats?: Array<{ format: string; priceKobo: bigint; isActive: boolean }>;
   }) {
     return {
@@ -684,6 +691,7 @@ export class ConsultService {
       durationMinutes: s.durationMinutes,
       priceKobo: s.priceKobo.toString(),
       isActive: s.isActive,
+      anyTherapist: Boolean(s.anyTherapist),
       formats: (s.formats ?? []).map((f) => this.formatView(f)),
     };
   }
@@ -742,7 +750,7 @@ export class ConsultService {
   async updateService(
     tenantId: bigint,
     serviceId: bigint,
-    dto: { title?: string; description?: string | null; durationMinutes?: number; priceKobo?: number | string; isActive?: boolean },
+    dto: { title?: string; description?: string | null; durationMinutes?: number; priceKobo?: number | string; isActive?: boolean; anyTherapist?: boolean },
   ) {
     const existing = await this.prisma.consultService.findFirst({ where: { id: serviceId, tenantId } });
     if (!existing) throw new NotFoundException('That service could not be found.');
@@ -770,11 +778,6 @@ export class ConsultService {
     });
     const formats = await this.prisma.consultServiceFormat.findMany({ where: { serviceId: existing.id } });
     return this.serviceView({ ...updated, formats });
-  }
-
-  /** My working week in every practice I work at, overlaps marked. */
-  myHoursAcross(userId: bigint) {
-    return myHoursAcross(this.prisma, userId);
   }
 
   /** My sessions in every practice I work at, from `from` (YYYY-MM-DD, Lagos) for up to 42 days. */
@@ -936,12 +939,9 @@ export class ConsultService {
         where: { tenantId_profileId: { tenantId, profileId: providerProfileId } },
         select: { sessionLengthMinutes: true, gapMinutes: true },
       }),
-      this.prisma.therapistWeeklyTime.findMany({ where: { tenantId, profileId: providerProfileId }, orderBy: [{ weekday: 'asc' }, { start: 'asc' }] }),
+      this.weeklyFor(tenantId, providerProfileId, { includeAnyPractice: false }),
       this.prisma.practiceLocation.findMany({ where: { tenantId }, select: { id: true, name: true, city: true } }),
-      this.prisma.timeOff.findMany({
-        where: { tenantId, profileId: providerProfileId },
-        orderBy: [{ startsOn: 'asc' }, { endsOn: 'asc' }],
-      }),
+      this.timeOffOf(tenantId, providerProfileId),
     ]);
 
     const bookedIds = slots.length
@@ -1022,10 +1022,7 @@ export class ConsultService {
    */
   async listTimeOff(tenantId: bigint, providerProfileId: bigint) {
     const [timeOff, bookings] = await Promise.all([
-      this.prisma.timeOff.findMany({
-        where: { tenantId, profileId: providerProfileId },
-        orderBy: [{ startsOn: 'asc' }, { endsOn: 'asc' }],
-      }),
+      this.timeOffOf(tenantId, providerProfileId),
       this.prisma.consultBooking.findMany({
         where: {
           tenantId,
@@ -1085,9 +1082,10 @@ export class ConsultService {
       },
     });
 
-    // Close the open times on those days. Booked times stay where they are so
-    // the therapist can move them deliberately.
-    await this.closeOpenTimes(tenantId, providerProfileId, startsOn, endsOn);
+    // Close the open times on those days at every practice the person works
+    // at. Booked times stay where they are so the therapist can move them
+    // deliberately.
+    for (const p of await this.practicesOf(tenantId, providerProfileId)) await this.closeOpenTimes(p.tenantId, p.id, startsOn, endsOn);
 
     const payload = await this.listTimeOff(tenantId, providerProfileId);
     return {
@@ -1102,13 +1100,15 @@ export class ConsultService {
   }
 
   async deleteTimeOff(tenantId: bigint, providerProfileId: bigint, timeOffId: bigint) {
+    // Time off is the person's: it may have been entered at another practice.
+    const mine = await this.practicesOf(tenantId, providerProfileId);
     const deleted = await this.prisma.timeOff.deleteMany({
-      where: { id: timeOffId, tenantId, profileId: providerProfileId },
+      where: mine.length > 1 ? { id: timeOffId, profileId: { in: mine.map((p) => p.id) } } : { id: timeOffId, tenantId, profileId: providerProfileId },
     });
     if (deleted.count === 0) throw new NotFoundException('Time off not found');
 
-    // Reopen the days that are no longer covered by any time off.
-    await this.regenerateFromPattern(tenantId, providerProfileId);
+    // Reopen the days that are no longer covered by any time off, everywhere.
+    for (const p of mine) await this.regenerateFromPattern(p.tenantId, p.id);
     return this.listTimeOff(tenantId, providerProfileId);
   }
 
@@ -1136,12 +1136,54 @@ export class ConsultService {
 
   /** Whether a time falls on one of the therapist's days off. */
   private async isAway(tenantId: bigint, providerProfileId: bigint, moment: Date): Promise<boolean> {
-    const away = await this.prisma.timeOff.findMany({
-      where: { tenantId, profileId: providerProfileId },
-      select: { startsOn: true, endsOn: true },
-    });
-    return inAwayPeriod(away, moment);
+    return inAwayPeriod(await this.timeOffOf(tenantId, providerProfileId), moment);
   }
+
+  /**
+   * The person's time off, entered at any of their practices: leave applies
+   * everywhere. Only reaches across once the profile is confirmed to be this
+   * practice's; otherwise it reads this practice's rows alone.
+   */
+  private async timeOffOf(tenantId: bigint, providerProfileId: bigint) {
+    const mine = await this.practicesOf(tenantId, providerProfileId);
+    return this.prisma.timeOff.findMany({
+      where: mine.length > 1 ? { profileId: { in: mine.map((p) => p.id) } } : { tenantId, profileId: providerProfileId },
+      orderBy: [{ startsOn: 'asc' }, { endsOn: 'asc' }],
+    });
+  }
+
+  /**
+   * Every practice profile of this therapist, once the profile is confirmed
+   * to be this practice's; otherwise (no login, or not ours) just this one.
+   */
+  private async practicesOf(tenantId: bigint, providerProfileId: bigint): Promise<{ id: bigint; tenantId: bigint }[]> {
+    const mine = await personProfiles(this.prisma, providerProfileId);
+    return mine.some((p) => p.id === providerProfileId && p.tenantId === tenantId) ? mine : [{ id: providerProfileId, tenantId }];
+  }
+
+  /**
+   * The repeating week this practice offers for a therapist: the person's
+   * hours for this practice (and, unless asked not to, for any practice), cut
+   * with this practice's session length and gap. A profile with no login
+   * still reads its old per-practice weekly times.
+   */
+  private async weeklyFor(tenantId: bigint, providerProfileId: bigint, opts: { includeAnyPractice: boolean }) {
+    const [me, therapist] = await Promise.all([
+      this.prisma.profile.findFirst({ where: { id: providerProfileId }, select: { userId: true } }),
+      this.prisma.consultTherapistProfile.findUnique({
+        where: { tenantId_profileId: { tenantId, profileId: providerProfileId } },
+        select: { sessionLengthMinutes: true, gapMinutes: true },
+      }),
+    ]);
+    if (!me?.userId) {
+      return this.prisma.therapistWeeklyTime.findMany({ where: { tenantId, profileId: providerProfileId }, orderBy: [{ weekday: 'asc' }, { start: 'asc' }] });
+    }
+    const rows = await this.prisma.therapistHours.findMany({
+      where: { userId: me.userId, OR: opts.includeAnyPractice ? [{ tenantId }, { tenantId: null }] : [{ tenantId }] },
+    });
+    return weekFromHours(rows, therapist?.sessionLengthMinutes ?? 50, therapist?.gapMinutes ?? 10);
+  }
+
 
   /**
    * Refuses a time on a day off. Shared with the staff booking and reschedule
@@ -1201,10 +1243,28 @@ export class ConsultService {
       const errs = timeErrors({ formats: t.formats, locationId: t.locationId }, tf, activeIds);
       if (errs.length) throw new BadRequestException(`${DAY_NAMES[t.weekday] ?? t.weekday} ${t.start}: ${errs[0]}`);
     }
-    await assertHoursFreeElsewhere(this.prisma, tenantId, providerProfileId, weekly, length);
 
+    // One diary per person: this page edits the hours marked for this
+    // practice. "Any practice" hours are edited on the person's own page.
+    const owner = await this.prisma.profile.findFirst({ where: { id: providerProfileId }, select: { userId: true } });
+    if (owner?.userId) {
+      await this.prisma.therapistHours.deleteMany({ where: { userId: owner.userId, tenantId } });
+      if (weekly.length) {
+        await this.prisma.therapistHours.createMany({
+          data: weekly.map((t) => ({
+            userId: owner.userId!,
+            tenantId,
+            weekday: t.weekday,
+            ...rangeOf(t.start, length),
+            allowsOnline: t.formats.includes('ONLINE'),
+            allowsInPerson: t.formats.includes('IN_PERSON'),
+            locationId: t.locationId,
+          })),
+        });
+      }
+    }
     await this.prisma.therapistWeeklyTime.deleteMany({ where: { tenantId, profileId: providerProfileId } });
-    if (weekly.length) {
+    if (weekly.length && !owner?.userId) {
       await this.prisma.therapistWeeklyTime.createMany({
         data: weekly.map((t) => ({
           tenantId,
@@ -1230,6 +1290,118 @@ export class ConsultService {
     return this.getTherapistAvailability(tenantId, providerProfileId);
   }
 
+  /** The practices I work at as a therapist, with what each lets me offer there. */
+  private async myPractices(userId: bigint) {
+    const rows = await this.prisma.consultTherapistProfile.findMany({
+      where: { profile: { userId, status: 'active' }, tenant: { isActive: true } },
+      select: {
+        profileId: true,
+        tenantId: true,
+        sessionLengthMinutes: true,
+        gapMinutes: true,
+        offersOnline: true,
+        offersInPerson: true,
+        tenant: { select: { name: true } },
+        profile: { select: { firstName: true, lastName: true } },
+        workLocations: { select: { location: { select: { id: true, name: true, isActive: true } } } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((r) => ({ ...r, locations: r.workLocations.map((w) => w.location).filter((l) => l.isActive) }));
+  }
+
+  /** One diary per person: all my working hours, for every practice and for any practice. */
+  async myHours(userId: bigint) {
+    const [practices, hours] = await Promise.all([
+      this.myPractices(userId),
+      this.prisma.therapistHours.findMany({ where: { userId }, orderBy: [{ weekday: 'asc' }, { start: 'asc' }] }),
+    ]);
+    const mine = new Set(practices.map((p) => p.tenantId.toString()));
+    return {
+      practices: practices.map((p) => ({
+        tenantId: p.tenantId.toString(),
+        name: p.tenant.name,
+        sessionLengthMinutes: p.sessionLengthMinutes,
+        gapMinutes: p.gapMinutes,
+        offersOnline: p.offersOnline,
+        offersInPerson: p.offersInPerson,
+        locations: p.locations.map((l) => ({ id: l.id.toString(), name: l.name })),
+      })),
+      // Hours kept for a practice I have since left are not shown or offered.
+      hours: hours
+        .filter((h) => h.tenantId === null || mine.has(h.tenantId.toString()))
+        .map((h) => ({
+          weekday: h.weekday,
+          start: h.start,
+          end: h.end,
+          tenantId: h.tenantId?.toString() ?? null,
+          formats: [h.allowsOnline && 'ONLINE', h.allowsInPerson && 'IN_PERSON'].filter(Boolean) as Format[],
+          locationId: h.locationId?.toString() ?? null,
+        })),
+    };
+  }
+
+  /**
+   * Replaces all my working hours, then rebuilds open times at every practice
+   * I work at. A block names one of my practices or none ("any practice",
+   * online only); in person needs a place I work at in that practice.
+   */
+  async replaceMyHours(userId: bigint, dto: { hours?: unknown }) {
+    const input = Array.isArray(dto?.hours) ? dto.hours : null;
+    if (!input) throw new BadRequestException('Send your hours as a list.');
+    if (input.length > 200) throw new BadRequestException('That is more blocks than a week can hold. Combine some.');
+    const practices = await this.myPractices(userId);
+    if (!practices.length) throw new ForbiddenException('You are not a therapist at any practice yet.');
+    const byTenant = new Map(practices.map((p) => [p.tenantId.toString(), p]));
+    const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+    const rows = input.map((raw: any) => {
+      const weekday = Number(raw?.weekday);
+      const start = String(raw?.start ?? '');
+      const end = String(raw?.end ?? '');
+      const day = DAY_NAMES[weekday];
+      if (!Number.isInteger(weekday) || !day) throw new BadRequestException('Choose a day for every block.');
+      if (!hhmm.test(start) || !hhmm.test(end)) throw new BadRequestException(`${day}: enter times as hours and minutes.`);
+      if (end <= start) throw new BadRequestException(`${day} ${start}: the end must be after the start.`);
+      const formats = (Array.isArray(raw?.formats) ? raw.formats : []).map(asFormat).filter(Boolean) as Format[];
+      const tenantKey = raw?.tenantId == null || raw.tenantId === '' ? null : String(raw.tenantId);
+      if (tenantKey === null) {
+        if (!formats.length) throw new BadRequestException(`${day} ${start}: choose online.`);
+        if (formats.includes('IN_PERSON')) {
+          throw new BadRequestException(`${day} ${start}: hours for any practice are online only. Choose a practice for in-person hours.`);
+        }
+        return { userId, tenantId: null, weekday, start, end, allowsOnline: true, allowsInPerson: false, locationId: null };
+      }
+      const practice = byTenant.get(tenantKey);
+      if (!practice) throw new BadRequestException(`${day} ${start}: choose one of your practices.`);
+      const locationId = formats.includes('IN_PERSON') && /^\d{1,18}$/.test(String(raw?.locationId ?? '')) ? BigInt(String(raw.locationId)) : null;
+      const name = [practice.profile?.firstName, practice.profile?.lastName].filter(Boolean).join(' ') || 'You';
+      const errs = timeErrors(
+        { formats, locationId },
+        { offersOnline: practice.offersOnline, offersInPerson: practice.offersInPerson, locationIds: practice.locations.map((l) => l.id), name },
+        practice.locations.map((l) => l.id),
+      );
+      if (errs.length) throw new BadRequestException(`${day} ${start} at ${practice.tenant.name}: ${errs[0]}`);
+      return {
+        userId,
+        tenantId: practice.tenantId,
+        weekday,
+        start,
+        end,
+        allowsOnline: formats.includes('ONLINE'),
+        allowsInPerson: formats.includes('IN_PERSON'),
+        locationId,
+      };
+    });
+
+    await this.prisma.$transaction([
+      this.prisma.therapistHours.deleteMany({ where: { userId } }),
+      this.prisma.therapistHours.createMany({ data: rows }),
+    ]);
+    for (const p of practices) await this.regenerateFromPattern(p.tenantId, p.profileId);
+    return this.myHours(userId);
+  }
+
   /**
    * Rebuilds the next 28 days of open slots from the stored weekly pattern.
    * Booked slots and one-off changes are never deleted, and no generated slot
@@ -1253,11 +1425,8 @@ export class ConsultService {
       },
     });
 
-    const weekly = await this.prisma.therapistWeeklyTime.findMany({ where: { tenantId, profileId: providerProfileId } });
-    const timeOff = await this.prisma.timeOff.findMany({
-      where: { tenantId, profileId: providerProfileId },
-      select: { startsOn: true, endsOn: true },
-    });
+    const weekly = await this.weeklyFor(tenantId, providerProfileId, { includeAnyPractice: true });
+    const timeOff = await this.timeOffOf(tenantId, providerProfileId);
     const kept = await this.prisma.consultAvailability.findMany({
       where: {
         tenantId,
@@ -1350,6 +1519,47 @@ export class ConsultService {
     return { id: slotId.toString(), customised: true };
   }
 
+  /**
+   * Decision 9: the client chose a time, not a person. Of the therapists free
+   * then (the same times the booking page lists), the practice assigns one:
+   * see pickTherapist. Only for a service that allows it; otherwise, or when
+   * nobody is free any more, the time the client picked is booked as usual.
+   */
+  private async anyTherapistTime(tenantId: bigint, clientProfileId: bigint, availabilityId: bigint, serviceId: bigint, format?: string): Promise<bigint> {
+    const [service, picked] = await Promise.all([
+      this.prisma.consultService.findFirst({ where: { id: serviceId, tenantId, isActive: true }, select: { anyTherapist: true } }),
+      this.prisma.consultAvailability.findFirst({ where: { id: availabilityId, tenantId }, select: { startsAt: true } }),
+    ]);
+    if (!service?.anyTherapist || !picked) return availabilityId;
+    const at = picked.startsAt.toISOString();
+    const free = (await this.getPublicAvailability(tenantId, undefined, serviceId, format)).filter((s) => s.startsAt === at);
+    if (free.length === 0) return availabilityId;
+    const ids = [...new Set(free.map((s) => s.providerProfileId))];
+    const weekStart = lagosWeekStart(picked.startsAt);
+    const [last, week] = await Promise.all([
+      this.prisma.consultBooking.findFirst({
+        where: { tenantId, clientProfileId, status: { not: 'CANCELLED' } },
+        orderBy: { createdAt: 'desc' },
+        select: { availability: { select: { providerProfileId: true } } },
+      }),
+      this.prisma.consultBooking.findMany({
+        where: {
+          tenantId,
+          status: { not: 'CANCELLED' },
+          availability: { providerProfileId: { in: ids.map(BigInt) }, startsAt: { gte: weekStart, lt: new Date(weekStart.getTime() + 7 * 86_400_000) } },
+        },
+        select: { availability: { select: { providerProfileId: true } } },
+      }),
+    ]);
+    const counts = new Map<string, number>();
+    for (const b of week) {
+      const id = String(b.availability?.providerProfileId);
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    const who = pickTherapist(ids, last?.availability ? String(last.availability.providerProfileId) : null, counts);
+    return BigInt(free.find((s) => s.providerProfileId === who)!.id);
+  }
+
   async createBooking(tenantId: bigint, clientProfileId: bigint, dto: {
     serviceId: string;
     availabilityId: string;
@@ -1359,6 +1569,9 @@ export class ConsultService {
     paymentMethod?: string;
     /** The client notice shown and the boxes ticked (GAID Art. 18(1)). */
     consent?: GivenConsent;
+    /** The client chose a time with "any available therapist": the practice assigns one. */
+    anyTherapist?: boolean;
+    format?: string;
   }, device?: DeviceInfo) {
     // Checked before anything else: a malformed id used to crash deep inside
     // the transaction and reach the client as a 500.
@@ -1376,7 +1589,10 @@ export class ConsultService {
     // held or payment started. A client who already gave it here is not asked again.
     await this.consents?.requireClient(tenantId, clientProfileId, dto.consent, 'checkbox_booking', device);
     const serviceId = BigInt(dto.serviceId);
-    const availabilityId = BigInt(dto.availabilityId);
+    const availabilityId =
+      dto.anyTherapist === true
+        ? await this.anyTherapistTime(tenantId, clientProfileId, BigInt(dto.availabilityId), serviceId, dto.format)
+        : BigInt(dto.availabilityId);
 
     // Verify availability slot exists and is active
     const slot = await this.prisma.consultAvailability.findFirst({
@@ -1410,12 +1626,6 @@ export class ConsultService {
     // Clinic teams: checked here, never trusted from the page.
     if (!offers(await offeringTherapists(this.prisma, tenantId, service.id), slot.providerProfileId)) {
       throw new BadRequestException('That therapist does not offer this service. Please choose another time.');
-    }
-    // Booked at another of the therapist's practices since the times were shown.
-    const elsewhere = await busyElsewhere(this.prisma, tenantId, [slot.providerProfileId], slot.startsAt, slot.endsAt);
-    if (clashes(elsewhere.get(String(slot.providerProfileId)), slot.startsAt, slot.endsAt)) {
-      // Worded like the other taken-time refusals, so the wizard shows "time was just booked".
-      throw new BadRequestException('The selected time slot is no longer available');
     }
     if (
       !slot.service &&
@@ -1485,6 +1695,9 @@ export class ConsultService {
       format: string; location: { id: bigint; name: string; address: string; city: string; directions: string | null; mapsUrl: string } | null;
       reference: string | null; holdExpiresAt: string | null; manualPayment: unknown; forms?: unknown[];
     } = await this.prisma.$transaction(async (tx) => {
+      // One diary per person: no other practice books this therapist meanwhile.
+      // Worded like the other taken-time refusals, so the wizard shows "time was just booked".
+      await holdDiary(tx, this.prisma, tenantId, slot.providerProfileId, slot.startsAt, slot.endsAt, 'The selected time slot is no longer available');
       // Claim the slot first, with the condition in the UPDATE itself.
       //
       // The availability check above runs outside this transaction, so two
@@ -1710,7 +1923,7 @@ export class ConsultService {
         ...(where.clientEmail ? { client: { email: where.clientEmail } } : {}),
         OR: [{ status: 'PENDING_PAYMENT' }, { status: 'CANCELLED', holdReleasedAt: { not: null } }],
       },
-      include: { service: true, client: true, availability: { select: { startsAt: true, createdForBooking: true } } },
+      include: { service: true, client: true, availability: { select: { startsAt: true, endsAt: true, providerProfileId: true, createdForBooking: true } } },
     });
     if (!booking) throw new NotFoundException('Pending payment booking not found');
 
@@ -1719,6 +1932,12 @@ export class ConsultService {
 
     if (booking.status === 'CANCELLED') {
       const reclaimed = await this.prisma.$transaction(async (tx) => {
+        // The hour may have gone at another of the therapist's practices meanwhile.
+        const elsewhere = await holdDiary(tx, this.prisma, tenantId, booking.availability.providerProfileId, booking.availability.startsAt, booking.availability.endsAt, TAKEN).then(
+          () => false,
+          () => true,
+        );
+        if (elsewhere) return false;
         const free = booking.availability.createdForBooking
           ? (await tx.consultBooking.count({ where: { availabilityId: booking.availabilityId, status: { not: 'CANCELLED' } } })) === 0
           : (await tx.consultAvailability.updateMany({ where: { id: booking.availabilityId, isActive: true }, data: { isActive: false } })).count === 1;
@@ -1980,7 +2199,6 @@ export class ConsultService {
     if (await this.isAway(tenantId, target.providerProfileId, target.startsAt)) {
       throw new BadRequestException('The practice is away on that day. Choose another time.');
     }
-    await assertFreeElsewhere(this.prisma, tenantId, target.providerProfileId, target.startsAt, target.endsAt, 'That time is no longer available');
     // SET-06: the move keeps the format that was bought; it never changes it
     // silently. Rows predating the flags read as online, as they were.
     const boughtFormat = asFormat((booking as { format?: string | null }).format ?? 'ONLINE') ?? 'ONLINE';
@@ -1994,6 +2212,7 @@ export class ConsultService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      await holdDiary(tx, this.prisma, tenantId, target.providerProfileId, target.startsAt, target.endsAt, TAKEN);
       const claimed = await tx.consultAvailability.updateMany({
         where: { id: target.id, tenantId, isActive: true },
         data: { isActive: false },

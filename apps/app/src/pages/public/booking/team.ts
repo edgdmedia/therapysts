@@ -55,3 +55,39 @@ export function findTherapist(therapists: PublicTherapist[], handle: string | nu
   if (!h) return null;
   return therapists.find((t) => t.publicUsername?.toLowerCase() === h || t.profileHandle?.toLowerCase() === h) ?? null;
 }
+
+/** The chooser's "Any available therapist", for a service that allows it. */
+export const ANY_THERAPIST = 'any';
+
+/**
+ * "Any available therapist": one time per start, offering every format some
+ * free therapist offers then. The id names the start, not a therapist's time:
+ * the practice assigns who when booking (see `anyTimeId`).
+ */
+export function anyTherapistSlots(slots: Slot[]): Slot[] {
+  const byStart = new Map<string, Slot>();
+  const mixedRooms = new Set<string>();
+  for (const s of slots) {
+    const seen = byStart.get(s.startsAt);
+    const formats = s.formats ?? (s.channel === 'IN_PERSON' ? ['IN_PERSON' as const] : ['ONLINE' as const]);
+    if (!seen) {
+      byStart.set(s.startsAt, { ...s, id: `any-${s.startsAt}`, providerProfileId: undefined, therapistName: 'Any available therapist', therapistTitle: null, avatarUrl: null, formats });
+      continue;
+    }
+    seen.formats = (['ONLINE', 'IN_PERSON'] as const).filter((f) => seen.formats!.includes(f) || formats.includes(f));
+    // Different rooms at the same time: the place comes with whoever is assigned.
+    if (s.location && !mixedRooms.has(s.startsAt)) {
+      if (!seen.location) seen.location = s.location;
+      else if (seen.location.name !== s.location.name) {
+        seen.location = null;
+        mixedRooms.add(s.startsAt);
+      }
+    }
+  }
+  return [...byStart.values()];
+}
+
+/** A real time behind an "any" time, for the booking request; null once all are taken. */
+export function anyTimeId(slots: Slot[], merged: Pick<Slot, 'startsAt'>): string | null {
+  return slots.find((s) => s.startsAt === merged.startsAt)?.id ?? null;
+}

@@ -127,6 +127,10 @@ export class LocationsService {
       where: { locationId: id },
       data: { allowsInPerson: false, locationId: null },
     });
+    const hours = await this.prisma.therapistHours.updateMany({
+      where: { locationId: id },
+      data: { allowsInPerson: false, locationId: null },
+    });
     const open = await this.prisma.consultAvailability.updateMany({
       where: { tenantId, locationId: id, isActive: true, startsAt: { gte: new Date() } },
       data: { allowsInPerson: false, locationId: null },
@@ -138,6 +142,9 @@ export class LocationsService {
     await this.prisma.therapistWeeklyTime.deleteMany({
       where: { locationId: null, allowsInPerson: false, allowsOnline: false },
     });
-    return { deactivated: true, changedTimes: weekly.count + open.count };
+    await this.prisma.therapistHours.deleteMany({
+      where: { tenantId, locationId: null, allowsInPerson: false, allowsOnline: false },
+    });
+    return { deactivated: true, changedTimes: weekly.count + hours.count + open.count };
   }
 }

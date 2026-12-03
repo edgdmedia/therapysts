@@ -13,7 +13,8 @@ import { decryptField, decryptNoteFields, encryptField } from '../../common/fiel
 import { normaliseRichInput } from '../../common/rich-text';
 import { returnPlanSessionOnCancel } from './plan-session-rules';
 import { clientPaymentHistory } from './client-payments';
-import { assertFreeElsewhere } from './across-practices';
+import { TAKEN, holdDiary } from './across-practices';
+import { offeringTherapists, offers } from './service-therapists';
 
 export interface SessionActor {
   profileId: bigint;
@@ -215,7 +216,8 @@ export class SessionDirectoryService {
   }
 
   /**
-   * Staff move a session to another open slot of the same practitioner. With
+   * Staff move a session to another open slot: the same practitioner's, or,
+   * for the front desk, another therapist who offers the service. With
    * `toOwnSlot`, the slot may instead be the actor's own: how an owner takes
    * over a session from a therapist who is about to be paused (§5.4a).
    */
@@ -251,7 +253,12 @@ export class SessionDirectoryService {
       if (opts.toOwnSlot) {
         if (slot.providerProfileId !== actor.profileId) throw new BadRequestException('Pick one of your own open times.');
       } else if (slot.providerProfileId !== oldSlot?.providerProfileId) {
-        throw new BadRequestException('Pick an open time from the same practitioner.');
+        // The front desk may hand the session to another therapist who offers
+        // the service (decision 9: staff reassign); a therapist may not.
+        if (!actor.viewAll) throw new BadRequestException('Pick an open time from the same practitioner.');
+        if (!offers(await offeringTherapists(tx, tenantId, b.serviceId), slot.providerProfileId)) {
+          throw new BadRequestException("That therapist doesn't offer this service. Choose another.");
+        }
       }
       if (slot.serviceId !== null && slot.serviceId !== b.serviceId) {
         throw new BadRequestException('That time is kept for a different service. Choose another.');
@@ -262,7 +269,7 @@ export class SessionDirectoryService {
         select: { id: true },
       });
       if (away) throw new BadRequestException('The practice is away on that day. Choose another time.');
-      await assertFreeElsewhere(this.prisma, tenantId, slot.providerProfileId, slot.startsAt, slot.endsAt);
+      await holdDiary(tx, this.prisma, tenantId, slot.providerProfileId, slot.startsAt, slot.endsAt, TAKEN);
       // SET-06: a move keeps the bought format; the place comes with the time.
       if (b.format === 'IN_PERSON' && (!slot.allowsInPerson || !slot.locationId)) {
         throw new BadRequestException("That time isn't available in person. Choose another.");
@@ -320,10 +327,8 @@ export class SessionDirectoryService {
       select: { id: true },
     });
     if (away) throw new BadRequestException('The practice is away on that day. Choose another time.');
-    await assertFreeElsewhere(this.prisma, tenantId, providerId, startsAt, endsAt);
-
-    const lockKey = `staff-booking:${tenantId}:${providerId}`;
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+    // One diary per person: holds this therapist at every practice until commit.
+    await holdDiary(tx, this.prisma, tenantId, providerId, startsAt, endsAt);
 
     // The old time goes back first, so that if it overlaps the new time the
     // close below shuts it again.
@@ -433,9 +438,8 @@ export class SessionDirectoryService {
       if (slot.startsAt > new Date()) {
         const wanted = new Date(slot.startsAt.getTime() + service.durationMinutes * 60_000);
         if (wanted > slot.endsAt) {
-          // The same lock as a staff custom time, so the two cannot double-book.
-          const lockKey = `staff-booking:${tenantId}:${slot.providerProfileId}`;
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+          // The same per-person lock as every booking, so the added stretch cannot double-book.
+          await holdDiary(tx, this.prisma, tenantId, slot.providerProfileId, slot.endsAt, wanted);
           // Close open times in the added stretch FIRST, so a public booking
           // mid-claim of one commits before the clash check below reads it.
           await tx.consultAvailability.updateMany({

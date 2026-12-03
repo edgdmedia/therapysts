@@ -321,6 +321,34 @@ describe('BookingWizardPage', () => {
       expect(wed.disabled || wed.getAttribute('aria-disabled') === 'true').toBe(true);
     });
 
+    // Decision 9: the client picks a time; the practice assigns who.
+    it('"Any available therapist" shows everyone’s times once each and leaves the choice to the practice', async () => {
+      network({ services: [{ ...kids, anyTherapist: true }, adults], slots: [...slots, at('14', '80', '2026-10-06T10:30:00Z', 'Tobi Bankole')], therapists: team });
+      paystack('onSuccess');
+      post.mockImplementation(async (url: string) => {
+        if (url === '/v1/consult/public/bookings') return { ...booked, therapistName: 'Tobi Bankole' };
+        if (url === '/v1/consult/public/bookings/900/confirm-payment') return { status: 'CONFIRMED' };
+        throw new Error(`unexpected ${url}`);
+      });
+      renderWithApp(<BookingWizardPage />, { route: '/book' });
+      fireEvent.click(await screen.findByRole('button', { name: /Child & adolescent therapy/ }));
+      fireEvent.click(cta('Continue'));
+      const group = await screen.findByRole('group', { name: 'Choose your therapist' });
+      fireEvent.click(within(group).getByLabelText(/Any available therapist/));
+      expect((await screen.findByText(/Times with/)).textContent).toContain('any available therapist');
+      expect((screen.getByRole('button', { name: /Wed, 7 Oct/ }) as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: /Tue, 6 Oct/ }));
+      expect(screen.getAllByRole('button', { name: /11:30 AM/ })).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: /11:30 AM/ }));
+      fireEvent.click(cta('Continue'));
+      await screen.findByRole('heading', { name: 'Your details' });
+      fireEvent.click(cta('Continue to payment'));
+      await screen.findByRole('heading', { name: 'Review and pay' });
+      fireEvent.click(cta('Pay ₦30,000'));
+      expect(await screen.findByRole('heading', { name: "You're booked" })).toBeTruthy();
+      expect(post).toHaveBeenCalledWith('/v1/consult/public/bookings', expect.objectContaining({ serviceId: '3', availabilityId: '11', anyTherapist: true }));
+    });
+
     it('goes straight to the times when only one therapist offers the service', async () => {
       network({ services: [kids, adults], slots, therapists: team });
       renderWithApp(<BookingWizardPage />, { route: '/book' });

@@ -153,6 +153,7 @@ describe('a staff invitation', () => {
       consultPendingInvite: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
       user: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn(async ({ data }: any) => ({ id: 30n, ...data })) },
       profile: { create: vi.fn(async ({ data }: any) => ({ id: 40n, userId: 30n, ...data })) },
+      consultTherapistProfile: { create: vi.fn().mockResolvedValue({}) },
       consent: table,
     };
     const prisma: any = {

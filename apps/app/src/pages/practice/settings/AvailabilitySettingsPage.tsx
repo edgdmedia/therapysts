@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Info, Plus, Save } from 'lucide-react';
 import { Button, Card, Eyebrow, Page, PageHeader, SegmentedControl, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { cachedPractices } from '../../../components/shell/practiceList';
 import { formatClock } from '../../../utils/displayFormat';
 import { VideoRoomOpensSetting } from '../../../components/settings/VideoRoomOpensSetting';
 
@@ -395,6 +396,12 @@ export function AvailabilitySettingsPage() {
             <Card padding="p-5" className="space-y-1">
               <Eyebrow>WEEKLY HOURS</Eyebrow>
               <p className="text-[13px] text-[var(--desk-text-muted)] mb-2">Each session time gets its own format. Changes apply to open times; booked sessions and this-date-only changes stay as they are.</p>
+              {cachedPractices().length > 1 ? (
+                <p className="text-[13px] text-[var(--desk-text-muted)] mb-2">
+                  These are your hours for this practice. To set hours for every practice you work at, or hours any of them can book, use{' '}
+                  <Link to="/dashboard/my-hours" className="font-bold text-[var(--desk-pine-600)] hover:underline">My hours</Link>.
+                </p>
+              ) : null}
               {DAY_KEYS.map((key, weekday) => (
                 <div key={key} className="py-3 border-t border-[var(--desk-border-soft)] first:border-t-0">
                   <div className="flex items-center gap-3 flex-wrap">
