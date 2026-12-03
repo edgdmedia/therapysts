@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useOptionalAuth } from '../../context/AuthContext';
 import { cachedPractices, loadPractices } from './practiceList';
 
 /**
@@ -51,7 +51,7 @@ export const ALL_PRACTICES_PAGES = [
 export const isAllPracticesPage = (pathname: string) => ALL_PRACTICES_PAGES.includes(pathname.replace(/\/+$/, '') || '/');
 
 export function useAllPractices() {
-  const { profile } = useAuth();
+  const profile = useOptionalAuth()?.profile;
   const [practiceCount, setPracticeCount] = useState(() => cachedPractices().length);
   useEffect(() => {
     loadPractices().then((list) => setPracticeCount(list.length)).catch(() => undefined);

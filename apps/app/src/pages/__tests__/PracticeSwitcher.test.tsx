@@ -11,7 +11,7 @@ vi.mock('../../utils/apiClient', async (importOriginal) => {
 const switchPractice = vi.fn();
 vi.mock('../../context/AuthContext', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../context/AuthContext')>();
-  return { ...real, useAuth: () => ({ profile: me, switchPractice }) };
+  return { ...real, useAuth: () => ({ profile: me, switchPractice }), useOptionalAuth: () => ({ profile: me, switchPractice }) };
 });
 const me = { id: '10', role: 'OWNER', practiceName: 'Ada Practice', permissions: ['clinical.record', 'sessions.view-all'] };
 const { PracticeSwitcher } = await import('../../components/shell/PracticeSwitcher');
@@ -129,7 +129,7 @@ describe('All practices in the switcher (phase 4)', () => {
 
   it('shows only the pages that add up across practices in the menu, settings included', () => {
     const items = practiceSections({ role: 'OWNER' }, null, true).flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.label)));
-    expect(items).toEqual(['Today', 'My profile', 'Schedule', 'Sessions', 'Notifications', 'Account & preferences', 'Availability']);
+    expect(items).toEqual(['Today', 'Schedule', 'Sessions', 'Notifications', 'My profile', 'Account & preferences', 'Availability']);
   });
 });
 

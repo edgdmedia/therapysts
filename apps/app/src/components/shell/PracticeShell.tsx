@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useEntitlements } from '../../utils/entitlements';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell, PageSkeleton, useToast } from '@therapysts/ui';
 import { NotificationBell } from './NotificationBell';
 import { HeaderAccountMenu } from './HeaderAccountMenu';
 import { PracticeSwitcher } from './PracticeSwitcher';
 import { useAuth } from '../../context/AuthContext';
-import { activeNavKey, bottomNavFor, practiceSections, samePageAt } from './practiceNav';
+import { activeNavKey, bottomNavFor, isProfileFirst, practiceSections, profileFirstHidden, samePageAt, TAKE_BOOKINGS } from './practiceNav';
 import { isAllPracticesPage, setAllPractices, useAllPractices } from './PracticeScope';
 import { RouterLink } from './RouterLink';
 import { PracticeBrand } from './PracticeBrand';
@@ -133,7 +133,14 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
       }
     >
       <DisplayPrefsSync />
-      {switching ? <PageSkeleton /> : children}
+      {switching ? (
+        <PageSkeleton />
+      ) : isProfileFirst(profile) && profileFirstHidden(location.pathname) ? (
+        // Profile first: the practice's pages wait behind Take bookings.
+        <Navigate to={TAKE_BOOKINGS} replace />
+      ) : (
+        children
+      )}
     </AppShell>
   );
 }

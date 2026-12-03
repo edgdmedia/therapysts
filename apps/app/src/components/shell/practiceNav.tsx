@@ -35,7 +35,7 @@ interface NavEntry {
 // not where every page is.
 const MAIN: NavEntry[] = [
   { href: '/dashboard', label: 'Today', icon: LayoutDashboard },
-  { href: '/dashboard/profile', label: 'My profile', icon: IdCard, tourId: 'nav-my-profile' },
+  // My profile lives in Settings, under You: the practice's day comes first.
   { href: '/dashboard/schedule', label: 'Schedule', icon: Calendar },
   { href: '/dashboard/sessions', label: 'Sessions', icon: ClipboardList, tourId: 'nav-sessions' },
   { href: '/dashboard/clients', label: 'Clients', icon: Users, tourId: 'nav-clients' },
@@ -102,7 +102,6 @@ const SETTINGS_TABS: TabDefinition[] = [
 /** The phone's bottom bar; everything else is under "More". */
 export const PRACTICE_BOTTOM_NAV: { href: string; label: string; icon: LucideIcon; tourId?: string }[] = [
   { href: '/dashboard', label: 'Today', icon: Home },
-  { href: '/dashboard/profile', label: 'Profile', icon: IdCard },
   { href: '/dashboard/schedule', label: 'Schedule', icon: Calendar },
   { href: '/dashboard/sessions', label: 'Sessions', icon: ClipboardList, tourId: 'nav-sessions' },
   { href: '/dashboard/clients', label: 'Clients', icon: Users, tourId: 'nav-clients' },
@@ -148,10 +147,27 @@ function PlanTag({ tier }: { tier: string }) {
   );
 }
 
+/**
+ * Profile first (§6.8): someone who came for a profile sees only what serves
+ * it. The practice (schedule, clients, forms, money) stays hidden until they
+ * switch on booking from Take bookings.
+ */
+export const TAKE_BOOKINGS = '/dashboard/take-bookings';
+export const PROFILE_FIRST_PAGES = ['/dashboard/profile', TAKE_BOOKINGS, '/dashboard/settings/account', '/dashboard/settings/subscription', '/dashboard/notifications'];
+const PROFILE_FIRST_SETTINGS = ['/dashboard/settings/account', '/dashboard/settings/subscription'];
+
+/** A practice page a profile-first account doesn't have yet ('/dashboard' itself sends them to My profile). */
+export function profileFirstHidden(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/dashboard' || !path.startsWith('/dashboard')) return false;
+  return !PROFILE_FIRST_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
 /** §6.8: the profile-first phone bar. */
 const PROFILE_FIRST_BOTTOM_NAV: typeof PRACTICE_BOTTOM_NAV = [
   { href: '/dashboard/profile', label: 'Profile', icon: IdCard },
-  { href: '/dashboard/settings', label: 'Settings', icon: Settings },
+  { href: TAKE_BOOKINGS, label: 'Bookings', icon: Calendar },
+  { href: '/dashboard/settings/account', label: 'Account', icon: UserCog },
 ];
 
 /**
@@ -161,18 +177,17 @@ const PROFILE_FIRST_BOTTOM_NAV: typeof PRACTICE_BOTTOM_NAV = [
  */
 const ALL_PRACTICES_NAV: typeof PRACTICE_BOTTOM_NAV = [
   { href: '/dashboard', label: 'Today', icon: Home },
-  { href: '/dashboard/profile', label: 'My profile', icon: IdCard, tourId: 'nav-my-profile' },
   { href: '/dashboard/schedule', label: 'Schedule', icon: Calendar },
   { href: '/dashboard/sessions', label: 'Sessions', icon: ClipboardList, tourId: 'nav-sessions' },
   { href: '/dashboard/notifications', label: 'Notifications', icon: Bell },
 ];
 
 /** Settings that are the person's own, so they work across practices. */
-const ALL_PRACTICES_SETTINGS = ['/dashboard/settings/availability', '/dashboard/settings/account'];
+const ALL_PRACTICES_SETTINGS = ['/dashboard/profile', '/dashboard/settings/availability', '/dashboard/settings/account'];
 
 /** The phone's bottom bar for this person. */
 export function bottomNavFor(profile: NavProfile | null | undefined, allPractices = false): typeof PRACTICE_BOTTOM_NAV {
-  if (allPractices) return [...ALL_PRACTICES_NAV.slice(0, 4), { href: '/dashboard/settings/availability', label: 'Availability', icon: CalendarClock }];
+  if (allPractices) return [...ALL_PRACTICES_NAV.slice(0, 3), { href: '/dashboard/settings/availability', label: 'Availability', icon: CalendarClock }];
   return isProfileFirst(profile) ? PROFILE_FIRST_BOTTOM_NAV : PRACTICE_BOTTOM_NAV;
 }
 
@@ -191,7 +206,7 @@ export function practiceSections(profile: NavProfile | null | undefined, plan: E
   // Settings opens in the menu: each page of it, grouped as on the Settings page.
   const settings = (only?: string[]): SidebarSection => {
     const tabs = settingsTabsFor(profile, plan).filter(
-      (t) => t.href !== '/dashboard/profile' && (!only || only.includes(t.href)),
+      (t) => !only || only.includes(t.href),
     );
     const groups = [...new Set(tabs.map((t) => t.group))].map((group) => ({
       key: `settings-${group}`,
@@ -205,24 +220,28 @@ export function practiceSections(profile: NavProfile | null | undefined, plan: E
           icon: <t.icon />,
           badge: t.badgeTier ? <PlanTag tier={t.badgeTier} /> : undefined,
           // The tour's Settings step starts with Availability.
-          tourId: t.href === '/dashboard/settings/availability' ? 'nav-settings' : undefined,
+          tourId: t.href === '/dashboard/settings/availability' ? 'nav-settings' : t.href === '/dashboard/profile' ? 'nav-my-profile' : undefined,
         })),
     }));
     return { key: 'settings', label: 'Settings', icon: <Settings className="h-3.5 w-3.5" />, collapsible: true, groups };
   };
   if (allPractices) return [{ key: 'main', groups: [{ key: 'main', items: ALL_PRACTICES_NAV.map(toItem) }] }, settings(ALL_PRACTICES_SETTINGS)];
   if (isProfileFirst(profile)) {
-    // §6.8: the profile leads; the practice features are one quiet entry away.
+    // §6.8: the profile leads; the practice is one invitation away, not a menu of locked pages.
     return [
-      { key: 'main', groups: [{ key: 'main', items: [toItem({ href: '/dashboard/profile', label: 'My profile', icon: IdCard })] }] },
       {
-        key: 'booking',
-        label: 'Set up booking',
-        icon: <Calendar className="h-3.5 w-3.5" />,
-        collapsible: true,
-        groups: [{ key: 'booking', items: [...MAIN, ...FORMS].map(toItem) }],
+        key: 'main',
+        groups: [
+          {
+            key: 'main',
+            items: [
+              toItem({ href: '/dashboard/profile', label: 'My profile', icon: IdCard, tourId: 'nav-my-profile' }),
+              toItem({ href: TAKE_BOOKINGS, label: 'Take bookings', icon: Calendar }),
+            ],
+          },
+        ],
       },
-      settings(),
+      settings(PROFILE_FIRST_SETTINGS),
     ];
   }
   return [
@@ -252,7 +271,7 @@ export function activeNavKey(pathname: string, hrefs: string[]): string | undefi
 }
 
 /** Every page the practice menus can lead to, whoever is signed in. */
-const EVERY_NAV_HREF = [...MAIN, ...FORMS, ...INSIGHTS, ...SETTINGS, ...SETTINGS_TABS, ...PRACTICE_BOTTOM_NAV, ...PROFILE_FIRST_BOTTOM_NAV].map((e) => e.href);
+const EVERY_NAV_HREF = [...MAIN, ...FORMS, ...INSIGHTS, ...SETTINGS, ...SETTINGS_TABS, ...PRACTICE_BOTTOM_NAV, ...PROFILE_FIRST_BOTTOM_NAV, { href: TAKE_BOOKINGS }].map((e) => e.href);
 
 /**
  * Where a switch to another practice lands (docs/plans/2026-12-03-all-practices-view.md,
