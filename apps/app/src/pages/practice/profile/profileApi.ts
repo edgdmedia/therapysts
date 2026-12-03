@@ -133,6 +133,11 @@ export interface BookingInfo {
   /** §6.2: the practice's booking address (slug), shown so it can be confirmed or renamed. */
   deskSlug: string | null;
   deskBookingUrl: string | null;
+  /** The practice clients book through (main place, else the signed-in one), and those that could be. */
+  practice: { profileId: string; name: string; role: string };
+  practices: { profileId: string; name: string; role: string }[];
+  /** Only the practice's owner may rename its booking address. */
+  canRenameSlug: boolean;
 }
 
 export const profileApi = {
@@ -141,11 +146,11 @@ export const profileApi = {
   update: (body: Record<string, unknown>) => api.patch<OwnProfile>(`${BASE}/me`, body),
   setTaxonomy: (terms: { termId: string; isPrimary?: boolean }[]) => api.put<OwnProfile>(`${BASE}/me/taxonomy`, { terms }),
   setTimeline: (entries: TimelineEntry[]) => api.put<OwnProfile>(`${BASE}/me/timeline`, { entries }),
-  booking: () => api.get<BookingInfo>(`${BASE}/me/booking`),
+  booking: (practice?: string) => api.get<BookingInfo>(`${BASE}/me/booking${practice ? `?practice=${encodeURIComponent(practice)}` : ''}`),
   /** Clinic teams: the practices I work at, and which show under "Where I practise". */
   places: () => api.get<{ id: string; name: string; showOnProfile: boolean }[]>(`${BASE}/me/places`),
   setPlaceShown: (id: string, showOnProfile: boolean) => api.put<{ id: string; showOnProfile: boolean }>(`${BASE}/me/places/${id}`, { showOnProfile }),
-  setBooking: (body: { mode: BookingMode; externalBookingUrl?: string; slug?: string }) => api.put<BookingInfo>(`${BASE}/me/booking`, body),
+  setBooking: (body: { mode: BookingMode; externalBookingUrl?: string; slug?: string; practice?: string }) => api.put<BookingInfo>(`${BASE}/me/booking`, body),
   setPhoto: (image: string) => api.put<OwnProfile>(`${BASE}/me/photo`, { image }),
   removePhoto: () => api.delete<OwnProfile>(`${BASE}/me/photo`),
   changeHandle: (handle: string) => api.put<OwnProfile>(`${BASE}/me/handle`, { handle }),

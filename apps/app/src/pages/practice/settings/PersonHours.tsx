@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Plus, Save, X } from 'lucide-react';
-import { Button, Card, Page, PageHeader, SkeletonRows, useToast } from '@therapysts/ui';
-import { api } from '../../utils/apiClient';
+import { Link } from 'react-router-dom';
+import { Button, Card, Eyebrow, SkeletonRows, useToast } from '@therapysts/ui';
+import { api } from '../../../utils/apiClient';
 
 type Format = 'ONLINE' | 'IN_PERSON';
 type Practice = {
   tenantId: string;
+  profileId: string;
   name: string;
+  cancellationHours: number;
   sessionLengthMinutes: number;
   gapMinutes: number;
   offersOnline: boolean;
@@ -21,12 +24,13 @@ const ANY = '';
 const field = 'h-[36px] px-2 rounded-[10px] border border-[var(--desk-border)] bg-[var(--desk-surface)] text-[13px] font-bold';
 
 /**
- * One diary per person (docs/plans/2026-12-02-person-diary.md): all my
- * working hours, for every practice I work at, on one page. A block is open
- * to any practice (online) or kept for one practice. A time booked anywhere
- * is offered nowhere else.
+ * Availability, All practices (docs/plans/2026-12-03-all-practices-view.md,
+ * decision 4): one diary per person, every practice's hours in one week. A
+ * block is open to any practice (online) or kept for one practice. A time
+ * booked anywhere is offered nowhere else. Each practice's own booking rules
+ * are shown, to change there.
  */
-export function MyHoursPage() {
+export function PersonHours() {
   const toast = useToast();
   const [data, setData] = useState<Payload | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -74,24 +78,20 @@ export function MyHoursPage() {
   };
 
   return (
-    <Page
-      size="narrow"
-      header={
-        <PageHeader
-          eyebrow="All practices"
-          title="My hours"
-          actions={
-            <Button onClick={() => void save()} disabled={!data || saving}>
-              <Save className="h-4 w-4" aria-hidden="true" /> {saving ? 'Saving…' : 'Save hours'}
-            </Button>
-          }
-        />
-      }
-    >
-      <p className="m-0 text-[14px] text-[var(--desk-text-muted)]">
-        Your working week for every practice you work at. Hours for <strong>any practice</strong> are online and can be booked by any of them; hours
-        for one practice can only be booked there. A time booked at one practice is never offered at another.
-      </p>
+    <div className="space-y-4">
+      <Card padding="p-5" className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <Eyebrow>WEEKLY HOURS, ALL PRACTICES</Eyebrow>
+            <p className="mt-1 mb-0 text-[13px] text-[var(--desk-text-muted)]">
+              Hours for <strong>any practice</strong> are online and can be booked by any of them; hours for one practice can only be booked there.
+              A time booked at one practice is never offered at another.
+            </p>
+          </div>
+          <Button onClick={() => void save()} disabled={!data || saving}>
+            <Save className="h-4 w-4" aria-hidden="true" /> {saving ? 'Saving…' : 'Save hours'}
+          </Button>
+        </div>
       {failed ? (
         <Card>
           <p className="m-0 text-[14px]">We couldn't load your hours. Please refresh.</p>
@@ -162,12 +162,24 @@ export function MyHoursPage() {
           );
         })
       )}
-      {data && data.practices.length > 1 ? (
-        <p className="m-0 text-[12.5px] text-[var(--desk-text-subtle)]">
-          Each practice splits your hours into its own session length:{' '}
-          {data.practices.map((p) => `${p.name} ${p.sessionLengthMinutes} min`).join(', ')}.
-        </p>
+      </Card>
+      {data ? (
+        <Card padding="p-5" className="space-y-2">
+          <Eyebrow>BOOKING RULES AT EACH PRACTICE</Eyebrow>
+          <p className="m-0 text-[12.5px] text-[var(--desk-text-muted)]">Each practice splits your hours into its own sessions. Change these at that practice.</p>
+          {data.practices.map((p) => (
+            <div key={p.tenantId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 border-t border-[var(--desk-border-soft)] text-[13px]">
+              <span className="font-bold text-[var(--desk-text)] min-w-[160px]">{p.name}</span>
+              <span>{p.sessionLengthMinutes} min sessions</span>
+              <span>{p.gapMinutes ? `${p.gapMinutes} min gap` : 'No gap'}</span>
+              <span>{p.cancellationHours} hours notice</span>
+              <Link to={`/dashboard/settings/availability?practice=${p.profileId}`} className="ml-auto font-bold text-[var(--desk-pine-600)] hover:underline">
+                Change at {p.name}
+              </Link>
+            </div>
+          ))}
+        </Card>
       ) : null}
-    </Page>
+    </div>
   );
 }

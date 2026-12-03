@@ -113,11 +113,62 @@ export class SessionDirectoryService {
     actor: SessionActor,
     q: { status?: 'upcoming' | 'past' | 'all'; providerProfileId?: bigint; search?: string } = {},
   ) {
-    const now = new Date();
     const where: any = { tenantId };
     where.availability = actor.viewAll
       ? q.providerProfileId ? { providerProfileId: q.providerProfileId } : {}
       : { providerProfileId: actor.profileId };
+    this.narrow(where, q);
+
+    const rows = await this.prisma.consultBooking.findMany({
+      where,
+      include: this.include(),
+      orderBy: { availability: { startsAt: q.status === 'past' ? 'desc' : 'asc' } },
+      take: 500,
+    });
+
+    const out = [];
+    for (const b of rows) out.push(this.shape(b, await this.bookedBy(tenantId, b.createdByProfileId)));
+    return out;
+  }
+
+  /**
+   * All practices (docs/plans/2026-12-03-all-practices-view.md, decision 3):
+   * my own sessions in every practice I work at, as the register shows them,
+   * each with its practice. Never anyone else's, whatever I may see inside
+   * one practice.
+   */
+  async listMySessions(userId: bigint, q: { status?: 'upcoming' | 'past' | 'all'; search?: string } = {}) {
+    const mine = await this.prisma.profile.findMany({
+      where: { userId, status: 'active', tenant: { isActive: true } },
+      select: { id: true, tenantId: true, tenant: { select: { name: true } } },
+    });
+    if (mine.length === 0) return [];
+    const where: any = {
+      tenantId: { in: mine.map((p) => p.tenantId) },
+      availability: { providerProfileId: { in: mine.map((p) => p.id) } },
+    };
+    this.narrow(where, q);
+    const rows = await this.prisma.consultBooking.findMany({
+      where,
+      include: this.include(),
+      orderBy: { availability: { startsAt: q.status === 'past' ? 'desc' : 'asc' } },
+      take: 500,
+    });
+    const byProfile = new Map(mine.map((p) => [p.id.toString(), p]));
+    const out = [];
+    for (const b of rows) {
+      const me = byProfile.get(b.availability.providerProfileId.toString())!;
+      out.push({
+        ...this.shape(b, await this.bookedBy(b.tenantId, b.createdByProfileId)),
+        practice: { profileId: me.id.toString(), name: me.tenant.name },
+      });
+    }
+    return out;
+  }
+
+  /** The register's tabs and search, shared by one practice and all of mine. */
+  private narrow(where: any, q: { status?: 'upcoming' | 'past' | 'all'; search?: string }) {
+    const now = new Date();
     if (q.status === 'upcoming') {
       where.availability.startsAt = { gte: now };
       where.status = { not: 'CANCELLED' };
@@ -133,17 +184,6 @@ export class SessionDirectoryService {
         { service: { title: { contains: s, mode: 'insensitive' } } },
       ];
     }
-
-    const rows = await this.prisma.consultBooking.findMany({
-      where,
-      include: this.include(),
-      orderBy: { availability: { startsAt: q.status === 'past' ? 'desc' : 'asc' } },
-      take: 500,
-    });
-
-    const out = [];
-    for (const b of rows) out.push(this.shape(b, await this.bookedBy(tenantId, b.createdByProfileId)));
-    return out;
   }
 
   async getSession(tenantId: bigint, actor: SessionActor, bookingId: bigint) {

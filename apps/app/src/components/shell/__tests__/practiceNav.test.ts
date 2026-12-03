@@ -1,33 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { activeNavKey, bottomNavFor, practiceSections, settingsTabsFor } from '../practiceNav';
+import { activeNavKey, bottomNavFor, practiceSections, profileFirstHidden, settingsTabsFor } from '../practiceNav';
 import { summary } from '../../../test/entitlementSummary';
 
 const CLINIC = summary({ customDomain: true, bankTransferPayments: true, googleCalendarSync: true, staffInviteRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'] });
 const hrefsOf = (s: ReturnType<typeof practiceSections>) => s.flatMap((x) => x.groups.flatMap((g) => g.items.map((i) => i.href)));
 
 describe('practiceSections (GEN-03)', () => {
-  it('gives owners the regrouped menu: Main (with My profile), Forms & assessments, Reports, Settings', () => {
+  it('gives owners the regrouped menu: Main, Forms & assessments, Reports, Settings (with My profile)', () => {
     const sections = practiceSections({ role: 'OWNER' }, CLINIC);
     expect(sections.map((s) => s.key)).toEqual(['main', 'forms', 'insights', 'settings']);
     const hrefs = hrefsOf(sections);
     expect(hrefs).toEqual([
       '/dashboard',
-      '/dashboard/profile',
       '/dashboard/schedule',
       '/dashboard/sessions',
       '/dashboard/clients',
       '/dashboard/submissions',
       '/dashboard/assessments',
       '/dashboard/analytics',
-      '/dashboard/settings',
+      ...settingsTabsFor({ role: 'OWNER' }).map((t) => t.href),
     ]);
   });
 
-  it('the settings area is ONE entry, and Notifications and Hours log are not in the sidebar', () => {
+  it('Settings opens in the menu: each settings page, grouped as on the Settings page', () => {
+    const settings = practiceSections({ role: 'OWNER' }, CLINIC).find((s) => s.key === 'settings')!;
+    expect(settings.label).toBe('Settings');
+    expect(settings.collapsible).toBe(true);
+    expect(settings.groups.map((g) => g.label)).toEqual(['You', 'Practice', 'Booking page', 'Money']);
     const hrefs = hrefsOf(practiceSections({ role: 'OWNER' }, CLINIC));
     expect(hrefs).not.toContain('/dashboard/hours');
     expect(hrefs).not.toContain('/dashboard/notifications');
-    expect(hrefs.filter((h) => h === '/dashboard/settings')).toHaveLength(1);
+    expect(hrefs.filter((h) => h === '/dashboard/profile')).toHaveLength(1); // My profile lives in Settings, under You
+    expect(settings.groups[0].items.map((i) => i.href)).toContain('/dashboard/profile');
   });
 
   it('renames Analytics to Reports and keeps the tour ids that still have a home', () => {
@@ -38,15 +42,18 @@ describe('practiceSections (GEN-03)', () => {
     }
   });
 
-  it('receptionists keep the same menu shape; deep settings are gated by tabs, not the sidebar', () => {
-    const hrefs = hrefsOf(practiceSections({ role: 'RECEPTIONIST', type: 'receptionist' }, CLINIC));
-    expect(hrefs).not.toContain('/dashboard/hours');
-    expect(hrefs).toContain('/dashboard/settings');
+  it('receptionists keep the same menu shape, with only their own settings', () => {
+    const sections = practiceSections({ role: 'RECEPTIONIST', type: 'receptionist' }, CLINIC);
+    expect(hrefsOf(sections)).not.toContain('/dashboard/hours');
+    expect(hrefsOf(sections.filter((s) => s.key === 'settings'))).toEqual(['/dashboard/profile', '/dashboard/settings/account', '/dashboard/settings/availability']);
   });
 
-  it('tags nothing the API does not gate: Forms is on every plan', () => {
-    const items = practiceSections({ role: 'OWNER' }, summary()).flatMap((s) => s.groups.flatMap((g) => g.items));
+  it('tags nothing the API does not gate: Forms is on every plan; settings tag what the plan lacks', () => {
+    const sections = practiceSections({ role: 'OWNER' }, summary());
+    const items = sections.filter((s) => s.key !== 'settings').flatMap((s) => s.groups.flatMap((g) => g.items));
     expect(items.every((i) => !i.badge)).toBe(true);
+    const team = sections.find((s) => s.key === 'settings')!.groups.flatMap((g) => g.items).find((i) => i.href === '/dashboard/settings/team');
+    expect(team?.badge).toBeTruthy();
   });
 });
 
@@ -118,15 +125,14 @@ describe('profile-first practices (§6.8)', () => {
   const owner = { role: 'OWNER', type: 'therapist', onboardingIntent: 'PROFILE' };
   const hrefs = (sections: ReturnType<typeof practiceSections>) => sections.flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.href)));
 
-  it('lead with the profile and keep practice features under one "Set up booking" entry', () => {
+  it('show only the profile, Take bookings, Account and Subscription; the practice stays hidden', () => {
     const sections = practiceSections(owner, null);
-    expect(sections[0].groups[0].items.map((i) => i.href)).toEqual(['/dashboard/profile']);
-    const booking = sections.find((s) => s.key === 'booking')!;
-    expect(booking.label).toBe('Set up booking');
-    expect(booking.collapsible).toBe(true);
-    expect(booking.groups[0].items.map((i) => i.href)).toEqual(expect.arrayContaining(['/dashboard', '/dashboard/schedule', '/dashboard/clients']));
-    expect(hrefs(sections)).toContain('/dashboard/settings');
-    expect(bottomNavFor(owner).map((i) => i.href)).toEqual(['/dashboard/profile', '/dashboard/settings']);
+    expect(hrefs(sections)).toEqual(['/dashboard/profile', '/dashboard/take-bookings', '/dashboard/settings/account', '/dashboard/settings/subscription']);
+    expect(bottomNavFor(owner).map((i) => i.href)).toEqual(['/dashboard/profile', '/dashboard/take-bookings', '/dashboard/settings/account']);
+    expect(profileFirstHidden('/dashboard/clients')).toBe(true);
+    expect(profileFirstHidden('/dashboard/settings/availability')).toBe(true);
+    expect(profileFirstHidden('/dashboard/settings/subscription/plans')).toBe(false);
+    expect(profileFirstHidden('/dashboard')).toBe(false);
   });
 
   it('go back to the full practice menu once booking is switched on', () => {

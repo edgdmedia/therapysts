@@ -75,7 +75,7 @@ export function NotificationBell({ allHref }: { allHref: string }) {
                   <span className="min-w-0">
                     <span className="block text-[13px] font-bold text-[var(--desk-text)] truncate">{n.title}</span>
                     <span className="block text-[12.5px] text-[var(--desk-text-muted)] truncate">{n.message}</span>
-                    <span className="block text-[11px] text-[var(--desk-text-subtle)] mt-0.5">{timeAgo(n.createdAt)}</span>
+                    <span className="block text-[11px] text-[var(--desk-text-subtle)] mt-0.5">{timeAgo(n.createdAt)}{n.practice ? ` · ${n.practice.name}` : ''}</span>
                   </span>
                 </button>
               </li>

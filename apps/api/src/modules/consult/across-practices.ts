@@ -4,51 +4,12 @@ import type { PrismaService } from '../../common/prisma/prisma.service';
 /**
  * One person can be a therapist at several practices (their own, and clinics
  * they work at). Each practice keeps its own clients, notes and money; these
- * two reads are the only places that look across them, and only at that
+ * reads are the only places that look across them, and only at that
  * person's own sessions.
  */
 
 // A cancelled session frees its time; everything else (held, paid, done) holds it.
 const HOLDS_TIME = { not: 'CANCELLED' } as const;
-
-/** My sessions in every practice I belong to, from `from` for `days` days. */
-export async function mySessionsAcross(db: PrismaService, userId: bigint, from: Date, days: number) {
-  const to = new Date(from.getTime() + days * 86_400_000);
-  const mine = await db.profile.findMany({
-    where: { userId, status: 'active', tenant: { isActive: true } },
-    select: { id: true },
-  });
-  if (mine.length === 0) return [];
-  const rows = await db.consultBooking.findMany({
-    where: {
-      status: HOLDS_TIME,
-      availability: { providerProfileId: { in: mine.map((p) => p.id) }, startsAt: { gte: from, lt: to } },
-    },
-    select: {
-      id: true,
-      status: true,
-      format: true,
-      tenant: { select: { name: true } },
-      service: { select: { title: true } },
-      client: { select: { firstName: true, lastName: true } },
-      availability: { select: { startsAt: true, endsAt: true, providerProfileId: true } },
-    },
-    orderBy: { availability: { startsAt: 'asc' } },
-    take: 500,
-  });
-  return rows.map((b) => ({
-    bookingId: b.id.toString(),
-    /** The membership this session belongs to; the switcher opens that practice. */
-    profileId: b.availability.providerProfileId.toString(),
-    practiceName: b.tenant.name,
-    serviceTitle: b.service.title,
-    clientName: `${b.client.firstName ?? ''} ${b.client.lastName ?? ''}`.trim() || 'Client',
-    startsAt: b.availability.startsAt.toISOString(),
-    endsAt: b.availability.endsAt.toISOString(),
-    status: b.status,
-    format: b.format,
-  }));
-}
 
 /**
  * For one practice's therapists: the times each is already booked at their

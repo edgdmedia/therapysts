@@ -1,5 +1,5 @@
 import { offeringByService, offeringTherapists, offers, setOfferingTherapists } from './service-therapists';
-import { TAKEN, busyElsewhere, clashes, holdDiary, mySessionsAcross, personProfiles } from './across-practices';
+import { TAKEN, busyElsewhere, clashes, holdDiary, personProfiles } from './across-practices';
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
 import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Logger, Optional } from '@nestjs/common';
@@ -780,14 +780,6 @@ export class ConsultService {
     return this.serviceView({ ...updated, formats });
   }
 
-  /** My sessions in every practice I work at, from `from` (YYYY-MM-DD, Lagos) for up to 42 days. */
-  async mySessionsAcross(userId: bigint, from?: string, days?: string) {
-    const start = /^\d{4}-\d{2}-\d{2}$/.test(from ?? '') ? new Date(`${from}T00:00:00+01:00`) : new Date(new Date().setHours(0, 0, 0, 0));
-    if (Number.isNaN(start.getTime())) throw new BadRequestException('Choose a start date.');
-    const span = Math.min(Math.max(Number.parseInt(days ?? '7', 10) || 7, 1), 42);
-    return mySessionsAcross(this.prisma, userId, start, span);
-  }
-
   async getPublicAvailability(tenantId: bigint, providerProfileId?: bigint, serviceId?: bigint, format?: string) {
     const now = new Date();
     const slots = await this.prisma.consultAvailability.findMany({
@@ -1021,18 +1013,21 @@ export class ConsultService {
    * them is listed to move rather than being cancelled behind the client's back.
    */
   async listTimeOff(tenantId: bigint, providerProfileId: bigint) {
+    // Time off is the person's, so the sessions it touches are theirs at every practice.
+    const mine = await this.practicesOf(tenantId, providerProfileId);
     const [timeOff, bookings] = await Promise.all([
       this.timeOffOf(tenantId, providerProfileId),
       this.prisma.consultBooking.findMany({
         where: {
-          tenantId,
+          tenantId: { in: mine.map((p) => p.tenantId) },
           status: { not: 'CANCELLED' },
-          availability: { providerProfileId },
+          availability: { providerProfileId: { in: mine.map((p) => p.id) } },
         },
         include: {
+          tenant: { select: { name: true } },
           client: { select: { firstName: true, lastName: true } },
           service: { select: { title: true } },
-          availability: { select: { startsAt: true, endsAt: true } },
+          availability: { select: { startsAt: true, endsAt: true, providerProfileId: true } },
         },
       }),
     ]);
@@ -1048,6 +1043,8 @@ export class ConsultService {
           [b.client.firstName, b.client.lastName].filter(Boolean).join(' ') || 'Client',
         serviceTitle: b.service?.title ?? 'Session',
         status: b.status,
+        // Set for a session at another practice: it is moved there.
+        practice: b.tenantId === tenantId ? null : { profileId: b.availability.providerProfileId.toString(), name: b.tenant.name },
       }))
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
@@ -1301,7 +1298,7 @@ export class ConsultService {
         gapMinutes: true,
         offersOnline: true,
         offersInPerson: true,
-        tenant: { select: { name: true } },
+        tenant: { select: { name: true, cancellationHours: true } },
         profile: { select: { firstName: true, lastName: true } },
         workLocations: { select: { location: { select: { id: true, name: true, isActive: true } } } },
       },
@@ -1320,7 +1317,9 @@ export class ConsultService {
     return {
       practices: practices.map((p) => ({
         tenantId: p.tenantId.toString(),
+        profileId: p.profileId.toString(),
         name: p.tenant.name,
+        cancellationHours: p.tenant.cancellationHours ?? 24,
         sessionLengthMinutes: p.sessionLengthMinutes,
         gapMinutes: p.gapMinutes,
         offersOnline: p.offersOnline,
