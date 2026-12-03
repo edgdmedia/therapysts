@@ -39,6 +39,8 @@ const subscribe = (l: () => void) => {
 /** The pages that work across practices. Anywhere else is one practice. */
 export const ALL_PRACTICES_PAGES = [
   '/dashboard',
+  // The public profile is the person's, shown wherever they work.
+  '/dashboard/profile',
   '/dashboard/schedule',
   '/dashboard/sessions',
   '/dashboard/settings/availability',

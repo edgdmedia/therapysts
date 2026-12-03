@@ -161,6 +161,7 @@ const PROFILE_FIRST_BOTTOM_NAV: typeof PRACTICE_BOTTOM_NAV = [
  */
 const ALL_PRACTICES_NAV: typeof PRACTICE_BOTTOM_NAV = [
   { href: '/dashboard', label: 'Today', icon: Home },
+  { href: '/dashboard/profile', label: 'My profile', icon: IdCard, tourId: 'nav-my-profile' },
   { href: '/dashboard/schedule', label: 'Schedule', icon: Calendar },
   { href: '/dashboard/sessions', label: 'Sessions', icon: ClipboardList, tourId: 'nav-sessions' },
   { href: '/dashboard/notifications', label: 'Notifications', icon: Bell },
@@ -171,7 +172,7 @@ const ALL_PRACTICES_SETTINGS = ['/dashboard/settings/availability', '/dashboard/
 
 /** The phone's bottom bar for this person. */
 export function bottomNavFor(profile: NavProfile | null | undefined, allPractices = false): typeof PRACTICE_BOTTOM_NAV {
-  if (allPractices) return [...ALL_PRACTICES_NAV.slice(0, 3), { href: '/dashboard/settings/availability', label: 'Availability', icon: CalendarClock }];
+  if (allPractices) return [...ALL_PRACTICES_NAV.slice(0, 4), { href: '/dashboard/settings/availability', label: 'Availability', icon: CalendarClock }];
   return isProfileFirst(profile) ? PROFILE_FIRST_BOTTOM_NAV : PRACTICE_BOTTOM_NAV;
 }
 

@@ -74,8 +74,9 @@ decision 6). The friction is elsewhere:
    - The switcher lists **All practices** first, then each practice with
      its role. Offered to people with their own clinical work in two or more
      practices; on by default for them; remembered on the device.
-   - All practices shows only the pages that add up: Today, Schedule,
-     Sessions, Availability, Notifications. Clients, notes, forms, money and
+   - All practices shows only the pages that add up, or that are the
+     person's own: Today, My profile (the public profile is per person),
+     Schedule, Sessions, Availability, Notifications, Account & preferences. Clients, notes, forms, money and
      practice settings are hidden; opening any page outside the list (or a
      link with `?practice=`) leaves All practices for that practice.
    - "All" means your own work. An owner sees the whole team only by
