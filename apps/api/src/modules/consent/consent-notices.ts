@@ -43,7 +43,7 @@ const NOTICES: Record<NoticeKey, NoticeVersion[]> = {
       requiresReconsent: false,
       heading: 'Where your data is stored.',
       body:
-        'Therapysts stores your account data on servers in Germany and uses service providers in the European Union, the United States and other countries to run the service (listed in section 5 of our Privacy Policy). Nigeria\'s data protection regulator has not yet confirmed that these countries\' laws protect data to the same standard as Nigerian law. Each provider is bound by a contract that protects your data, but you may find it harder to enforce your rights abroad, and foreign authorities may be able to request access under their own laws.',
+        'Therapysts stores your account data on servers in Germany and uses service providers in the European Union, the United States and other countries to run the service (listed in section 5 of our Privacy Policy). Each provider is bound by a contract that protects your data, but you may find it harder to enforce your rights abroad, and foreign authorities may be able to request access under their own laws.',
       checkboxes: {
         transfer_staff:
           'I consent to my personal data being transferred outside Nigeria as described above. I can withdraw this consent by emailing {privacyEmail}.',
