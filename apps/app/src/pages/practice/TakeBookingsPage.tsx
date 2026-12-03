@@ -39,7 +39,7 @@ export function TakeBookingsPage() {
         <Button onClick={() => void start()} disabled={busy}>
           {busy ? 'Switching on…' : 'Switch on booking'}
         </Button>
-        <p className="mt-2 mb-0 text-[12.5px] text-[var(--desk-text-subtle)]">Your profile stays as it is. You can turn booking off again from My profile.</p>
+        <p className="mt-2 mb-0 text-[12.5px] text-[var(--desk-text-subtle)]">Your profile stays as it is.</p>
       </div>
     </Page>
   );
