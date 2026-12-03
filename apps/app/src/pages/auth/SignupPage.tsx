@@ -46,7 +46,7 @@ export function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const { notice, error: noticeError } = useConsentNotice('staff');
+  const { notice, error: noticeError, off: consentOff } = useConsentNotice('staff');
   const [consent, setConsent] = useState<GivenConsent | null>(null);
   // Invite links look like /auth/signup?invite=DESK-AB12-CD34.
   const inviteFromLink = useMemo(() => new URLSearchParams(location.search).get('invite') ?? '', [location.search]);
@@ -84,7 +84,7 @@ export function SignupPage() {
       setError('You must agree to the Terms of Service to create a practice.');
       return;
     }
-    if (!consentComplete(notice, consent)) {
+    if (!(consentOff || consentComplete(notice, consent))) {
       setError('Please read "Where your data is stored" and tick the box to continue.');
       return;
     }
