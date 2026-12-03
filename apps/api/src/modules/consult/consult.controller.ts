@@ -177,13 +177,11 @@ export class ConsultController {
     return this.consultService.updateService(authenticatedTenantId(req), BigInt(id), dto);
   }
 
-  /**
-   * My sessions in every practice I work at, for the "all practices" week.
-   * Only the signed-in person's own sessions; nothing from anyone else.
-   */
   /** One diary per person: my working hours for every practice I work at. */
   @Permissions('clinical.record')
   @Get('me/hours')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   myHours(@Req() req: any) {
     if (!req?.user?.userId) throw new NotFoundException();
     return this.consultService.myHours(BigInt(req.user.userId));
@@ -191,13 +189,21 @@ export class ConsultController {
 
   @Permissions('clinical.record')
   @Put('me/hours')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   replaceMyHours(@Req() req: any, @Body() dto: { hours?: unknown }) {
     if (!req?.user?.userId) throw new NotFoundException();
     return this.consultService.replaceMyHours(BigInt(req.user.userId), dto);
   }
 
+  /**
+   * My sessions in every practice I work at, for the "all practices" week.
+   * Only the signed-in person's own sessions; nothing from anyone else.
+   */
   @Permissions('clinical.record')
   @Get('me/across-practices')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
   mySessionsAcross(@Req() req: any, @Query('from') from?: string, @Query('days') days?: string) {
     if (!req?.user?.userId) throw new NotFoundException();
     return this.consultService.mySessionsAcross(BigInt(req.user.userId), from, days);
