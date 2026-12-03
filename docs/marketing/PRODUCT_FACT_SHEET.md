@@ -225,10 +225,12 @@ Say:
 - The roles by name: owner, admin, therapist, receptionist.
 - Plan figures exactly as in the table above.
 
-Don't promise (not built):
+## 12. Coming soon
+
+Market these only as "coming soon", never as available now:
 - Recording of video sessions.
-- Supervisor or finance roles, or a full permissions matrix.
-- Assessment trend dashboards beyond scores over time.
-- Two-way Google Calendar sync (it's one way, to Google).
-- A mobile app (it's a website that works on phones).
-- Insurance or HMO billing, or payment in currencies other than naira.
+- Supervisor and finance roles, and a full permissions matrix.
+- Assessment trend dashboards.
+- Two-way Google Calendar sync (today it is one way, to Google).
+- A mobile app (today it is a website that works on phones).
+- Insurance and HMO billing, and payment in currencies other than naira.
