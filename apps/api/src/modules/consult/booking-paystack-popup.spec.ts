@@ -13,6 +13,7 @@ const CLIENT = 5n;
 function make({ booking = null as any, slots = [] as any[] } = {}) {
   const startsAt = new Date('2026-10-06T10:30:00Z');
   const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
     consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: CLIENT, email: 'ada@example.com' }), create: vi.fn() },
     consultBooking: {

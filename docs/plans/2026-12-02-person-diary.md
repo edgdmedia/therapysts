@@ -102,3 +102,22 @@ rows 28 days ahead and bookings point at them. Only the input changes:
    edit only their practice's rows.
 3. **Any available therapist**: service setting, booking flow option,
    assignment rule, reassignment by staff.
+
+## Phase 3 as built
+
+- `ConsultService.anyTherapist` (off by default), a tick box on Services &
+  pricing for clinics with two or more therapists.
+- Booking page: "Any available therapist" is the first card in the
+  therapist chooser. Times from every therapist who offers the service are
+  shown once per start; the request carries `anyTherapist: true`.
+- The API assigns at booking (`anyTherapistTime`, `pickTherapist`): from the
+  times the booking page lists at that start, the client's most recent
+  therapist here if free then, else the fewest non-cancelled sessions here
+  that Lagos week (Monday to Sunday), ties to the first listed.
+- Reassignment: Edit session's time picker lets anyone with
+  `sessions.view-all` choose another therapist who offers the service and one
+  of their open times. Custom times stay with the session's own therapist.
+- Not done: a returning client is kept with their own therapist only when
+  that therapist is free at the time they pick; the page does not narrow the
+  times to their therapist. Session counts are per practice, not across all
+  the person's practices.

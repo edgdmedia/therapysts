@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus, Settings, X, Calendar, Clock, User, Trash2, CheckCircle2, CalendarPlus } from 'lucide-react';
 import { Page, PageHeader, useBrand, useToast } from '@therapysts/ui';
 import { StaffBookingDialog } from '../../components/booking/StaffBookingDialog';
+import { ChoosePracticeDialog } from '../../components/shell/ChoosePracticeDialog';
 import { api } from '../../utils/apiClient';
 
 /** YYYY-MM-DD in the viewer's own time zone (toISOString would use UTC and can be a day off). */
@@ -35,6 +36,8 @@ interface CalendarEvent {
   holdExpiresAt?: string | null;
   bookedBy?: string | null;
   bookingStatus?: string;
+  /** All practices: the practice it belongs to, and my profile there. */
+  practice?: { profileId: string; name: string };
 }
 
 interface SchedulePageProps {
@@ -44,15 +47,22 @@ interface SchedulePageProps {
   tenantSlug?: string;
   /** Re-fetches from the API after a mutation, so the view reflects what was saved. */
   onRefresh?: () => Promise<unknown>;
+  /**
+   * All practices (phase 4): my own sessions at every practice. Opening one
+   * goes to its practice; a new booking first asks which practice.
+   */
+  allPractices?: boolean;
 }
 
-export function SchedulePage({ sessions, setSessions, clients, onRefresh }: SchedulePageProps) {
+export function SchedulePage({ sessions, setSessions, clients, onRefresh, allPractices = false }: SchedulePageProps) {
   const toast = useToast();
   const brand = useBrand();
   const primaryColor = brand.primaryColor || '#0F3A53';
 
   const [saving, setSaving] = useState(false);
-  const [showBooking, setShowBooking] = useState(false);
+  // Arriving from All practices' "New booking" (`?book=1`) opens the booking straight away.
+  const [showBooking, setShowBooking] = useState(() => !allPractices && new URLSearchParams(window.location.search).get('book') === '1');
+  const [choosePractice, setChoosePractice] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'week' | 'day' | 'month'>('week');
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
@@ -301,6 +311,7 @@ export function SchedulePage({ sessions, setSessions, clients, onRefresh }: Sche
                 <span>Set availability</span>
               </button>
 
+              {allPractices ? null : (
               <button
                 onClick={() => {
                   setFormDate(localDateInput(currentDate));
@@ -316,10 +327,11 @@ export function SchedulePage({ sessions, setSessions, clients, onRefresh }: Sche
                 <span className="hidden sm:inline">Add open time</span>
                 <span className="sm:hidden">Open time</span>
               </button>
+              )}
 
               <button
                 type="button"
-                onClick={() => setShowBooking(true)}
+                onClick={() => (allPractices ? setChoosePractice(true) : setShowBooking(true))}
                 className="flex h-[40px] px-3 md:px-4 rounded-[14px] bg-[var(--desk-pine-600)] text-white text-xs font-bold items-center gap-1.5 cursor-pointer"
               >
                 <CalendarPlus className="h-4 w-4" />
@@ -697,6 +709,16 @@ export function SchedulePage({ sessions, setSessions, clients, onRefresh }: Sche
                 : 'Once the session is completed, you can ask the client for a review. Nothing is sent unless you ask.'}
             </div>
 
+            {allPractices && selectedEvent.practice ? (
+              <button
+                onClick={() => navigate(`/dashboard/sessions/${selectedEvent.id}?practice=${selectedEvent.practice!.profileId}`)}
+                className="w-full h-11 rounded-[14px] text-white font-bold text-xs hover:brightness-95 cursor-pointer"
+                style={{ backgroundColor: primaryColor }}
+              >
+                Open at {selectedEvent.practice.name}
+              </button>
+            ) : (
+            <>
             {/* Actions */}
             {scheduleError ? (
               <div className="rounded-[14px] border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
@@ -738,10 +760,14 @@ export function SchedulePage({ sessions, setSessions, clients, onRefresh }: Sche
                 </button>
               )}
             </div>
+            </>
+            )}
           </div>
         </div>
       )}
 
+
+      {choosePractice ? <ChoosePracticeDialog what="New booking" then="/dashboard/schedule?book=1" onClose={() => setChoosePractice(false)} /> : null}
 
       {/* Session Complete / SOAP Note Prompt Modal */}
       {sessionCompleteEvent && (

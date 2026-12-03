@@ -14,7 +14,7 @@ function manualService(tenant: Record<string, unknown> = {}) {
       update: vi.fn(),
     },
     consultBooking: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), findUnique: vi.fn().mockResolvedValue(null), findMany: vi.fn() },
-    profile: { findMany: vi.fn().mockResolvedValue([{ id: 9n }]) },
+    profile: { findMany: vi.fn().mockResolvedValue([{ id: 9n }]), findFirst: vi.fn().mockResolvedValue(null) },
   };
   const notifications: any = { sendEmail: vi.fn().mockResolvedValue({ success: true }), notify: vi.fn() };
   const calendar: any = { pushBookingToGoogle: vi.fn().mockResolvedValue(undefined) };
@@ -137,6 +137,7 @@ describe('booking with a bank transfer', () => {
   function booking(manual: typeof DETAILS | null) {
     const startsAt = new Date(Date.now() + 7 * 86_400_000);
     const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
       consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com' }), create: vi.fn() },
       consultBooking: { create: vi.fn(({ data }: any) => ({ id: 100n, ...data })), update: vi.fn() },
@@ -191,6 +192,7 @@ describe('booking with a bank transfer', () => {
 describe('releasing unpaid holds', () => {
   it('uses each booking’s own hold, and does not undo a payment', async () => {
     const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
       consultBooking: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
       consultAvailability: { updateMany: vi.fn() },
     };
@@ -226,12 +228,13 @@ describe('staff payment-link bookings', () => {
 
   it('a lapsed hold reopens an ordinary slot but never a time staff made for that booking', async () => {
     const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
       consultBooking: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     };
     const prisma: any = {
       consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
-      profile: { findMany: vi.fn().mockResolvedValue([]) },
+      profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null) },
       consultBooking: { findMany: vi.fn().mockResolvedValue([{ id: 7n, availabilityId: 3n, paymentMethod: 'PAYSTACK' }]) },
       $transaction: vi.fn(async (cb: any) => cb(tx)),
     };

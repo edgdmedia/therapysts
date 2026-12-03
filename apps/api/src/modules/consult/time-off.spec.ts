@@ -13,7 +13,7 @@ const lagosMorning = (value: string) => new Date(`${value}T08:00:00.000Z`); // 0
 
 function makeService(overrides: Record<string, unknown> = {}) {
   const prisma: any = {
-    profile: { findMany: vi.fn().mockResolvedValue([]) },
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null) },
     consultAvailability: {
       findMany: vi.fn().mockResolvedValue([]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -74,6 +74,7 @@ const slotRow = (id: bigint, day: string) => ({
 
 const bookingRow = (id: bigint, day: string) => ({
   id,
+  tenantId: TENANT,
   status: 'CONFIRMED',
   client: { firstName: 'Bisi', lastName: 'Ade' },
   service: { title: 'Individual Therapy' },
@@ -159,6 +160,25 @@ describe('time off', () => {
     });
     expect(prisma.consultBooking.update).not.toHaveBeenCalled();
     expect(prisma.consultBooking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('lists the person’s sessions on those days at every practice, naming the other practice', async () => {
+    const { service, prisma } = makeService();
+    prisma.profile.findFirst.mockResolvedValue({ id: PROVIDER, tenantId: TENANT, userId: 7n });
+    prisma.profile.findMany.mockResolvedValue([{ id: PROVIDER, tenantId: TENANT }, { id: 99n, tenantId: 2n }]);
+    prisma.timeOff.findMany.mockResolvedValue([{ id: 7n, startsOn: dateOnly('2026-11-05'), endsOn: dateOnly('2026-11-05'), note: null }]);
+    const here = bookingRow(100n, '2026-11-05');
+    const there = bookingRow(101n, '2026-11-05');
+    prisma.consultBooking.findMany.mockResolvedValue([
+      { ...here, tenantId: TENANT, tenant: { name: 'Ada Practice' } },
+      { ...there, tenantId: 2n, tenant: { name: 'Calm Clinic' }, availability: { ...there.availability, providerProfileId: 99n } },
+    ]);
+
+    const result = await service.listTimeOff(TENANT, PROVIDER);
+
+    const where = prisma.consultBooking.findMany.mock.calls[0][0].where;
+    expect(where.availability.providerProfileId).toEqual({ in: [PROVIDER, 99n] });
+    expect(result.bookings.map((b: any) => b.practice)).toEqual([null, { profileId: '99', name: 'Calm Clinic' }]);
   });
 
   it('refuses an open time added on a day off', async () => {

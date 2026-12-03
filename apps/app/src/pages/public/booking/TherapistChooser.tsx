@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { initialsOf, therapistName, type PublicTherapist } from './team';
+import { ANY_THERAPIST, initialsOf, therapistName, type PublicTherapist } from './team';
 
 /**
  * Clinic teams: when more than one therapist offers the chosen service, the
@@ -11,11 +11,14 @@ export function TherapistChooser({
   serviceTitle,
   chosenId,
   onChoose,
+  allowAny = false,
 }: {
   team: PublicTherapist[];
   serviceTitle: string;
   chosenId: string | null;
   onChoose: (profileId: string) => void;
+  /** The service lets the practice assign whoever is free: offered first. */
+  allowAny?: boolean;
 }) {
   return (
     <fieldset className="border-0 p-0 m-0 flex flex-col gap-3">
@@ -23,6 +26,18 @@ export function TherapistChooser({
       <p className="text-[13.5px] text-[var(--desk-text-muted)] -mt-1">
         {team.length} of our therapists offer {serviceTitle}. Choose one to see their times.
       </p>
+      {allowAny ? (
+        <label className="flex items-center gap-4 p-4 rounded-[18px] border border-[var(--desk-border)] bg-white cursor-pointer">
+          <input type="radio" name="therapist" className="sr-only" checked={chosenId === ANY_THERAPIST} onChange={() => onChoose(ANY_THERAPIST)} />
+          <span className="flex-1 min-w-0 flex flex-col gap-1">
+            <span className="font-bold text-[15.5px] text-[var(--desk-text)]">Any available therapist</span>
+            <span className="text-[13px] text-[var(--desk-text-muted)]">See every open time. We'll book you with a therapist who is free then.</span>
+          </span>
+          <span aria-hidden="true" className="rounded-full px-3 py-1 text-[11.5px] font-extrabold shrink-0 border border-[var(--desk-border-control,#7384A6)] text-[var(--desk-text-muted)]">
+            Choose
+          </span>
+        </label>
+      ) : null}
       {team.map((t) => {
         const name = therapistName(t);
         const on = t.profileId === chosenId;

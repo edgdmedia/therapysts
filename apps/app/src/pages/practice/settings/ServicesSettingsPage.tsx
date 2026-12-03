@@ -16,6 +16,8 @@ interface Service {
   formats?: ServiceFormat[];
   /** Who offers it: null (or absent) is everyone in the practice. */
   therapistIds?: string[] | null;
+  /** Clients may book "any available therapist". */
+  anyTherapist?: boolean;
 }
 
 /** Only what the picker needs from the roster (`/v1/tenant/staff`). */
@@ -200,9 +202,13 @@ export function ServicesSettingsPage() {
   }
 
   async function setActive(service: Service, isActive: boolean) {
+    await patchService(service, { isActive });
+  }
+
+  async function patchService(service: Service, change: Partial<Pick<Service, 'isActive' | 'anyTherapist'>>) {
     setError(null);
     try {
-      const updated = await api.patch<Service>(`/v1/consult/services/${service.id}`, { isActive });
+      const updated = await api.patch<Service>(`/v1/consult/services/${service.id}`, change);
       setServices((current) => current.map((s) => (s.id === updated.id ? mergeService(s, updated) : s)));
       toast.success('Service updated');
     } catch (err) {
@@ -323,6 +329,22 @@ export function ServicesSettingsPage() {
                     therapists={roster}
                     onSaved={applyOffering}
                   />
+                ) : null}
+                {showOffering ? (
+                  <label className="mt-3 flex items-start gap-2.5 text-[12.5px] text-[var(--desk-text-body)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 shrink-0"
+                      checked={Boolean(service.anyTherapist)}
+                      onChange={(e) => void patchService(service, { anyTherapist: e.target.checked })}
+                    />
+                    <span>
+                      <span className="font-bold text-[var(--desk-text)]">Clients may choose "Any available therapist"</span>
+                      <span className="block text-[11.5px] text-[var(--desk-text-muted)]">
+                        They see every open time. We book a returning client with their own therapist when they are free, anyone else with whoever has the fewest sessions that week. You can move a session to another therapist afterwards.
+                      </span>
+                    </span>
+                  </label>
                 ) : null}
               </Card>
             ))

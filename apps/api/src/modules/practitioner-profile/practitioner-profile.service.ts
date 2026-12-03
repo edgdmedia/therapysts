@@ -189,12 +189,14 @@ export class PractitionerProfileService {
    * DESK is only possible once the practice the therapist is signed into can
    * take bookings (an active service and open times for them).
    */
-  async getBooking(userId: bigint, therapistProfileId: bigint) {
+  async getBooking(userId: bigint, signedInProfileId: bigint, chosen?: unknown) {
     const profile = await this.prisma.practitionerProfile.findUnique({
       where: { userId },
-      select: { bookingMode: true, externalBookingUrl: true, places: { where: { isMain: true }, select: { tenant: { select: { slug: true, customDomain: true, customDomainStatus: true } } } } },
+      select: { bookingMode: true, externalBookingUrl: true, places: { where: { isMain: true }, select: { therapistProfileId: true, tenant: { select: { slug: true, customDomain: true, customDomainStatus: true } } } } },
     });
     if (!profile) throw new NotFoundException('You have no profile yet');
+    const { practice, practices } = await this.bookingPractice(userId, signedInProfileId, chosen, profile.places[0]?.therapistProfileId ?? null);
+    const therapistProfileId = BigInt(practice.profileId);
     const desk = await this.deskReadiness(therapistProfileId);
     const main = profile.places[0]?.tenant;
     // §6.2: the DESK set-up confirms or renames this booking address, so the
@@ -209,7 +211,39 @@ export class PractitionerProfileService {
       deskMissing: desk.missing,
       deskSlug: bookedAt?.slug ?? main?.slug ?? null,
       deskBookingUrl: profile.bookingMode === 'DESK' && main ? `${tenantWebOrigin(main)}/book` : null,
+      // The practice clients book through, and the ones that could be.
+      practice,
+      practices,
+      // Only a practice's owner may rename its booking address.
+      canRenameSlug: practice.role === 'OWNER',
     };
+  }
+
+  /**
+   * The practice clients book through (docs/plans/2026-12-03-all-practices-view.md):
+   * the one asked for, else the profile's main place, else the practice I am
+   * signed in to. Always one where I am an active therapist, never the
+   * signed-in one by accident, since All practices has no "current" practice
+   * in the person's eyes.
+   */
+  private async bookingPractice(userId: bigint, signedInProfileId: bigint, chosen: unknown, mainProfileId: bigint | null) {
+    const rows = await this.prisma.consultTherapistProfile.findMany({
+      where: { profile: { userId, status: 'active' }, tenant: { isActive: true } },
+      select: { profileId: true, profile: { select: { role: true } }, tenant: { select: { name: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    const practices = rows.map((r) => ({ profileId: r.profileId.toString(), name: r.tenant.name, role: r.profile.role }));
+    if (chosen !== undefined && chosen !== null && chosen !== '') {
+      const pick = practices.find((p) => p.profileId === String(chosen));
+      if (!pick) throw new BadRequestException('Choose one of the practices you work at');
+      return { practice: pick, practices };
+    }
+    const fallback =
+      practices.find((p) => mainProfileId !== null && p.profileId === mainProfileId.toString()) ??
+      practices.find((p) => p.profileId === signedInProfileId.toString()) ??
+      practices[0];
+    if (!fallback) throw new ForbiddenException('Only practitioners can take bookings');
+    return { practice: fallback, practices };
   }
 
   /** Can clients book this therapist in this practice? Lists what's missing, in set-up order. */
@@ -234,8 +268,9 @@ export class PractitionerProfileService {
    * booking address (slug). The rename is availability-checked against both
    * the reserved list and other tenants. Old slugs are stored for 301 redirects.
    */
-  async setBooking(userId: bigint, therapistProfileId: bigint, input: { mode?: unknown; externalBookingUrl?: unknown; slug?: unknown }) {
+  async setBooking(userId: bigint, signedInProfileId: bigint, input: { mode?: unknown; externalBookingUrl?: unknown; slug?: unknown; practice?: unknown }) {
     const own = await this.requireOwn(userId);
+    let therapistProfileId = signedInProfileId;
     const mode = input.mode;
     if (mode !== 'NONE' && mode !== 'DESK' && mode !== 'EXTERNAL') throw new BadRequestException('Choose how clients book');
 
@@ -248,6 +283,9 @@ export class PractitionerProfileService {
     } else if (mode === 'NONE') {
       await this.prisma.practitionerProfile.update({ where: { userId }, data: { bookingMode: 'NONE' } });
     } else {
+      const main = await this.prisma.practitionerPlace.findFirst({ where: { profile: { userId }, isMain: true }, select: { therapistProfileId: true } });
+      const { practice } = await this.bookingPractice(userId, signedInProfileId, input.practice, main?.therapistProfileId ?? null);
+      therapistProfileId = BigInt(practice.profileId);
       const desk = await this.deskReadiness(therapistProfileId);
       if (!desk.ready || !desk.tenantId) {
         throw new ConflictException({ message: 'Set up booking first: add a service and your open times', code: 'DESK_NOT_READY', missing: desk.missing });
@@ -271,6 +309,8 @@ export class PractitionerProfileService {
         if (!current) throw new NotFoundException('Practice not found');
 
         if (slugInput !== current.slug) {
+          // A therapist at someone else's clinic can book through it, not rename it.
+          if (practice.role !== 'OWNER') throw new ForbiddenException("Only the practice's owner can change its booking address.");
           // Check availability: not reserved, not taken by another tenant, not in slug history.
           if (isReservedSlug(slugInput)) {
             throw new BadRequestException('That booking address is reserved. Please choose another.');
@@ -335,7 +375,7 @@ export class PractitionerProfileService {
 
     await this.refreshOwnScore(userId);
     await this.purgeIfPublished(userId);
-    return this.getBooking(userId, therapistProfileId);
+    return this.getBooking(userId, signedInProfileId, mode === 'DESK' ? therapistProfileId.toString() : undefined);
   }
 
   /**

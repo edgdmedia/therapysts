@@ -5,6 +5,8 @@ import { RouterLink } from '../../components/shell/RouterLink';
 import { PaymentChip } from '../../components/booking/PaymentChip';
 import { activeDisplayPrefs, formatWhen } from '../../utils/displayFormat';
 import { sessionStatus } from '../../utils/sessionStatus';
+import { useAuth } from '../../context/AuthContext';
+import { useAllPractices } from '../../components/shell/PracticeScope';
 
 export interface SessionRow {
   id: string;
@@ -21,13 +23,25 @@ export interface SessionRow {
   serviceTitle: string;
   provider: { id: string; name: string };
   channel: string;
+  /** All practices: the practice it belongs to, and my profile there. */
+  practice?: { profileId: string; name: string };
 }
 
 const when = (iso: string) => formatWhen(iso, 'short');
 
 const TABS = ['Upcoming', 'Past', 'All'] as const;
-
+const segmented = 'h-[40px] p-1 bg-[var(--desk-surface-muted)] rounded-[14px] inline-flex gap-1 border border-[var(--desk-border)]';
+const segment = (on: boolean) =>
+  `px-4 shrink-0 whitespace-nowrap rounded-[10px] text-xs font-bold cursor-pointer ${on ? 'bg-white text-[var(--desk-text)] shadow-xs' : 'text-[var(--desk-text-muted)]'}`;
+/**
+ * The register. Someone in two or more practices can also see "All
+ * practices": their own sessions everywhere, in the same table, each with its
+ * practice (docs/plans/2026-12-03-all-practices-view.md, decision 3). Opening
+ * one from another practice switches there first (decision 5).
+ */
 export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
+  const { profile } = useAuth();
+  const all = useAllPractices().on;
   const [tab, setTab] = useState<(typeof TABS)[number]>('Upcoming');
   const [rows, setRows] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,15 +50,15 @@ export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
 
   useEffect(() => {
     setLoading(true);
-    const params = new URLSearchParams();
-    if (tab !== 'All') params.set('status', tab.toLowerCase());
-    if (q.trim()) params.set('q', q.trim());
+    const query = new URLSearchParams();
+    if (tab !== 'All') query.set('status', tab.toLowerCase());
+    if (q.trim()) query.set('q', q.trim());
     api
-      .get<SessionRow[]>(`/v1/consult/practice/sessions?${params.toString()}`)
+      .get<SessionRow[]>(`/v1/consult/${all ? 'me' : 'practice'}/sessions?${query.toString()}`)
       .then((r) => { setRows(r); setError(null); })
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load the sessions'))
       .finally(() => setLoading(false));
-  }, [tab, q]);
+  }, [tab, q, all]);
 
   const columns: Column<SessionRow>[] = [
     {
@@ -62,7 +76,8 @@ export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
       className: 'w-full max-w-0',
     },
     { key: 'when', header: 'When', sort: (a, b) => a.startsAt.localeCompare(b.startsAt), cell: (r) => <span className="whitespace-nowrap">{when(r.startsAt)}</span> },
-    ...(can.viewAll ? [{ key: 'provider', header: 'Practitioner', priority: 'md' as const, cell: (r: SessionRow) => <span className="truncate">{r.provider.name}</span> }] : []),
+    ...(all ? [{ key: 'practice', header: 'Practice', priority: 'md' as const, cell: (r: SessionRow) => <span className="truncate">{r.practice?.name}</span> }] : []),
+    ...(can.viewAll && !all ? [{ key: 'provider', header: 'Practitioner', priority: 'md' as const, cell: (r: SessionRow) => <span className="truncate">{r.provider.name}</span> }] : []),
     { key: 'status', header: 'Status', priority: 'md', cell: (r) => { const st = sessionStatus(r, new Date(), activeDisplayPrefs().timezone); return <StatusBadge status={st.label} tone={st.tone} />; } },
     { key: 'payment', header: 'Payment', priority: 'lg', cell: (r) => <PaymentChip status={r.status} paymentMethod={r.paymentMethod} holdExpiresAt={r.holdExpiresAt} /> },
   ];
@@ -71,21 +86,17 @@ export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
     <Page
       header={
         <PageHeader
-          eyebrow="THE REGISTER"
+          eyebrow={all ? 'ALL PRACTICES' : 'THE REGISTER'}
           title="Sessions"
           actions={
-            <div role="tablist" className="h-[40px] p-1 bg-[var(--desk-surface-muted)] rounded-[14px] inline-flex gap-1 border border-[var(--desk-border)]">
-              {TABS.map((t) => (
-                <button
-                  key={t}
-                  role="tab"
-                  aria-selected={tab === t}
-                  onClick={() => setTab(t)}
-                  className={`px-4 shrink-0 whitespace-nowrap rounded-[10px] text-xs font-bold cursor-pointer ${tab === t ? 'bg-white text-[var(--desk-text)] shadow-xs' : 'text-[var(--desk-text-muted)]'}`}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div role="tablist" className={segmented}>
+                {TABS.map((t) => (
+                  <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={segment(tab === t)}>
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
           }
         />
@@ -94,14 +105,24 @@ export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
       {error ? (
         <div role="alert" className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div>
       ) : null}
+      {all ? (
+        <p className="m-0 text-[13px] text-[var(--desk-text-muted)]">
+          Your own sessions at every practice you work at.
+          {can.viewAll ? ' To see a whole practice’s sessions, choose that practice in the switcher at the top.' : ''}
+        </p>
+      ) : null}
       <div className="rounded-[20px] border border-[var(--desk-border)] bg-white overflow-hidden">
         <ResponsiveTable<SessionRow>
           caption="Sessions"
           rows={rows}
           rowKey={(r) => r.id}
-          rowLabel={(r) => `${r.client.name}, ${when(r.startsAt)}`}
+          rowLabel={(r) => `${r.client.name}, ${when(r.startsAt)}${all && r.practice ? `, ${r.practice.name}` : ''}`}
           columns={columns}
-          rowHref={(r) => `/dashboard/sessions/${r.id}`}
+          rowHref={(r) =>
+            r.practice && r.practice.profileId !== String(profile?.id ?? '')
+              ? `/dashboard/sessions/${r.id}?practice=${r.practice.profileId}`
+              : `/dashboard/sessions/${r.id}`
+          }
           LinkComponent={RouterLink}
           state={loading ? 'loading' : 'ready'}
           empty={tab === 'Upcoming' ? 'Nothing scheduled ahead.' : 'No sessions here yet.'}

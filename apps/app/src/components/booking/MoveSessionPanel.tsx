@@ -4,6 +4,7 @@ import { api, TENANT_SLUG } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { formatWhen } from '../../utils/displayFormat';
 import { SlotDayPicker, type PickableSlot } from './SlotDayPicker';
+import { therapistName, type PublicTherapist } from '../../pages/public/booking/team';
 
 export interface MoveSession {
   id: string;
@@ -51,6 +52,12 @@ export function MoveSessionPanel({
   const format = session.format === 'IN_PERSON' ? 'IN_PERSON' : 'ONLINE';
   const path = submitPath ?? `/v1/consult/practice/sessions/${session.id}/reschedule`;
 
+  // Decision 9: the front desk may move a booked session to another therapist
+  // who offers the service. The API checks the same rule.
+  const canReassign = !submitPath && (profile?.permissions ?? []).includes('sessions.view-all');
+  const [team, setTeam] = useState<PublicTherapist[]>([]);
+  const [providerId, setProviderId] = useState(session.provider.id);
+  const reassigning = providerId !== session.provider.id;
   const [mode, setMode] = useState<Mode>('slot');
   const [slots, setSlots] = useState<PickableSlot[] | null>(null);
   const [slotId, setSlotId] = useState('');
@@ -59,16 +66,32 @@ export function MoveSessionPanel({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!canReassign || !session.serviceId) return;
+    Promise.all([
+      api.get<PublicTherapist[]>('/v1/consult/public/therapists', tenantHeaders),
+      api.get<Array<{ id: string; therapistIds?: string[] | null }>>('/v1/consult/public/services', tenantHeaders),
+    ])
+      .then(([people, services]) => {
+        const offering = services?.find((s) => s.id === session.serviceId)?.therapistIds ?? null;
+        setTeam((people ?? []).filter((t) => !offering || offering.includes(t.profileId)));
+      })
+      .catch(() => setTeam([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canReassign, session.serviceId]);
+
+  useEffect(() => {
     if (!session.serviceId) return setSlots([]);
+    setSlots(null);
+    setSlotId('');
     api
       .get<PickableSlot[]>(
-        `/v1/consult/public/availability?providerProfileId=${session.provider.id}&serviceId=${session.serviceId}&format=${format}`,
+        `/v1/consult/public/availability?providerProfileId=${providerId}&serviceId=${session.serviceId}&format=${format}`,
         tenantHeaders,
       )
       .then((rows) => setSlots((rows ?? []).filter((s) => s.startsAt !== session.startsAt)))
       .catch(() => setSlots([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.provider.id, session.serviceId, format, session.startsAt]);
+  }, [providerId, session.serviceId, format, session.startsAt]);
 
   const chosen = mode === 'slot' ? slots?.find((s) => s.id === slotId)?.startsAt ?? null : mode === 'custom' && customAt ? new Date(customAt).toISOString() : null;
 
@@ -102,11 +125,37 @@ export function MoveSessionPanel({
         {session.startsAt ? `, now ${formatWhen(session.startsAt, 'long')}.` : ' · paid, not scheduled yet.'}
       </p>
 
+      {canReassign && team.length > 1 ? (
+        <label className="block text-[12px] font-semibold text-[var(--desk-text-body)]">
+          Therapist
+          <select
+            aria-label="Therapist"
+            className="mt-1 w-full h-[40px] px-3 rounded-[12px] border border-[var(--desk-border)] text-[13px] bg-white"
+            value={providerId}
+            onChange={(e) => {
+              setProviderId(e.target.value);
+              setMode('slot');
+            }}
+          >
+            {team.some((t) => t.profileId === session.provider.id) ? null : <option value={session.provider.id}>{session.provider.name}</option>}
+            {team.map((t) => (
+              <option key={t.profileId} value={t.profileId}>
+                {therapistName(t)}
+              </option>
+            ))}
+          </select>
+          {reassigning ? <span className="block mt-1 text-[11.5px] font-normal text-[var(--desk-text-muted)]">The session moves to this therapist at the time you choose.</span> : null}
+        </label>
+      ) : null}
+
       <fieldset className="space-y-2">
         <legend className="text-[12px] font-semibold text-[var(--desk-text-body)] mb-1">{moving ? 'New time' : 'Time'}</legend>
         <div className="flex flex-wrap gap-2">
           <label className={radio(mode === 'slot')}><input type="radio" name="move-mode" checked={mode === 'slot'} onChange={() => setMode('slot')} aria-label="Open times" /><span className="text-[13px]">Open times</span></label>
-          <label className={radio(mode === 'custom')}><input type="radio" name="move-mode" checked={mode === 'custom'} onChange={() => setMode('custom')} aria-label="Custom time" /><span className="text-[13px]">Custom time</span></label>
+          {/* A custom time stays with the session's own therapist. */}
+          {!reassigning ? (
+            <label className={radio(mode === 'custom')}><input type="radio" name="move-mode" checked={mode === 'custom'} onChange={() => setMode('custom')} aria-label="Custom time" /><span className="text-[13px]">Custom time</span></label>
+          ) : null}
           {allowLater ? (
             <label className={radio(mode === 'later')}><input type="radio" name="move-mode" checked={mode === 'later'} onChange={() => setMode('later')} aria-label="Client chooses later" /><span className="text-[13px]">Client chooses later</span></label>
           ) : null}

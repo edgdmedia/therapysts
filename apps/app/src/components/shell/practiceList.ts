@@ -18,8 +18,14 @@ export function cachedPractices(): MyPractice[] {
   }
 }
 
+// Several parts of a page ask at once (switcher, menu, pages); one request serves them.
+let inflight: Promise<unknown> | null = null;
+
 export async function loadPractices(): Promise<MyPractice[]> {
-  const list = await api.get<MyPractice[]>('/v1/auth/practices');
+  inflight ??= api.get<MyPractice[]>('/v1/auth/practices').finally(() => {
+    inflight = null;
+  });
+  const list = await inflight;
   const rows = Array.isArray(list) ? list : [];
   try {
     localStorage.setItem(KEY, JSON.stringify(rows));
@@ -32,6 +38,7 @@ export async function loadPractices(): Promise<MyPractice[]> {
 export function forgetPractices() {
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem('therapysts:all-practices');
   } catch {
     /* nothing to forget */
   }

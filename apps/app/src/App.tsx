@@ -8,6 +8,7 @@ import { SWRConfig } from 'swr';
 import useSWR from 'swr';
 import { BrandLoader, BrandProvider, PageSkeleton } from '@therapysts/ui';
 import { PracticeShell } from './components/shell/PracticeShell';
+import { AllPracticesOr } from './components/shell/PracticeScope';
 import { StaffConsentPrompt } from './components/consent/StaffConsentPrompt';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PracticeBrandProvider, usePracticeBrand } from './context/PracticeBrandContext';
@@ -21,7 +22,8 @@ const NotFoundPage = lazy(() => import('./pages/shared/NotFoundPage').then((m) =
 const DashboardPage = lazy(() => import('./pages/practice/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const SchedulePage = lazy(() => import('./pages/practice/SchedulePage').then((m) => ({ default: m.SchedulePage })));
 const SessionsPage = lazy(() => import('./pages/practice/SessionsPage').then((m) => ({ default: m.SessionsPage })));
-const MyWeekPage = lazy(() => import('./pages/practice/MyWeekPage').then((m) => ({ default: m.MyWeekPage })));
+const AllPracticesToday = lazy(() => import('./pages/practice/AllPracticesToday').then((m) => ({ default: m.AllPracticesToday })));
+const AllPracticesSchedule = lazy(() => import('./pages/practice/AllPracticesSchedule').then((m) => ({ default: m.AllPracticesSchedule })));
 const SessionDetailPage = lazy(() => import('./pages/practice/SessionDetailPage').then((m) => ({ default: m.SessionDetailPage })));
 const ClientsPage = lazy(() => import('./pages/practice/ClientsPage').then((m) => ({ default: m.ClientsPage })));
 const ClientDetailPage = lazy(() => import('./pages/practice/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage })));
@@ -52,6 +54,7 @@ const PayBookingPage = lazy(() => import('./pages/public/PayBookingPage').then((
 const NotificationsPage = lazy(() => import('./pages/practice/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const SubmissionsPage = lazy(() => import('./pages/practice/SubmissionsPage').then((m) => ({ default: m.SubmissionsPage })));
 const AvailabilitySettingsPage = lazy(() => import('./pages/practice/settings/AvailabilitySettingsPage').then((m) => ({ default: m.AvailabilitySettingsPage })));
+const TakeBookingsPage = lazy(() => import('./pages/practice/TakeBookingsPage').then((m) => ({ default: m.TakeBookingsPage })));
 const ProfilePage = lazy(() => import('./pages/practice/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const AccountPreferencesPage = lazy(() => import('./pages/practice/settings/AccountPreferencesPage').then((m) => ({ default: m.AccountPreferencesPage })));
 const PracticeProfilePage = lazy(() => import('./pages/practice/settings/PracticeProfilePage').then((m) => ({ default: m.PracticeProfilePage })));
@@ -474,6 +477,7 @@ function AppLayout() {
               <Route
                 path="/dashboard"
                 element={
+                  <AllPracticesOr all={<AllPracticesToday />}>
                   <DashboardPage
                     tenantStatus={tenantStatus}
                     setTenantStatus={setTenantStatus}
@@ -483,12 +487,14 @@ function AppLayout() {
                     sessions={resolvedSessions}
                     loading={clientsLoading || sessionsLoading}
                   />
+                  </AllPracticesOr>
                 }
               />
-              <Route path="/dashboard/schedule" element={<SchedulePage sessions={resolvedSessions} setSessions={setSessions} clients={resolvedClients} tenantSlug={profile?.tenantSlug} onRefresh={refreshSessions} />} />
+              <Route path="/dashboard/schedule" element={<AllPracticesOr all={<AllPracticesSchedule />}><SchedulePage sessions={resolvedSessions} setSessions={setSessions} clients={resolvedClients} tenantSlug={profile?.tenantSlug} onRefresh={refreshSessions} /></AllPracticesOr>} />
               <Route path="/dashboard/sessions" element={<SessionsPage can={{ viewAll: (profile?.permissions ?? []).includes('sessions.view-all') }} />} />
               <Route path="/dashboard/sessions/:id" element={<SessionDetailPage />} />
-              <Route path="/dashboard/my-week" element={<MyWeekPage />} />
+              <Route path="/dashboard/my-week" element={<Navigate to="/dashboard/sessions?scope=all" replace />} />
+              <Route path="/dashboard/my-hours" element={<Navigate to="/dashboard/settings/availability?scope=all" replace />} />
               <Route path="/dashboard/clients" element={<ClientsPage clients={resolvedClients} setClients={setClients} onRefresh={refreshClients} loading={clientsLoading} />} />
               <Route path="/dashboard/clients/:id" element={<ClientDetailPage clients={resolvedClients} loading={clientsLoading} setClients={setClients} canViewPayments={(profile?.permissions ?? []).includes('payments.desk')} />} />
               <Route path="/dashboard/analytics" element={<AnalyticsPage clients={resolvedClients} sessions={resolvedSessions} />} />
@@ -518,6 +524,7 @@ function AppLayout() {
                 <Route path="*" element={<SettingsIndex />} />
               </Route>
               <Route path="/dashboard/profile" element={<ProfilePage />} />
+              <Route path="/dashboard/take-bookings" element={<TakeBookingsPage />} />
               {/* Every other route tree has these; signed-in staff got a 404. */}
               <Route path="/privacy" element={<ExternalRedirect to={LEGAL_URLS.privacy} />} />
               <Route path="/terms" element={<ExternalRedirect to={LEGAL_URLS.terms} />} />

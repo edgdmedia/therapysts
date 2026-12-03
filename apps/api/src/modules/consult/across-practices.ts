@@ -4,51 +4,12 @@ import type { PrismaService } from '../../common/prisma/prisma.service';
 /**
  * One person can be a therapist at several practices (their own, and clinics
  * they work at). Each practice keeps its own clients, notes and money; these
- * two reads are the only places that look across them, and only at that
+ * reads are the only places that look across them, and only at that
  * person's own sessions.
  */
 
 // A cancelled session frees its time; everything else (held, paid, done) holds it.
 const HOLDS_TIME = { not: 'CANCELLED' } as const;
-
-/** My sessions in every practice I belong to, from `from` for `days` days. */
-export async function mySessionsAcross(db: PrismaService, userId: bigint, from: Date, days: number) {
-  const to = new Date(from.getTime() + days * 86_400_000);
-  const mine = await db.profile.findMany({
-    where: { userId, status: 'active', tenant: { isActive: true } },
-    select: { id: true },
-  });
-  if (mine.length === 0) return [];
-  const rows = await db.consultBooking.findMany({
-    where: {
-      status: HOLDS_TIME,
-      availability: { providerProfileId: { in: mine.map((p) => p.id) }, startsAt: { gte: from, lt: to } },
-    },
-    select: {
-      id: true,
-      status: true,
-      format: true,
-      tenant: { select: { name: true } },
-      service: { select: { title: true } },
-      client: { select: { firstName: true, lastName: true } },
-      availability: { select: { startsAt: true, endsAt: true, providerProfileId: true } },
-    },
-    orderBy: { availability: { startsAt: 'asc' } },
-    take: 500,
-  });
-  return rows.map((b) => ({
-    bookingId: b.id.toString(),
-    /** The membership this session belongs to; the switcher opens that practice. */
-    profileId: b.availability.providerProfileId.toString(),
-    practiceName: b.tenant.name,
-    serviceTitle: b.service.title,
-    clientName: `${b.client.firstName ?? ''} ${b.client.lastName ?? ''}`.trim() || 'Client',
-    startsAt: b.availability.startsAt.toISOString(),
-    endsAt: b.availability.endsAt.toISOString(),
-    status: b.status,
-    format: b.format,
-  }));
-}
 
 /**
  * For one practice's therapists: the times each is already booked at their
@@ -98,92 +59,49 @@ export function clashes(busy: { start: number; end: number }[] | undefined, star
   return busy.some((b) => s < b.end && e > b.start);
 }
 
-/** Staff see why; a client is only told the time has gone. */
-export const BOOKED_ELSEWHERE = 'That time is already booked at another practice this therapist works at. Choose another.';
+/** A time someone else took between the list loading and the confirm. */
+export const TAKEN = 'That time was taken while you were choosing it';
+/** A time staff typed in that the therapist is not free for. */
+export const NOT_FREE = "The therapist isn't available at that time. Choose another.";
 
-/** Refuses [start, end) when this practitioner is booked then at another practice. */
+/** Refuses [start, end) when this practitioner is booked then at another of their practices. */
 export async function assertFreeElsewhere(
   db: PrismaService,
   tenantId: bigint,
   providerProfileId: bigint,
   start: Date,
   end: Date,
-  message = BOOKED_ELSEWHERE,
+  message = NOT_FREE,
 ): Promise<void> {
   const busy = await busyElsewhere(db, tenantId, [providerProfileId], start, end);
-  if (clashes(busy.get(providerProfileId.toString()), start, end)) throw new BadRequestException(message);
+  if (clashes(busy.get(String(providerProfileId)), start, end)) throw new BadRequestException(message);
 }
 
-const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-
 /**
- * My repeating working week in every practice, side by side, with any time
- * that overlaps another practice's marked. Editing stays in each practice.
+ * One diary per person: takes a transaction lock on the therapist (not the
+ * practice), so two practices cannot book the same person at once, then
+ * checks their other practices. Call inside the booking transaction, before
+ * claiming the time; the check sees whatever the last lock holder committed.
  */
-export async function myHoursAcross(db: PrismaService, userId: bigint) {
-  const therapists = await db.consultTherapistProfile.findMany({
-    where: { profile: { userId, status: 'active' }, tenant: { isActive: true } },
-    select: {
-      profileId: true,
-      sessionLengthMinutes: true,
-      tenant: { select: { name: true } },
-      weeklyTimes: { select: { weekday: true, start: true }, orderBy: [{ weekday: 'asc' }, { start: 'asc' }] },
-    },
-    orderBy: { createdAt: 'asc' },
-  });
-  const blocks = therapists.flatMap((t) =>
-    t.weeklyTimes.map((w) => ({ profileId: t.profileId.toString(), weekday: w.weekday, from: toMinutes(w.start), to: toMinutes(w.start) + t.sessionLengthMinutes })),
-  );
-  return therapists.map((t) => {
-    const id = t.profileId.toString();
-    return {
-      profileId: id,
-      practiceName: t.tenant.name,
-      sessionLengthMinutes: t.sessionLengthMinutes,
-      times: t.weeklyTimes.map((w) => {
-        const from = toMinutes(w.start);
-        const to = from + t.sessionLengthMinutes;
-        const clash = blocks.find((b) => b.profileId !== id && b.weekday === w.weekday && from < b.to && to > b.from);
-        return {
-          weekday: w.weekday,
-          start: w.start,
-          overlapsWith: clash ? therapists.find((o) => o.profileId.toString() === clash.profileId)!.tenant.name : null,
-        };
-      }),
-    };
-  });
-}
-
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-/**
- * Saving a working week: refuses any time that overlaps this person's hours
- * at another practice, so the same hour is never offered twice.
- */
-export async function assertHoursFreeElsewhere(
+export async function holdDiary(
+  tx: { $executeRaw: (...args: any[]) => Promise<unknown> },
   db: PrismaService,
   tenantId: bigint,
-  profileId: bigint,
-  weekly: { weekday: number; start: string }[],
-  lengthMinutes: number,
+  providerProfileId: bigint,
+  start: Date,
+  end: Date,
+  message = NOT_FREE,
 ): Promise<void> {
-  if (weekly.length === 0) return;
-  const me = await db.profile.findFirst({ where: { id: profileId }, select: { userId: true } });
-  if (!me?.userId) return;
-  const others = await db.consultTherapistProfile.findMany({
-    where: { tenantId: { not: tenantId }, profile: { userId: me.userId, status: 'active' }, tenant: { isActive: true } },
-    select: { sessionLengthMinutes: true, tenant: { select: { name: true } }, weeklyTimes: { select: { weekday: true, start: true } } },
-  });
-  for (const t of weekly) {
-    const from = toMinutes(t.start);
-    const to = from + lengthMinutes;
-    for (const o of others) {
-      const hit = o.weeklyTimes.find((w) => w.weekday === t.weekday && from < toMinutes(w.start) + o.sessionLengthMinutes && to > toMinutes(w.start));
-      if (hit) {
-        throw new BadRequestException(
-          `${DAYS[t.weekday] ?? t.weekday} ${t.start} overlaps your hours at ${o.tenant.name} (${hit.start}). Change one of them first.`,
-        );
-      }
-    }
-  }
+  const me = await db.profile.findFirst({ where: { id: providerProfileId }, select: { userId: true } });
+  const key = me?.userId ? `diary:${me.userId}` : `diary:p${providerProfileId}`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  await assertFreeElsewhere(db, tenantId, providerProfileId, start, end, message);
+}
+
+/** Every profile of the same person (all their practices); just this one when it has no login. */
+export async function personProfiles(db: PrismaService, profileId: bigint): Promise<{ id: bigint; tenantId: bigint }[]> {
+  const me = await db.profile.findFirst({ where: { id: profileId }, select: { id: true, tenantId: true, userId: true } });
+  if (!me) return [];
+  if (!me.userId) return [{ id: me.id, tenantId: me.tenantId }];
+  return db.profile.findMany({ where: { userId: me.userId }, select: { id: true, tenantId: true } });
 }

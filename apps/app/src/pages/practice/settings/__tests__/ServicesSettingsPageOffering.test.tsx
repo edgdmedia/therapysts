@@ -1,9 +1,10 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../../../test/renderWithApp';
+import { cleanup, fireEvent, renderWithApp, screen, waitFor, within } from '../../../../test/renderWithApp';
 
 const get = vi.fn();
 const put = vi.fn();
+const patch = vi.fn();
 vi.mock('../../../../utils/apiClient', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../../utils/apiClient')>();
   return {
@@ -12,6 +13,7 @@ vi.mock('../../../../utils/apiClient', async (importOriginal) => {
       ...real.api,
       get: (...a: unknown[]) => get(...a),
       put: (...a: unknown[]) => put(...a),
+      patch: (...a: unknown[]) => patch(...a),
     },
   };
 });
@@ -120,7 +122,18 @@ describe('who offers a service', () => {
     await screen.findByRole('radio', { name: /chosen therapists/i });
     expect(screen.getByRole('checkbox', { name: /Jane Doe/i })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: /Ada Brown/i })).toBeTruthy();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(within(screen.getByRole('group', { name: 'Therapists in your practice' })).getAllByRole('checkbox')).toHaveLength(2);
+  });
+
+  // Decision 9: off by default, saved as soon as it is ticked.
+  it('turns on "Any available therapist" for a service', async () => {
+    render(null);
+    const box = (await screen.findByRole('checkbox', { name: /Any available therapist/ })) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    patch.mockResolvedValue({ ...service(null), anyTherapist: true });
+    fireEvent.click(box);
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/consult/services/7', { anyTherapist: true }));
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: /Any available therapist/ }) as HTMLInputElement).checked).toBe(true));
   });
 
   it('shows the API’s own message when the save fails', async () => {

@@ -49,3 +49,39 @@ export function slotsFromPattern(
   }
   return out;
 }
+
+/** One person's working hours (TherapistHours), as one practice reads them. */
+export interface HoursRow { weekday: number; start: string; end: string; tenantId: bigint | null; allowsOnline: boolean; allowsInPerson: boolean; locationId: bigint | null }
+
+/**
+ * A session start time as the range it fills.
+ * shortcut: capped at 23:59, so a session that would run past midnight is
+ * not offered; lift the cap if late-night sessions are ever needed.
+ */
+export function rangeOf(start: string, sessionLengthMinutes: number): { start: string; end: string } {
+  return { start, end: hhmm(Math.min(minutes(start) + sessionLengthMinutes, 23 * 60 + 59)) };
+}
+
+/**
+ * The repeating week one practice offers: the person's ranges cut with this
+ * practice's session length and gap. "Any practice" ranges are online only.
+ * Blocks that start a session at the same time merge their formats.
+ */
+export function weekFromHours(rows: HoursRow[], sessionLengthMinutes: number, gapMinutes: number): WeeklyTime[] {
+  const byStart = new Map<string, WeeklyTime>();
+  for (const r of rows) {
+    const here = r.tenantId !== null;
+    for (const start of timesInHours(r.start, r.end, sessionLengthMinutes, gapMinutes)) {
+      const key = `${r.weekday} ${start}`;
+      const seen = byStart.get(key);
+      const inPerson = here && r.allowsInPerson;
+      if (seen) {
+        seen.allowsOnline ||= r.allowsOnline;
+        if (inPerson && !seen.allowsInPerson) Object.assign(seen, { allowsInPerson: true, locationId: r.locationId });
+      } else {
+        byStart.set(key, { weekday: r.weekday, start, allowsOnline: r.allowsOnline, allowsInPerson: inPerson, locationId: inPerson ? r.locationId : null });
+      }
+    }
+  }
+  return [...byStart.values()].sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start));
+}

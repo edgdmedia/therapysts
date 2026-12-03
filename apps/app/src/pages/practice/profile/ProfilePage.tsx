@@ -5,6 +5,8 @@ import { usePracticeBrand } from '../../../context/PracticeBrandContext';
 import { MyProfilePage } from '../MyProfilePage';
 import { PublicProfileEditor } from './PublicProfileEditor';
 import { ShareKit } from './ShareKit';
+import { AtEachPractice } from './AtEachPractice';
+import { useAllPractices } from '../../../components/shell/PracticeScope';
 import type { OwnProfile } from './profileApi';
 
 const TABS = ['Public profile', 'Share', 'This practice'] as const;
@@ -22,6 +24,9 @@ export function ProfilePage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
   const tab: Tab = requested === 'practice' ? 'This practice' : requested === 'share' ? 'Share' : 'Public profile';
+  // All practices has no "this" practice: the tab lists each one instead.
+  const all = useAllPractices().on;
+  const label = (t: Tab) => (t === 'This practice' && all ? 'At each practice' : t);
   const [publicProfile, setPublicProfile] = useState<OwnProfile | null>(null);
   const { brand } = usePracticeBrand();
 
@@ -37,7 +42,13 @@ export function ProfilePage() {
         <PageHeader
           eyebrow="ACCOUNT"
           title="My profile"
-          actions={<SegmentedControl options={[...TABS]} value={tab} onChange={select} />}
+          actions={
+            <SegmentedControl
+              options={TABS.map(label)}
+              value={label(tab)}
+              onChange={(v: string) => select(TABS.find((t) => label(t) === v) ?? 'Public profile')}
+            />
+          }
         />
       }
     >
@@ -48,7 +59,7 @@ export function ProfilePage() {
         />
       </div>
       {tab === 'Share' && <ShareKit />}
-      {tab === 'This practice' && <MyProfilePage embedded />}
+      {tab === 'This practice' && (all ? <AtEachPractice /> : <MyProfilePage embedded />)}
     </Page>
   );
 }

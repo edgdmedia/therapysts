@@ -5,6 +5,8 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor, within } from '../.
 const apiGet = vi.fn();
 vi.mock('../../utils/apiClient', () => ({ api: { get: (...a: unknown[]) => apiGet(...a), post: vi.fn(), patch: vi.fn() } }));
 
+const auth = { profile: { id: '6', role: 'OWNER', permissions: ['clinical.record', 'sessions.view-all'] } };
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 const { SessionsPage } = await import('../practice/SessionsPage');
 
 const ROWS = [

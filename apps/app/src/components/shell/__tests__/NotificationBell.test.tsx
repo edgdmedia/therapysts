@@ -81,6 +81,16 @@ describe('the notification bell', () => {
     await screen.findByText('session page');
   });
 
+  it('names the practice a notice came from (decision 6)', async () => {
+    get.mockImplementation((p: string) => {
+      if (p.startsWith('/v1/notifications?')) return Promise.resolve({ items: [ITEM({ practice: { profileId: '20', name: 'Calm Clinic' } })], pagination: {} });
+      return Promise.resolve(1);
+    });
+    renderBell();
+    fireEvent.click(await screen.findByRole('button', { name: /Notifications/ }));
+    expect((await screen.findByRole('menu')).textContent).toContain('Just now · Calm Clinic');
+  });
+
   it('opens an external link in a new tab and never navigates', async () => {
     get.mockImplementation((p: string) => {
       if (p.startsWith('/v1/notifications?')) return Promise.resolve({ items: [ITEM({ link: 'https://pay.example/x' })], pagination: {} });

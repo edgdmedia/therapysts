@@ -23,6 +23,7 @@ const svcRow = (formats: unknown[] = []) => ({
 
 function makeService({ slots = [onlineSlot, bothSlot], svc = svcRow([{ format: 'ONLINE', priceKobo: 3000000n, isActive: true }, { format: 'IN_PERSON', priceKobo: 3500000n, isActive: true }]) } = {}) {
   const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
     consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     consultBooking: { create: vi.fn().mockImplementation(async ({ data }: any) => ({ id: 900n, holdExpiresAt: null, ...data })), update: vi.fn() },
     discountCode: { update: vi.fn() },

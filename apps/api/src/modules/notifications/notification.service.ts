@@ -479,14 +479,39 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
 
   // ── In-app queries ─────────────────────────────────────────────────────────
 
+  /**
+   * Notifications from every practice (docs/plans/2026-12-03-all-practices-view.md,
+   * decision 7): a staff member's bell holds their notices from each practice
+   * they work at, not only the one they are signed in to. A client's stays
+   * their own.
+   */
+  async bellProfiles(profileId: bigint): Promise<{ id: bigint; tenantName: string }[]> {
+    const me = await this.prisma.profile.findUnique({
+      where: { id: profileId },
+      select: { id: true, userId: true, role: true, tenant: { select: { name: true } } },
+    });
+    if (!me) return [{ id: profileId, tenantName: '' }];
+    if (!me.userId || me.role === 'CLIENT') return [{ id: me.id, tenantName: me.tenant.name }];
+    const others = await this.prisma.profile.findMany({
+      where: { userId: me.userId, id: { not: me.id }, role: { not: 'CLIENT' }, status: 'active', tenant: { isActive: true } },
+      select: { id: true, tenant: { select: { name: true } } },
+    });
+    return [{ id: me.id, tenantName: me.tenant.name }, ...others.map((o) => ({ id: o.id, tenantName: o.tenant.name }))];
+  }
+
+  private async bellIds(profileId: bigint): Promise<bigint[]> {
+    return (await this.bellProfiles(profileId)).map((p) => p.id);
+  }
+
   async listForProfile(
     profileId: bigint,
     opts: { unreadOnly?: boolean; page?: number; pageSize?: number } = {},
   ) {
     const page = Math.max(1, opts.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, opts.pageSize ?? 20));
+    const mine = await this.bellProfiles(profileId);
     const where: Prisma.NotificationWhereInput = {
-      profileId,
+      profileId: { in: mine.map((p) => p.id) },
       ...(opts.unreadOnly ? { status: 'unread' } : { status: { in: ['unread', 'read'] } }),
     };
     const [items, total] = await this.prisma.$transaction([
@@ -498,25 +523,33 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
       }),
       this.prisma.notification.count({ where }),
     ]);
+    const nameOf = new Map(mine.map((p) => [p.id.toString(), p.tenantName]));
     return {
-      items: items.map((n) => ({
-        ...n,
-        id: n.id.toString(),
-        tenantId: n.tenantId.toString(),
-        profileId: n.profileId.toString(),
-        data: n.data ?? null,
-      })),
+      items: items.map((n) => {
+        const here = n.profileId === profileId;
+        return {
+          ...n,
+          id: n.id.toString(),
+          tenantId: n.tenantId.toString(),
+          profileId: n.profileId.toString(),
+          data: n.data ?? null,
+          // Decision 6: always named when there is more than one practice.
+          practice: mine.length > 1 ? { profileId: n.profileId.toString(), name: nameOf.get(n.profileId.toString()) ?? '' } : null,
+          // Decision 5: a link into another practice switches there first.
+          link: !here && n.link?.startsWith('/') ? `${n.link}${n.link.includes('?') ? '&' : '?'}practice=${n.profileId}` : n.link,
+        };
+      }),
       pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
     };
   }
 
   async unreadCount(profileId: bigint): Promise<number> {
-    return this.prisma.notification.count({ where: { profileId, status: 'unread' } });
+    return this.prisma.notification.count({ where: { profileId: { in: await this.bellIds(profileId) }, status: 'unread' } });
   }
 
   async markRead(profileId: bigint, notificationId: bigint) {
     const res = await this.prisma.notification.updateMany({
-      where: { id: notificationId, profileId, status: 'unread' },
+      where: { id: notificationId, profileId: { in: await this.bellIds(profileId) }, status: 'unread' },
       data: { status: 'read', readAt: new Date() },
     });
     return { updated: res.count };
@@ -524,7 +557,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
 
   async markAllRead(profileId: bigint) {
     const res = await this.prisma.notification.updateMany({
-      where: { profileId, status: 'unread' },
+      where: { profileId: { in: await this.bellIds(profileId) }, status: 'unread' },
       data: { status: 'read', readAt: new Date() },
     });
     return { updated: res.count };
@@ -532,7 +565,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
 
   async markArchived(profileId: bigint, notificationId: bigint) {
     const res = await this.prisma.notification.updateMany({
-      where: { id: notificationId, profileId },
+      where: { id: notificationId, profileId: { in: await this.bellIds(profileId) } },
       data: { status: 'archived' },
     });
     return { updated: res.count };

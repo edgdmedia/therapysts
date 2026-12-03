@@ -120,4 +120,51 @@ describe('how clients book', () => {
       expect(await screen.findByText(/That booking address is taken/)).toBeTruthy();
     });
   });
+
+  describe('the practice clients book through (All practices)', () => {
+    const two = (over = {}) =>
+      info({
+        deskReady: true,
+        deskMissing: [],
+        deskSlug: 'folake',
+        practice: { profileId: '70', name: 'Folake Therapy', role: 'OWNER' },
+        practices: [
+          { profileId: '70', name: 'Folake Therapy', role: 'OWNER' },
+          { profileId: '71', name: 'Calm Clinic', role: 'THERAPIST' },
+        ],
+        canRenameSlug: true,
+        ...over,
+      });
+
+    it('asks which practice, checks that one, and saves it; a therapist there cannot rename its address', async () => {
+      booking = two();
+      auth = { profile: { id: '70', onboardingIntent: 'PRACTICE' } };
+      put.mockResolvedValue(two({ mode: 'DESK', practice: { profileId: '71', name: 'Calm Clinic', role: 'THERAPIST' }, deskSlug: 'calm', canRenameSlug: false }));
+      renderWithApp(<BookingChoice />);
+      fireEvent.click(await screen.findByRole('radio', { name: /Clients book through Therapysts/ }));
+      booking = two({ practice: { profileId: '71', name: 'Calm Clinic', role: 'THERAPIST' }, deskSlug: 'calm', canRenameSlug: false });
+      fireEvent.change(screen.getByLabelText(/Clients book you through/), { target: { value: '71' } });
+      await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/practitioner-profile/me/booking?practice=71'));
+      expect(await screen.findByText(/Clients book you at calm\./)).toBeTruthy();
+      expect(screen.queryByText(/owner/)).toBeNull();
+      expect(screen.queryByLabelText(/Your booking address/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Save booking choice' }));
+      await waitFor(() => expect(put).toHaveBeenCalledWith('/v1/practitioner-profile/me/booking', { mode: 'DESK', practice: '71' }));
+    });
+
+    it('sets up booking at the chosen practice, switching there', async () => {
+      booking = two({ deskReady: false, deskMissing: ['availability'], practice: { profileId: '71', name: 'Calm Clinic', role: 'THERAPIST' }, canRenameSlug: false });
+      auth = { profile: { id: '70', onboardingIntent: 'PRACTICE' } };
+      renderWithApp(
+        <Routes>
+          <Route path="/" element={<BookingChoice />} />
+          <Route path="/dashboard/settings/availability" element={<p>Open times</p>} />
+        </Routes>,
+      );
+      fireEvent.click(await screen.findByRole('radio', { name: /Clients book through Therapysts/ }));
+      expect(screen.getByText(/To take bookings at Calm Clinic, add the times you are open/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /Set up booking/ }));
+      expect(await screen.findByText('Open times')).toBeTruthy();
+    });
+  });
 });
