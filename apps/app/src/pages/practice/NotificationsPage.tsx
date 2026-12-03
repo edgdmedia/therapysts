@@ -22,6 +22,8 @@ interface Notification {
   actionLabel: string | null;
   status: string;
   createdAt: string;
+  /** Set when the person works at more than one practice: where it came from. */
+  practice?: { profileId: string; name: string } | null;
 }
 
 /**
@@ -170,6 +172,7 @@ export function NotificationsPage() {
                         <h4 className="text-sm font-bold text-[var(--desk-text)]">{notification.title}</h4>
                         <span className="text-[11px] text-[var(--desk-text-subtle)] font-medium">
                           {timeAgo(notification.createdAt)}
+                          {notification.practice ? ` · ${notification.practice.name}` : ''}
                         </span>
                         {unopened ? (
                           <span className="h-1.5 w-1.5 rounded-full bg-[var(--desk-pine-600)]" aria-label="Unread" />

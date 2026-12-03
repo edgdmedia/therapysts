@@ -81,3 +81,9 @@ decision 6). The friction is elsewhere:
   with a "Change at" link; Time off as before; Upcoming times and the booking
   rules form stay per practice. `/dashboard/my-hours` redirects there.
   Time off clashes are listed for the current practice only.
+- **Phase 3:** the bell is always across practices for staff (no `?scope`
+  parameter needed): `NotificationService.bellProfiles` = the signed-in
+  profile plus the person's other active, non-client profiles. List, count,
+  read, read-all and archive all use it; each item carries `practice`, and a
+  link into another practice gets `?practice=<profileId>`. A client's bell is
+  unchanged.
