@@ -39,6 +39,9 @@ export function BookingChoice() {
   const [slug, setSlug] = useState('');
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The practice clients book through: chosen here, not whichever practice is open.
+  const [practice, setPractice] = useState<string | null>(null);
+  const [savedPractice, setSavedPractice] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -50,6 +53,8 @@ export function BookingChoice() {
         setMode(b.mode);
         setLink(b.externalBookingUrl ?? '');
         setSlug(b.deskSlug ?? '');
+        setPractice(b.practice?.profileId ?? null);
+        setSavedPractice(b.practice?.profileId ?? null);
       })
       .catch((err) => live && setLoadError(errorText(err)));
     return () => {
@@ -57,15 +62,28 @@ export function BookingChoice() {
     };
   }, []);
 
+  /** Another practice: its readiness and booking address. */
+  async function choosePractice(profileId: string) {
+    setPractice(profileId);
+    try {
+      const b = await profileApi.booking(profileId);
+      setInfo((cur) => (cur ? { ...cur, deskReady: b.deskReady, deskMissing: b.deskMissing, deskSlug: b.deskSlug, practice: b.practice, canRenameSlug: b.canRenameSlug } : b));
+      setSlug(b.deskSlug ?? '');
+    } catch (err) {
+      toast.error(errorText(err));
+    }
+  }
+
   if (loadError) return <p className="text-[13px] text-[var(--desk-danger)]">Could not load your booking choice: {loadError}</p>;
   if (!info) return <p className="text-[13px] text-[var(--desk-text-muted)]">Loading your booking choice…</p>;
 
   const deskBlocked = mode === 'DESK' && !info.deskReady;
   const slugChanged = slug.trim() !== (info.deskSlug ?? '');
+  const several = (info.practices?.length ?? 0) > 1;
   const unchanged =
     mode === info.mode &&
     (mode !== 'EXTERNAL' || link.trim() === (info.externalBookingUrl ?? '')) &&
-    (mode !== 'DESK' || !slugChanged);
+    (mode !== 'DESK' || (!slugChanged && practice === savedPractice));
 
   async function save() {
     setSaving(true);
@@ -74,11 +92,12 @@ export function BookingChoice() {
         mode === 'EXTERNAL'
           ? { mode, externalBookingUrl: link.trim() }
           : mode === 'DESK'
-            ? { mode, ...(slug.trim() ? { slug: slug.trim() } : {}) }
+            ? { mode, ...(practice ? { practice } : {}), ...(slug.trim() && info.canRenameSlug !== false ? { slug: slug.trim() } : {}) }
             : { mode },
       );
       setInfo(next);
       setSlug(next.deskSlug ?? '');
+      if (mode === 'DESK') setSavedPractice(next.practice?.profileId ?? null);
       toast.success('Booking choice saved');
     } catch (err) {
       toast.error(errorText(err));
@@ -124,7 +143,30 @@ export function BookingChoice() {
         />
       )}
 
-      {mode === 'DESK' && info.deskSlug && (
+      {mode === 'DESK' && several && (
+        <label className="flex flex-col gap-1 text-[13px] font-bold text-[var(--desk-text-body)]">
+          Clients book you through
+          <select
+            value={practice ?? ''}
+            onChange={(e) => void choosePractice(e.target.value)}
+            className="h-[42px] rounded-[13px] border border-[var(--desk-border)] bg-[var(--desk-surface)] px-3 text-[13.5px] font-semibold"
+          >
+            {info.practices.map((p) => (
+              <option key={p.profileId} value={p.profileId}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {mode === 'DESK' && info.deskSlug && info.canRenameSlug === false && (
+        <p className="text-[12px] text-[var(--desk-text-muted)]">
+          Clients book you at {info.deskSlug}.{TENANT_ROOT_DOMAIN}/book. Only {info.practice?.name ?? 'the practice'}'s owner can change this address.
+        </p>
+      )}
+
+      {mode === 'DESK' && info.deskSlug && info.canRenameSlug !== false && (
         <div className="flex flex-col gap-1">
           <Input
             label="Your booking address"
@@ -142,9 +184,9 @@ export function BookingChoice() {
       {deskBlocked && (
         <div role="status" className="rounded-[16px] bg-[var(--desk-pending-bg)] border border-[var(--desk-pending-border)] p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p className="text-[13px] leading-relaxed text-[var(--desk-pending)]">
-            To take bookings here, add {info.deskMissing.map((m) => MISSING_TEXT[m]).join(' and ')}.
+            To take bookings {several && info.practice ? `at ${info.practice.name}` : 'here'}, add {info.deskMissing.map((m) => MISSING_TEXT[m]).join(' and ')}.
           </p>
-          <Button onClick={() => void start(info.deskMissing)} disabled={starting}>
+          <Button onClick={() => void start(info.deskMissing, practice ?? undefined)} disabled={starting}>
             {starting ? 'Opening…' : 'Set up booking · takes about 5 minutes'}
           </Button>
         </div>

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { PractitionerProfileService } from './practitioner-profile.service';
@@ -6,6 +6,7 @@ import { PractitionerProfileService } from './practitioner-profile.service';
 const ME = 7n;
 const THERAPIST = 70n;
 const TENANT = 5n;
+const CLINIC = 71n;
 
 function setup({ services = 1, slots = 1, mode = 'NONE', places = [] as any[] } = {}) {
   const profile: any = { id: 1n, handle: 'folake', status: 'DRAFT', bookingMode: mode, externalBookingUrl: null, places };
@@ -19,7 +20,15 @@ function setup({ services = 1, slots = 1, mode = 'NONE', places = [] as any[] } 
       findUnique: vi.fn(async () => profile),
       update: vi.fn(async ({ data }: any) => Object.assign(profile, data)),
     },
-    consultTherapistProfile: { findUnique: vi.fn().mockResolvedValue({ profile: { tenantId: TENANT } }) },
+    consultTherapistProfile: {
+      findUnique: vi.fn().mockResolvedValue({ profile: { tenantId: TENANT } }),
+      // The practices I work at: my own, and a clinic where I am a therapist.
+      findMany: vi.fn().mockResolvedValue([
+        { profileId: THERAPIST, profile: { role: 'OWNER' }, tenant: { name: 'Folake Therapy' } },
+        { profileId: CLINIC, profile: { role: 'THERAPIST' }, tenant: { name: 'Calm Clinic' } },
+      ]),
+    },
+    practitionerPlace: { findFirst: vi.fn().mockResolvedValue(null) },
     consultService: { count: vi.fn().mockResolvedValue(services) },
     consultAvailability: { count: vi.fn().mockResolvedValue(slots) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ slug: 'folake' }) },
@@ -181,6 +190,36 @@ describe('booking mode (§6.9)', () => {
       await service.setBooking(ME, THERAPIST, { mode: 'DESK', slug: 'folake-therapy' });
 
       expect(purge).toHaveBeenCalled();
+    });
+  });
+
+  describe('the practice clients book through (All practices)', () => {
+    it('is the main place, not whichever practice I am signed in to', async () => {
+      const { service } = setup({ places: [{ therapistProfileId: CLINIC, tenant: { slug: 'calm' } }] });
+      const info: any = await service.getBooking(ME, THERAPIST);
+      expect(info.practice).toEqual({ profileId: '71', name: 'Calm Clinic', role: 'THERAPIST' });
+      expect(info.practices.map((p: any) => p.name)).toEqual(['Folake Therapy', 'Calm Clinic']);
+      expect(info.canRenameSlug).toBe(false);
+    });
+
+    it('DESK books through the practice I choose, checked for that practice', async () => {
+      const { service, tx, prisma } = setup();
+      await service.setBooking(ME, THERAPIST, { mode: 'DESK', practice: '71' });
+      expect(prisma.consultAvailability.count.mock.calls[0][0].where.providerProfileId).toBe(CLINIC);
+      expect(tx.practitionerPlace.upsert.mock.calls[0][0].create).toMatchObject({ therapistProfileId: CLINIC, isMain: true });
+    });
+
+    it('refuses a practice I do not work at', async () => {
+      const { service } = setup();
+      await expect(service.setBooking(ME, THERAPIST, { mode: 'DESK', practice: '999' })).rejects.toThrow(/practices you work at/);
+      await expect(service.getBooking(ME, THERAPIST, '999')).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('lets only the owner rename a practice’s booking address', async () => {
+      const { service, prisma } = setup();
+      prisma.tenantSlugHistory = { findUnique: vi.fn().mockResolvedValue(null) };
+      prisma.tenant.findUnique.mockResolvedValueOnce({ slug: 'calm' });
+      await expect(service.setBooking(ME, THERAPIST, { mode: 'DESK', practice: '71', slug: 'calm-new' })).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 });

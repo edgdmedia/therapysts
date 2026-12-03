@@ -16,9 +16,11 @@ export function useStartBookingSetup() {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
-  async function start(missing: ('service' | 'availability')[] = ['service', 'availability']) {
+  /** `practice`: set it up at that practice (a profile id of mine), switching there first. */
+  async function start(missing: ('service' | 'availability')[] = ['service', 'availability'], practice?: string) {
     if (auth?.profile?.onboardingIntent !== 'PROFILE') {
-      navigate(missing[0] === 'availability' ? '/dashboard/settings/availability' : '/dashboard/settings/services');
+      const page = missing[0] === 'availability' ? '/dashboard/settings/availability' : '/dashboard/settings/services';
+      navigate(practice && practice !== String(auth?.profile?.id ?? '') ? `${page}?practice=${practice}` : page);
       return;
     }
     setBusy(true);
