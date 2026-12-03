@@ -237,6 +237,19 @@ h1,h2,p{margin:0}
 /* Below a phone's 390px the hero has to give up more still, or its own screen
    is all hero. */
 @media (max-width:460px){.home-hero{padding:20px 16px 24px}.home-hero-copy{gap:10px}}
+/* Phones: the hero is the whole first screen (below the 78px site header),
+   edge to edge. The photo shows at the top; the words sit at the bottom on a
+   gradient, with room between them, and the buttons are full width. */
+@media (max-width:760px){
+  .hero-frame{padding:0}
+  .home-hero{border-radius:0;min-height:calc(100svh - 78px);padding:22px 20px 32px}
+  .home-hero::after{background:linear-gradient(180deg,rgba(15,27,51,.25) 0%,rgba(15,27,51,.55) 30%,rgba(15,27,51,.9) 58%,rgba(15,27,51,.96) 100%)}
+  .home-hero .route-chip{position:absolute;top:20px;left:20px;right:auto;margin:0}
+  .home-hero-copy{gap:16px}
+  .home-hero .cta-row{flex-direction:column;align-items:stretch;gap:12px;margin-top:6px}
+  .home-hero .cta-row .btn{justify-content:center;width:100%}
+  .home-hero .hero-note{margin-top:2px}
+}
 
 /* Product mockups */
 .mock-card{width:320px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:0 24px 60px rgba(15,27,51,.10);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-bottom:24px}
