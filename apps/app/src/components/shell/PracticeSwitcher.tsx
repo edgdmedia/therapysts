@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useToast } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { cachedPractices, loadPractices, type MyPractice } from './practiceList';
+import { samePageAt } from './practiceNav';
 
 const ROLE_LABEL: Record<string, string> = { OWNER: 'Owner', ADMIN: 'Admin', THERAPIST: 'Therapist', RECEPTIONIST: 'Receptionist' };
 const roleLabel = (role: string | undefined) => (role ? ROLE_LABEL[role] ?? role.charAt(0) + role.slice(1).toLowerCase() : '');
@@ -52,8 +53,9 @@ export function PracticeSwitcher() {
     if (p.current || busy) return;
     setBusy(p.profileId);
     try {
-      await switchPractice(p.profileId);
-      window.location.assign('/dashboard');
+      const next = await switchPractice(p.profileId);
+      // Decision 1 (docs/plans/2026-12-03-all-practices-view.md): the same page there.
+      window.location.assign(samePageAt(window.location.pathname, window.location.search, next));
     } catch {
       setBusy(null);
       toast.error(`We couldn't open ${p.name}. Please try again.`);
@@ -115,7 +117,7 @@ export function PracticeSwitcher() {
             </button>
           ))}
           <div className="mt-1.5 border-t border-[var(--desk-border)] pt-1.5">
-            <Link role="menuitem" to="/dashboard/my-week" onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold text-[var(--desk-pine-600)] hover:bg-[var(--desk-surface-alt)]">
+            <Link role="menuitem" to="/dashboard/sessions?scope=all" onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold text-[var(--desk-pine-600)] hover:bg-[var(--desk-surface-alt)]">
               My sessions in all practices
             </Link>
             <Link role="menuitem" to="/dashboard/my-hours" onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold text-[var(--desk-pine-600)] hover:bg-[var(--desk-surface-alt)]">

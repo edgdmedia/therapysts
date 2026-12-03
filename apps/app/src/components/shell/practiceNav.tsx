@@ -210,3 +210,34 @@ export function activeNavKey(pathname: string, hrefs: string[]): string | undefi
   }
   return best;
 }
+
+/** Every page the practice menus can lead to, whoever is signed in. */
+const EVERY_NAV_HREF = [...MAIN, ...FORMS, ...INSIGHTS, ...SETTINGS, ...SETTINGS_TABS, ...PRACTICE_BOTTOM_NAV, ...PROFILE_FIRST_BOTTOM_NAV].map((e) => e.href);
+
+/**
+ * Where a switch to another practice lands (docs/plans/2026-12-03-all-practices-view.md,
+ * decision 1): the same page there. A page about one record (a session, a
+ * client, a form) opens its list, since the record is not in the other
+ * practice. A menu page the person's role there doesn't include opens the
+ * nearest one it does: a settings tab → Settings, anything else → Today.
+ */
+export function samePageAt(pathname: string, search: string, profile: NavProfile | null | undefined): string {
+  const list = pathname
+    .replace(/\/+$/, '')
+    .replace(/^\/dashboard\/(sessions|clients)\/[^/]+.*$/, '/dashboard/$1')
+    .replace(/^\/dashboard\/settings\/forms\/.+$/, '/dashboard/settings/forms');
+  const mine = [
+    ...practiceSections(profile, null).flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.href))),
+    ...bottomNavFor(profile).map((i) => i.href),
+    ...settingsTabsFor(profile).map((t) => t.href),
+  ];
+  const fallback = list.startsWith('/dashboard/settings/') ? '/dashboard/settings' : '/dashboard';
+  const tab = list.startsWith('/dashboard/settings/') ? settingsTabsFor(profile).some((t) => list === t.href || list.startsWith(`${t.href}/`)) : true;
+  const allowed = tab && (activeNavKey(list, mine) !== undefined || activeNavKey(list, EVERY_NAV_HREF) === undefined);
+  if (!allowed) return fallback;
+  // Filters and tabs carry over; the practice to open (decision 5) is done with.
+  const query = new URLSearchParams(list === pathname.replace(/\/+$/, '') ? search : '');
+  query.delete('practice');
+  const rest = query.toString();
+  return rest ? `${list}?${rest}` : list;
+}

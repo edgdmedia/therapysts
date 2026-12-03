@@ -196,17 +196,17 @@ export class ConsultController {
     return this.consultService.replaceMyHours(BigInt(req.user.userId), dto);
   }
 
-  /**
-   * My sessions in every practice I work at, for the "all practices" week.
-   * Only the signed-in person's own sessions; nothing from anyone else.
-   */
+  /** All practices: my own sessions everywhere, as the Sessions page lists them. */
   @Permissions('clinical.record')
-  @Get('me/across-practices')
+  @Get('me/sessions')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('access-token')
-  mySessionsAcross(@Req() req: any, @Query('from') from?: string, @Query('days') days?: string) {
+  listMySessions(@Req() req: any, @Query('status') status?: string, @Query('q') q?: string) {
     if (!req?.user?.userId) throw new NotFoundException();
-    return this.consultService.mySessionsAcross(BigInt(req.user.userId), from, days);
+    return this.sessions.listMySessions(BigInt(req.user.userId), {
+      status: (['upcoming', 'past'].includes(String(status)) ? status : 'all') as 'upcoming' | 'past' | 'all',
+      search: q,
+    });
   }
 
   @Permissions('practice.admin')

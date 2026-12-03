@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { NOT_FREE, TAKEN, assertFreeElsewhere, busyElsewhere, clashes, holdDiary, mySessionsAcross, personProfiles } from './across-practices';
+import { NOT_FREE, TAKEN, assertFreeElsewhere, busyElsewhere, clashes, holdDiary, personProfiles } from './across-practices';
 
 // Ada (user 7) is therapist 10 at her own practice (tenant 1) and therapist 20 at Calm Clinic (tenant 2).
 const at = (iso: string, mins = 50) => ({ startsAt: new Date(iso), endsAt: new Date(new Date(iso).getTime() + mins * 60_000) });
@@ -30,33 +30,6 @@ describe('busy at another practice', () => {
     const db: any = { profile: { findMany: vi.fn().mockResolvedValueOnce([{ id: 10n, userId: 7n }]).mockResolvedValueOnce([]) }, consultBooking: { findMany: vi.fn() } };
     expect((await busyElsewhere(db, 1n, [10n], new Date(), new Date())).size).toBe(0);
     expect(db.consultBooking.findMany).not.toHaveBeenCalled();
-  });
-});
-
-describe('my sessions in all practices', () => {
-  it('lists only my own sessions, each with its practice', async () => {
-    const db: any = {
-      profile: { findMany: vi.fn().mockResolvedValue([{ id: 10n }, { id: 20n }]) },
-      consultBooking: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            id: 900n,
-            status: 'CONFIRMED',
-            format: 'ONLINE',
-            tenant: { name: 'Calm Clinic' },
-            service: { title: 'Individual therapy' },
-            client: { firstName: 'Bola', lastName: 'A.' },
-            availability: { ...at('2026-12-07T09:00:00Z'), providerProfileId: 20n },
-          },
-        ]),
-      },
-    };
-    const rows = await mySessionsAcross(db, 7n, new Date('2026-12-07T00:00:00Z'), 7);
-    expect(db.profile.findMany.mock.calls[0][0].where).toEqual({ userId: 7n, status: 'active', tenant: { isActive: true } });
-    expect(db.consultBooking.findMany.mock.calls[0][0].where.availability.providerProfileId).toEqual({ in: [10n, 20n] });
-    expect(rows).toEqual([
-      expect.objectContaining({ bookingId: '900', profileId: '20', practiceName: 'Calm Clinic', clientName: 'Bola A.', startsAt: '2026-12-07T09:00:00.000Z' }),
-    ]);
   });
 });
 

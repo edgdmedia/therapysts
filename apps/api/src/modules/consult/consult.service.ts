@@ -1,5 +1,5 @@
 import { offeringByService, offeringTherapists, offers, setOfferingTherapists } from './service-therapists';
-import { TAKEN, busyElsewhere, clashes, holdDiary, mySessionsAcross, personProfiles } from './across-practices';
+import { TAKEN, busyElsewhere, clashes, holdDiary, personProfiles } from './across-practices';
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
 import type { DeviceInfo } from '../auth/session.service';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Logger, Optional } from '@nestjs/common';
@@ -778,14 +778,6 @@ export class ConsultService {
     });
     const formats = await this.prisma.consultServiceFormat.findMany({ where: { serviceId: existing.id } });
     return this.serviceView({ ...updated, formats });
-  }
-
-  /** My sessions in every practice I work at, from `from` (YYYY-MM-DD, Lagos) for up to 42 days. */
-  async mySessionsAcross(userId: bigint, from?: string, days?: string) {
-    const start = /^\d{4}-\d{2}-\d{2}$/.test(from ?? '') ? new Date(`${from}T00:00:00+01:00`) : new Date(new Date().setHours(0, 0, 0, 0));
-    if (Number.isNaN(start.getTime())) throw new BadRequestException('Choose a start date.');
-    const span = Math.min(Math.max(Number.parseInt(days ?? '7', 10) || 7, 1), 42);
-    return mySessionsAcross(this.prisma, userId, start, span);
   }
 
   async getPublicAvailability(tenantId: bigint, providerProfileId?: bigint, serviceId?: bigint, format?: string) {

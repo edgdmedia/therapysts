@@ -1,12 +1,12 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useEntitlements } from '../../utils/entitlements';
 import { useLocation } from 'react-router-dom';
-import { AppShell } from '@therapysts/ui';
+import { AppShell, PageSkeleton, useToast } from '@therapysts/ui';
 import { NotificationBell } from './NotificationBell';
 import { HeaderAccountMenu } from './HeaderAccountMenu';
 import { PracticeSwitcher } from './PracticeSwitcher';
 import { useAuth } from '../../context/AuthContext';
-import { activeNavKey, bottomNavFor, practiceSections } from './practiceNav';
+import { activeNavKey, bottomNavFor, practiceSections, samePageAt } from './practiceNav';
 import { RouterLink } from './RouterLink';
 import { PracticeBrand } from './PracticeBrand';
 import { DisplayPrefsSync } from '../DisplayPrefsSync';
@@ -31,8 +31,35 @@ function writeFlag(key: string, value: string) {
   }
 }
 
+/**
+ * Decision 5 (docs/plans/2026-12-03-all-practices-view.md): a link with
+ * `?practice=<profileId>` opens its page at that practice, switching first
+ * when it isn't the current one. True while the switch is under way, so the
+ * page doesn't load from the wrong practice in the meantime.
+ */
+function useOpenAtPractice(): boolean {
+  const { profile, switchPractice } = useAuth();
+  const toast = useToast();
+  const want = new URLSearchParams(useLocation().search).get('practice');
+  const pending = Boolean(want && profile && want !== String(profile.id));
+  useEffect(() => {
+    if (!pending) return;
+    const here = new URL(window.location.href);
+    here.searchParams.delete('practice');
+    switchPractice(want!)
+      .then(() => window.location.replace(here.pathname + here.search))
+      .catch(() => {
+        toast.error("We couldn't open that practice. Please try again.");
+        window.location.replace(samePageAt(here.pathname, here.search, profile));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, want]);
+  return pending;
+}
+
 export function PracticeShell({ banner, children }: { banner?: ReactNode; children: ReactNode }) {
   const { profile } = useAuth();
+  const switching = useOpenAtPractice();
   const plan = useEntitlements();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSED_KEY) === '1');
@@ -82,7 +109,7 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
       }
     >
       <DisplayPrefsSync />
-      {children}
+      {switching ? <PageSkeleton /> : children}
     </AppShell>
   );
 }

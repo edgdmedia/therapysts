@@ -21,7 +21,6 @@ const NotFoundPage = lazy(() => import('./pages/shared/NotFoundPage').then((m) =
 const DashboardPage = lazy(() => import('./pages/practice/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const SchedulePage = lazy(() => import('./pages/practice/SchedulePage').then((m) => ({ default: m.SchedulePage })));
 const SessionsPage = lazy(() => import('./pages/practice/SessionsPage').then((m) => ({ default: m.SessionsPage })));
-const MyWeekPage = lazy(() => import('./pages/practice/MyWeekPage').then((m) => ({ default: m.MyWeekPage })));
 const MyHoursPage = lazy(() => import('./pages/practice/MyHoursPage').then((m) => ({ default: m.MyHoursPage })));
 const SessionDetailPage = lazy(() => import('./pages/practice/SessionDetailPage').then((m) => ({ default: m.SessionDetailPage })));
 const ClientsPage = lazy(() => import('./pages/practice/ClientsPage').then((m) => ({ default: m.ClientsPage })));
@@ -489,7 +488,7 @@ function AppLayout() {
               <Route path="/dashboard/schedule" element={<SchedulePage sessions={resolvedSessions} setSessions={setSessions} clients={resolvedClients} tenantSlug={profile?.tenantSlug} onRefresh={refreshSessions} />} />
               <Route path="/dashboard/sessions" element={<SessionsPage can={{ viewAll: (profile?.permissions ?? []).includes('sessions.view-all') }} />} />
               <Route path="/dashboard/sessions/:id" element={<SessionDetailPage />} />
-              <Route path="/dashboard/my-week" element={<MyWeekPage />} />
+              <Route path="/dashboard/my-week" element={<Navigate to="/dashboard/sessions?scope=all" replace />} />
               <Route path="/dashboard/my-hours" element={<MyHoursPage />} />
               <Route path="/dashboard/clients" element={<ClientsPage clients={resolvedClients} setClients={setClients} onRefresh={refreshClients} loading={clientsLoading} />} />
               <Route path="/dashboard/clients/:id" element={<ClientDetailPage clients={resolvedClients} loading={clientsLoading} setClients={setClients} canViewPayments={(profile?.permissions ?? []).includes('payments.desk')} />} />
