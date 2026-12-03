@@ -356,6 +356,8 @@ model ConsultService {
   durationMinutes Int       @default(50)
   priceKobo       BigInt    @default(0)
   isActive        Boolean   @default(true)
+  /// Clients may book "any available therapist" (person-diary decision 9).
+  anyTherapist    Boolean   @default(false)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime?
 

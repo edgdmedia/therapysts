@@ -18,7 +18,7 @@ export type PublicPractice = {
   formats?: Array<'ONLINE' | 'IN_PERSON'>;
 };
 
-export type PublicService = { id: string; title: string; /** Clinic teams: who offers it; null = everyone. */ therapistIds?: string[] | null; description?: string | null; durationMinutes: number; priceKobo: string; formats?: Array<{ format: 'ONLINE' | 'IN_PERSON'; priceKobo: string; isActive: boolean }> };
+export type PublicService = { id: string; title: string; /** Clinic teams: who offers it; null = everyone. */ therapistIds?: string[] | null; /** Clients may choose "any available therapist". */ anyTherapist?: boolean; description?: string | null; durationMinutes: number; priceKobo: string; formats?: Array<{ format: 'ONLINE' | 'IN_PERSON'; priceKobo: string; isActive: boolean }> };
 export type Reviews = { averageRating: number | null; count: number };
 
 type Status = 'loading' | 'ready' | 'error';

@@ -23,6 +23,8 @@ import { rangeOf, slotsFromPattern, timesInHours, weekFromHours, type WeeklyTime
 import { BookingNotifier } from '../notifications/booking-notifier.service';
 import { BookingPaymentSettler } from '../billing/booking-payment-settler.service';
 import { onlineHoldExpiry } from './online-hold';
+import { pickTherapist } from './any-therapist';
+import { lagosWeekStart } from '../../common/lagos-time';
 import { returnPlanSessionOnCancel } from './plan-session-rules';
 import { assertWithinMonthlyLimit, monthlyLimitReached } from './booking-limits';
 import { PLAN_SELECT } from '../entitlements/entitlements';
@@ -570,6 +572,7 @@ export class ConsultService {
         durationMinutes: s.durationMinutes,
         priceKobo: s.priceKobo.toString(),
         isActive: s.isActive,
+        anyTherapist: Boolean((s as any).anyTherapist),
         formats: ((s as any).formats ?? []).filter((f: any) => f.isActive).map((f: any) => this.formatView(f)),
       }))
       // A service with no active format is not on offer, whatever its own
@@ -634,6 +637,7 @@ export class ConsultService {
     durationMinutes?: number | string;
     priceKobo?: number | string;
     isActive?: boolean;
+    anyTherapist?: boolean;
   }) {
     const data: {
       title?: string;
@@ -641,6 +645,7 @@ export class ConsultService {
       durationMinutes?: number;
       priceKobo?: bigint;
       isActive?: boolean;
+      anyTherapist?: boolean;
     } = {};
 
     if (dto.title !== undefined) {
@@ -665,6 +670,7 @@ export class ConsultService {
       data.priceKobo = BigInt(raw);
     }
     if (dto.isActive !== undefined) data.isActive = Boolean(dto.isActive);
+    if (dto.anyTherapist !== undefined) data.anyTherapist = dto.anyTherapist === true;
     return data;
   }
 
@@ -675,6 +681,7 @@ export class ConsultService {
     durationMinutes: number;
     priceKobo: bigint;
     isActive: boolean;
+    anyTherapist?: boolean;
     formats?: Array<{ format: string; priceKobo: bigint; isActive: boolean }>;
   }) {
     return {
@@ -684,6 +691,7 @@ export class ConsultService {
       durationMinutes: s.durationMinutes,
       priceKobo: s.priceKobo.toString(),
       isActive: s.isActive,
+      anyTherapist: Boolean(s.anyTherapist),
       formats: (s.formats ?? []).map((f) => this.formatView(f)),
     };
   }
@@ -742,7 +750,7 @@ export class ConsultService {
   async updateService(
     tenantId: bigint,
     serviceId: bigint,
-    dto: { title?: string; description?: string | null; durationMinutes?: number; priceKobo?: number | string; isActive?: boolean },
+    dto: { title?: string; description?: string | null; durationMinutes?: number; priceKobo?: number | string; isActive?: boolean; anyTherapist?: boolean },
   ) {
     const existing = await this.prisma.consultService.findFirst({ where: { id: serviceId, tenantId } });
     if (!existing) throw new NotFoundException('That service could not be found.');
@@ -1511,6 +1519,47 @@ export class ConsultService {
     return { id: slotId.toString(), customised: true };
   }
 
+  /**
+   * Decision 9: the client chose a time, not a person. Of the therapists free
+   * then (the same times the booking page lists), the practice assigns one:
+   * see pickTherapist. Only for a service that allows it; otherwise, or when
+   * nobody is free any more, the time the client picked is booked as usual.
+   */
+  private async anyTherapistTime(tenantId: bigint, clientProfileId: bigint, availabilityId: bigint, serviceId: bigint, format?: string): Promise<bigint> {
+    const [service, picked] = await Promise.all([
+      this.prisma.consultService.findFirst({ where: { id: serviceId, tenantId, isActive: true }, select: { anyTherapist: true } }),
+      this.prisma.consultAvailability.findFirst({ where: { id: availabilityId, tenantId }, select: { startsAt: true } }),
+    ]);
+    if (!service?.anyTherapist || !picked) return availabilityId;
+    const at = picked.startsAt.toISOString();
+    const free = (await this.getPublicAvailability(tenantId, undefined, serviceId, format)).filter((s) => s.startsAt === at);
+    if (free.length === 0) return availabilityId;
+    const ids = [...new Set(free.map((s) => s.providerProfileId))];
+    const weekStart = lagosWeekStart(picked.startsAt);
+    const [last, week] = await Promise.all([
+      this.prisma.consultBooking.findFirst({
+        where: { tenantId, clientProfileId, status: { not: 'CANCELLED' } },
+        orderBy: { createdAt: 'desc' },
+        select: { availability: { select: { providerProfileId: true } } },
+      }),
+      this.prisma.consultBooking.findMany({
+        where: {
+          tenantId,
+          status: { not: 'CANCELLED' },
+          availability: { providerProfileId: { in: ids.map(BigInt) }, startsAt: { gte: weekStart, lt: new Date(weekStart.getTime() + 7 * 86_400_000) } },
+        },
+        select: { availability: { select: { providerProfileId: true } } },
+      }),
+    ]);
+    const counts = new Map<string, number>();
+    for (const b of week) {
+      const id = String(b.availability?.providerProfileId);
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    const who = pickTherapist(ids, last?.availability ? String(last.availability.providerProfileId) : null, counts);
+    return BigInt(free.find((s) => s.providerProfileId === who)!.id);
+  }
+
   async createBooking(tenantId: bigint, clientProfileId: bigint, dto: {
     serviceId: string;
     availabilityId: string;
@@ -1520,6 +1569,9 @@ export class ConsultService {
     paymentMethod?: string;
     /** The client notice shown and the boxes ticked (GAID Art. 18(1)). */
     consent?: GivenConsent;
+    /** The client chose a time with "any available therapist": the practice assigns one. */
+    anyTherapist?: boolean;
+    format?: string;
   }, device?: DeviceInfo) {
     // Checked before anything else: a malformed id used to crash deep inside
     // the transaction and reach the client as a 500.
@@ -1537,7 +1589,10 @@ export class ConsultService {
     // held or payment started. A client who already gave it here is not asked again.
     await this.consents?.requireClient(tenantId, clientProfileId, dto.consent, 'checkbox_booking', device);
     const serviceId = BigInt(dto.serviceId);
-    const availabilityId = BigInt(dto.availabilityId);
+    const availabilityId =
+      dto.anyTherapist === true
+        ? await this.anyTherapistTime(tenantId, clientProfileId, BigInt(dto.availabilityId), serviceId, dto.format)
+        : BigInt(dto.availabilityId);
 
     // Verify availability slot exists and is active
     const slot = await this.prisma.consultAvailability.findFirst({
