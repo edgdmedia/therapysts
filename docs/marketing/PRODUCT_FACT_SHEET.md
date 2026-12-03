@@ -21,7 +21,7 @@ Therapysts gives therapists and therapy practices in Nigeria everything they nee
 
 | Address | What it is |
 |---|---|
-| **therapysts.com** | Therapist profiles and the directory: what clients see and share. Also the pricing, privacy and terms pages. |
+| **therapysts.com** | Therapist profiles: what clients see and share. Also the pricing, privacy and terms pages. |
 | **therapysts.app** | The practice dashboard (Desk) and its information pages. |
 | **yourname.therapysts.app** | Each practice's own address: booking page (`/book`), client sign-in and the client portal. |
 | **Your own domain** | On Pro and Clinic, a practice can use its own web address (for example `book.mypractice.com`); booking and client sign-in work there too. |
@@ -68,8 +68,7 @@ Professions a profile can be set up for: counsellor, psychotherapist, psychologi
 2. **Their own booking link**: for someone already using another booking tool.
 3. **Contact only**: no booking button; clients use the contact details on the profile.
 
-**Directory and safety**
-- Profiles are listed in the therapysts.com directory.
+**Safety**
 - Anyone can report a profile; Therapysts reviews reports and can unpublish a profile, telling the therapist why.
 
 ## 5. Booking and payments
@@ -228,6 +227,7 @@ Say:
 ## 12. Coming soon
 
 Market these only as "coming soon", never as available now:
+- A directory on therapysts.com where clients search and find a therapist (today clients reach a therapist through the link they share).
 - Recording of video sessions.
 - Supervisor and finance roles, and a full permissions matrix.
 - Assessment trend dashboards.
