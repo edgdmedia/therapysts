@@ -8,6 +8,7 @@ import { SWRConfig } from 'swr';
 import useSWR from 'swr';
 import { BrandLoader, BrandProvider, PageSkeleton } from '@therapysts/ui';
 import { PracticeShell } from './components/shell/PracticeShell';
+import { AllPracticesOr } from './components/shell/PracticeScope';
 import { StaffConsentPrompt } from './components/consent/StaffConsentPrompt';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PracticeBrandProvider, usePracticeBrand } from './context/PracticeBrandContext';
@@ -21,6 +22,8 @@ const NotFoundPage = lazy(() => import('./pages/shared/NotFoundPage').then((m) =
 const DashboardPage = lazy(() => import('./pages/practice/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const SchedulePage = lazy(() => import('./pages/practice/SchedulePage').then((m) => ({ default: m.SchedulePage })));
 const SessionsPage = lazy(() => import('./pages/practice/SessionsPage').then((m) => ({ default: m.SessionsPage })));
+const AllPracticesToday = lazy(() => import('./pages/practice/AllPracticesToday').then((m) => ({ default: m.AllPracticesToday })));
+const AllPracticesSchedule = lazy(() => import('./pages/practice/AllPracticesSchedule').then((m) => ({ default: m.AllPracticesSchedule })));
 const SessionDetailPage = lazy(() => import('./pages/practice/SessionDetailPage').then((m) => ({ default: m.SessionDetailPage })));
 const ClientsPage = lazy(() => import('./pages/practice/ClientsPage').then((m) => ({ default: m.ClientsPage })));
 const ClientDetailPage = lazy(() => import('./pages/practice/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage })));
@@ -473,6 +476,7 @@ function AppLayout() {
               <Route
                 path="/dashboard"
                 element={
+                  <AllPracticesOr all={<AllPracticesToday />}>
                   <DashboardPage
                     tenantStatus={tenantStatus}
                     setTenantStatus={setTenantStatus}
@@ -482,9 +486,10 @@ function AppLayout() {
                     sessions={resolvedSessions}
                     loading={clientsLoading || sessionsLoading}
                   />
+                  </AllPracticesOr>
                 }
               />
-              <Route path="/dashboard/schedule" element={<SchedulePage sessions={resolvedSessions} setSessions={setSessions} clients={resolvedClients} tenantSlug={profile?.tenantSlug} onRefresh={refreshSessions} />} />
+              <Route path="/dashboard/schedule" element={<AllPracticesOr all={<AllPracticesSchedule />}><SchedulePage sessions={resolvedSessions} setSessions={setSessions} clients={resolvedClients} tenantSlug={profile?.tenantSlug} onRefresh={refreshSessions} /></AllPracticesOr>} />
               <Route path="/dashboard/sessions" element={<SessionsPage can={{ viewAll: (profile?.permissions ?? []).includes('sessions.view-all') }} />} />
               <Route path="/dashboard/sessions/:id" element={<SessionDetailPage />} />
               <Route path="/dashboard/my-week" element={<Navigate to="/dashboard/sessions?scope=all" replace />} />

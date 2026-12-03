@@ -3,7 +3,7 @@ import { Info, Plus, Save } from 'lucide-react';
 import { Button, Card, Eyebrow, Page, PageHeader, SegmentedControl, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ScopeToggle, usePracticeScope } from '../../../components/shell/PracticeScope';
+import { useAllPractices } from '../../../components/shell/PracticeScope';
 import { PersonHours } from './PersonHours';
 import { formatClock } from '../../../utils/displayFormat';
 import { VideoRoomOpensSetting } from '../../../components/settings/VideoRoomOpensSetting';
@@ -152,8 +152,7 @@ export function AvailabilitySettingsPage() {
   const [tab, setTab] = useState<'weekly' | 'upcoming' | 'timeoff'>(initialTab as 'weekly' | 'upcoming' | 'timeoff');
   // All practices (decision 4): one diary of hours, and time off; one-off
   // dates and booking rules belong to one practice.
-  const scope = usePracticeScope();
-  const all = scope.all;
+  const all = useAllPractices().on;
   const shown = all && tab === 'upcoming' ? 'weekly' : tab;
 
   const [loading, setLoading] = useState(true);
@@ -384,11 +383,10 @@ export function AvailabilitySettingsPage() {
     <Page
       header={
         <PageHeader
-          eyebrow="PRACTICE"
+          eyebrow={all ? 'ALL PRACTICES' : 'PRACTICE'}
           title="Availability"
           actions={
             <>
-              <ScopeToggle scope={scope} />
               {tabActions}
               {all ? null : (
                 <Button onClick={() => void save()} disabled={saving || loading}>

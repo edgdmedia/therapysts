@@ -1,49 +1,66 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { cachedPractices, loadPractices } from './practiceList';
 
 /**
- * "This practice" or "All practices" (docs/plans/2026-12-03-all-practices-view.md,
- * decision 2), kept in the address as `?scope=all`. Offered only to someone
- * with their own clinical work in two or more practices; the front desk books
- * for others, so has no "all" of its own.
+ * "All practices" (docs/plans/2026-12-03-all-practices-view.md, phase 4): a
+ * choice in the practice switcher, next to each practice. While it is on,
+ * the pages that can add up across practices show the person's own work at
+ * every practice; the rest of the menu is hidden. Offered only to someone
+ * with their own clinical work in two or more practices (the front desk books
+ * for others, so has no "all" of its own), and on by default for them.
+ * Remembered on this device.
  */
-export function usePracticeScope() {
+const KEY = 'therapysts:all-practices';
+const listeners = new Set<() => void>();
+
+function read(): string | null {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAllPractices(on: boolean) {
+  try {
+    localStorage.setItem(KEY, on ? '1' : '0');
+  } catch {
+    /* preference only */
+  }
+  listeners.forEach((l) => l());
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** The pages that work across practices. Anywhere else is one practice. */
+export const ALL_PRACTICES_PAGES = [
+  '/dashboard',
+  '/dashboard/schedule',
+  '/dashboard/sessions',
+  '/dashboard/settings/availability',
+  '/dashboard/notifications',
+  '/dashboard/settings/account',
+];
+
+export const isAllPracticesPage = (pathname: string) => ALL_PRACTICES_PAGES.includes(pathname.replace(/\/+$/, '') || '/');
+
+export function useAllPractices() {
   const { profile } = useAuth();
-  const [params, setParams] = useSearchParams();
   const [practiceCount, setPracticeCount] = useState(() => cachedPractices().length);
   useEffect(() => {
     loadPractices().then((list) => setPracticeCount(list.length)).catch(() => undefined);
   }, []);
-  const canSeeAll = practiceCount > 1 && (profile?.permissions ?? []).includes('clinical.record');
-  const all = params.get('scope') === 'all' && canSeeAll;
-  const setAll = (on: boolean) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (on) next.set('scope', 'all');
-        else next.delete('scope');
-        return next;
-      },
-      { replace: true },
-    );
-  return { canSeeAll, all, setAll };
+  const stored = useSyncExternalStore(subscribe, read, () => null);
+  const available = practiceCount > 1 && (profile?.permissions ?? []).includes('clinical.record');
+  const on = available && stored !== '0';
+  return { available, on, setOn: setAllPractices };
 }
 
-export const segmented = 'h-[40px] p-1 bg-[var(--desk-surface-muted)] rounded-[14px] inline-flex gap-1 border border-[var(--desk-border)]';
-export const segment = (on: boolean) =>
-  `px-4 shrink-0 whitespace-nowrap rounded-[10px] text-xs font-bold cursor-pointer ${on ? 'bg-white text-[var(--desk-text)] shadow-xs' : 'text-[var(--desk-text-muted)]'}`;
-
-export function ScopeToggle({ scope }: { scope: ReturnType<typeof usePracticeScope> }) {
-  if (!scope.canSeeAll) return null;
-  return (
-    <div role="group" aria-label="Which practices" className={segmented}>
-      {[false, true].map((on) => (
-        <button key={String(on)} type="button" aria-pressed={on === scope.all} onClick={() => scope.setAll(on)} className={segment(on === scope.all)}>
-          {on ? 'All practices' : 'This practice'}
-        </button>
-      ))}
-    </div>
-  );
+/** A page with an All practices form: that form while All practices is on. */
+export function AllPracticesOr({ all, children }: { all: React.ReactNode; children: React.ReactNode }) {
+  return <>{useAllPractices().on ? all : children}</>;
 }

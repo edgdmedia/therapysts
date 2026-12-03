@@ -69,6 +69,19 @@ decision 6). The friction is elsewhere:
 2. **Availability with All practices** (replaces My hours, time off there,
    per-practice settings read-only).
 3. **Notifications from every practice.**
+4. **All practices in the switcher** (decided 3 Dec 2026, replaces the
+   per-page scope control of decision 2):
+   - The switcher lists **All practices** first, then each practice with
+     its role. Offered to people with their own clinical work in two or more
+     practices; on by default for them; remembered on the device.
+   - All practices shows only the pages that add up: Today, Schedule,
+     Sessions, Availability, Notifications. Clients, notes, forms, money and
+     practice settings are hidden; opening any page outside the list (or a
+     link with `?practice=`) leaves All practices for that practice.
+   - "All" means your own work. An owner sees the whole team only by
+     choosing the practice, and Sessions says so.
+   - Something new (a booking) asks "At which practice?" first, then opens
+     there.
 
 ## As built
 
@@ -88,3 +101,10 @@ decision 6). The friction is elsewhere:
   read, read-all and archive all use it; each item carries `practice`, and a
   link into another practice gets `?practice=<profileId>`. A client's bell is
   unchanged.
+- **Phase 4:** `useAllPractices` / `setAllPractices` (components/shell/PracticeScope)
+  hold the mode; `AllPracticesOr` picks the page form; `practiceSections` and
+  `bottomNavFor` take an `allPractices` flag; `PracticeShell` leaves the mode
+  on one-practice pages and on `?practice=`, and turns it on for `?scope=all`.
+  Today is `AllPracticesToday`; Schedule is `AllPracticesSchedule` (the same
+  `SchedulePage` with `allPractices`); `ChoosePracticeDialog` asks where a
+  new booking goes.

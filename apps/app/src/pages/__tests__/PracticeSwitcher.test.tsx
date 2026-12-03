@@ -17,7 +17,7 @@ const me = { id: '10', role: 'OWNER', practiceName: 'Ada Practice', permissions:
 const { PracticeSwitcher } = await import('../../components/shell/PracticeSwitcher');
 const { SessionsPage } = await import('../practice/SessionsPage');
 const { PracticeShell } = await import('../../components/shell/PracticeShell');
-const { samePageAt } = await import('../../components/shell/practiceNav');
+const { samePageAt, practiceSections } = await import('../../components/shell/practiceNav');
 
 const three = [
   { profileId: '10', name: 'Ada Practice', slug: 'ada', logoUrl: null, role: 'OWNER', current: true },
@@ -41,6 +41,7 @@ afterEach(() => {
 
 describe('the practice switcher', () => {
   it('shows the practice and role, lists all practices, and moves into another', async () => {
+    localStorage.setItem('therapysts:all-practices', '0');
     get.mockResolvedValue(three);
     switchPractice.mockResolvedValue({});
     renderWithApp(<PracticeSwitcher />);
@@ -48,20 +49,23 @@ describe('the practice switcher', () => {
     expect(screen.getByText('Owner')).toBeTruthy();
     fireEvent.click(trigger);
     const menu = screen.getByRole('menu', { name: 'Your practices' });
-    expect(within(menu).getAllByRole('menuitemradio').map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
+    expect(within(menu).getAllByRole('menuitemradio').map((b) => b.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false', 'false']);
     fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Calm Clinic/ }));
     await waitFor(() => expect(switchPractice).toHaveBeenCalledWith('20'));
     expect(assign).toHaveBeenCalledWith('/dashboard/schedule?view=week');
   });
 
   it('remembers the list in this browser, so it opens at once next time', async () => {
+    localStorage.setItem('therapysts:all-practices', '0');
     get.mockResolvedValue(three);
     renderWithApp(<PracticeSwitcher />);
     await screen.findByRole('button', { name: /Practice: Ada Practice/ });
     cleanup();
-    get.mockReturnValue(new Promise(() => undefined)); // the API is slow this time
+    let answer: (v: unknown) => void = () => undefined;
+    get.mockReturnValue(new Promise((r) => (answer = r))); // the API is slow this time
     renderWithApp(<PracticeSwitcher />);
     expect(screen.getByRole('button', { name: /Practice: Ada Practice/ })).toBeTruthy();
+    answer(three);
   });
 
   it('is just the practice name for someone in one practice', async () => {
@@ -96,6 +100,39 @@ describe('switching keeps your page (decision 1)', () => {
   });
 });
 
+describe('All practices in the switcher (phase 4)', () => {
+  it('is on by default for someone in several practices, and is left by choosing a practice', async () => {
+    localStorage.setItem('therapysts:my-practices:v1', JSON.stringify(three));
+    get.mockResolvedValue(three);
+    renderWithApp(<PracticeSwitcher />, { route: '/dashboard/clients' });
+    const trigger = await screen.findByRole('button', { name: /Practice: All practices/ });
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu', { name: 'Your practices' });
+    expect(within(menu).getByRole('menuitemradio', { name: /All practices/ }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Ada Practice/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Practice: Ada Practice/ })).toBeTruthy());
+    expect(localStorage.getItem('therapysts:all-practices')).toBe('0');
+    expect(switchPractice).not.toHaveBeenCalled();
+  });
+
+  it('choosing All practices from a one-practice page opens Today', async () => {
+    localStorage.setItem('therapysts:my-practices:v1', JSON.stringify(three));
+    localStorage.setItem('therapysts:all-practices', '0');
+    get.mockResolvedValue(three);
+    vi.stubGlobal('location', { ...window.location, assign, replace: assign, pathname: '/dashboard/clients', search: '' });
+    renderWithApp(<PracticeSwitcher />, { route: '/dashboard/clients' });
+    fireEvent.click(await screen.findByRole('button', { name: /Practice: Ada Practice/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /All practices/ }));
+    expect(localStorage.getItem('therapysts:all-practices')).toBe('1');
+    expect(await screen.findByRole('button', { name: /Practice: All practices/ })).toBeTruthy();
+  });
+
+  it('shows only the pages that add up across practices in the menu', () => {
+    const items = practiceSections({ role: 'OWNER' }, null, true).flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.label)));
+    expect(items).toEqual(['Today', 'Schedule', 'Sessions', 'Availability', 'Notifications']);
+  });
+});
+
 describe('Sessions, all practices (decision 3)', () => {
   const rows = [
     { id: '1', startsAt: '2026-12-07T09:00:00Z', endsAt: '2026-12-07T09:50:00Z', status: 'CONFIRMED', paymentMethod: 'PAYSTACK', amountKobo: null, holdExpiresAt: null, bookedBy: null, client: { id: '4', name: 'Bola A.' }, serviceTitle: 'Therapy', provider: { id: '10', name: 'Ada Obi' }, channel: 'VIDEO', practice: { profileId: '10', name: 'Ada Practice' } },
@@ -106,8 +143,9 @@ describe('Sessions, all practices (decision 3)', () => {
     localStorage.setItem('therapysts:my-practices:v1', JSON.stringify(three));
     get.mockImplementation(async (url: string) => (url === '/v1/auth/practices' ? three : url.startsWith('/v1/consult/me/sessions') ? rows : []));
     renderWithApp(<SessionsPage can={{ viewAll: true }} />, { route: '/dashboard/sessions' });
-    fireEvent.click(await screen.findByRole('button', { name: 'All practices' }));
     expect(await screen.findAllByText('Calm Clinic')).toBeTruthy();
+    // An owner is told plainly that this is their own work, not the whole practice.
+    expect(screen.getByText(/To see a whole practice’s sessions, choose that practice/)).toBeTruthy();
     expect(get).toHaveBeenCalledWith('/v1/consult/me/sessions?status=upcoming');
     const links = screen.getAllByRole('link').map((l) => l.getAttribute('href'));
     expect(links).toContain('/dashboard/sessions/1');

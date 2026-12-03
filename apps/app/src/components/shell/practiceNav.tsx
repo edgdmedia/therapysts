@@ -154,13 +154,27 @@ const PROFILE_FIRST_BOTTOM_NAV: typeof PRACTICE_BOTTOM_NAV = [
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
+/**
+ * All practices (docs/plans/2026-12-03-all-practices-view.md, phase 4): only
+ * the pages that add up across practices. Clients, notes, forms, money and
+ * the practice's settings live inside one practice, chosen in the switcher.
+ */
+const ALL_PRACTICES_NAV: typeof PRACTICE_BOTTOM_NAV = [
+  { href: '/dashboard', label: 'Today', icon: Home },
+  { href: '/dashboard/schedule', label: 'Schedule', icon: Calendar },
+  { href: '/dashboard/sessions', label: 'Sessions', icon: ClipboardList, tourId: 'nav-sessions' },
+  { href: '/dashboard/settings/availability', label: 'Availability', icon: CalendarClock },
+  { href: '/dashboard/notifications', label: 'Notifications', icon: Bell },
+];
+
 /** The phone's bottom bar for this person. */
-export function bottomNavFor(profile: NavProfile | null | undefined): typeof PRACTICE_BOTTOM_NAV {
+export function bottomNavFor(profile: NavProfile | null | undefined, allPractices = false): typeof PRACTICE_BOTTOM_NAV {
+  if (allPractices) return ALL_PRACTICES_NAV.slice(0, 4);
   return isProfileFirst(profile) ? PROFILE_FIRST_BOTTOM_NAV : PRACTICE_BOTTOM_NAV;
 }
 
 /** The practice sidebar for this person: filtered by role, tagged by plan. */
-export function practiceSections(profile: NavProfile | null | undefined, plan: EntitlementSummary | null | undefined): SidebarSection[] {
+export function practiceSections(profile: NavProfile | null | undefined, plan: EntitlementSummary | null | undefined, allPractices = false): SidebarSection[] {
   const receptionist = isRole(profile, 'RECEPTIONIST');
   const toItem = (e: NavEntry) => ({
     key: e.href,
@@ -171,6 +185,7 @@ export function practiceSections(profile: NavProfile | null | undefined, plan: E
     badge: missingPlanFor(e.requires, plan) ? <PlanTag tier={missingPlanFor(e.requires, plan)!} /> : undefined,
     tourId: e.tourId,
   });
+  if (allPractices) return [{ key: 'main', groups: [{ key: 'main', items: ALL_PRACTICES_NAV.map(toItem) }] }];
   if (isProfileFirst(profile)) {
     // §6.8: the profile leads; the practice features are one quiet entry away.
     return [

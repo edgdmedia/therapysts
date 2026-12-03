@@ -6,7 +6,7 @@ import { PaymentChip } from '../../components/booking/PaymentChip';
 import { activeDisplayPrefs, formatWhen } from '../../utils/displayFormat';
 import { sessionStatus } from '../../utils/sessionStatus';
 import { useAuth } from '../../context/AuthContext';
-import { ScopeToggle, segment, segmented, usePracticeScope } from '../../components/shell/PracticeScope';
+import { useAllPractices } from '../../components/shell/PracticeScope';
 
 export interface SessionRow {
   id: string;
@@ -30,6 +30,9 @@ export interface SessionRow {
 const when = (iso: string) => formatWhen(iso, 'short');
 
 const TABS = ['Upcoming', 'Past', 'All'] as const;
+const segmented = 'h-[40px] p-1 bg-[var(--desk-surface-muted)] rounded-[14px] inline-flex gap-1 border border-[var(--desk-border)]';
+const segment = (on: boolean) =>
+  `px-4 shrink-0 whitespace-nowrap rounded-[10px] text-xs font-bold cursor-pointer ${on ? 'bg-white text-[var(--desk-text)] shadow-xs' : 'text-[var(--desk-text-muted)]'}`;
 /**
  * The register. Someone in two or more practices can also see "All
  * practices": their own sessions everywhere, in the same table, each with its
@@ -38,8 +41,7 @@ const TABS = ['Upcoming', 'Past', 'All'] as const;
  */
 export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
   const { profile } = useAuth();
-  const scope = usePracticeScope();
-  const all = scope.all;
+  const all = useAllPractices().on;
   const [tab, setTab] = useState<(typeof TABS)[number]>('Upcoming');
   const [rows, setRows] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,11 +86,10 @@ export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
     <Page
       header={
         <PageHeader
-          eyebrow="THE REGISTER"
+          eyebrow={all ? 'ALL PRACTICES' : 'THE REGISTER'}
           title="Sessions"
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <ScopeToggle scope={scope} />
               <div role="tablist" className={segmented}>
                 {TABS.map((t) => (
                   <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={segment(tab === t)}>
@@ -103,6 +104,12 @@ export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
     >
       {error ? (
         <div role="alert" className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div>
+      ) : null}
+      {all ? (
+        <p className="m-0 text-[13px] text-[var(--desk-text-muted)]">
+          Your own sessions at every practice you work at.
+          {can.viewAll ? ' To see a whole practice’s sessions, choose that practice in the switcher at the top.' : ''}
+        </p>
       ) : null}
       <div className="rounded-[20px] border border-[var(--desk-border)] bg-white overflow-hidden">
         <ResponsiveTable<SessionRow>

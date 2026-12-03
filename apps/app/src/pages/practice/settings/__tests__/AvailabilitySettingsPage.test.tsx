@@ -231,7 +231,6 @@ describe('the availability page', () => {
       ),
     );
     renderWithApp(<AvailabilitySettingsPage />, { route: '/dashboard/settings/availability' });
-    fireEvent.click(await screen.findByRole('button', { name: 'All practices' }));
     expect(await screen.findByText('WEEKLY HOURS, ALL PRACTICES')).toBeTruthy();
     expect(get).toHaveBeenCalledWith('/v1/consult/me/hours');
     expect(screen.queryByText('Upcoming times')).toBeNull();

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useEntitlements } from '../../utils/entitlements';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AppShell, PageSkeleton, useToast } from '@therapysts/ui';
 import { NotificationBell } from './NotificationBell';
 import { HeaderAccountMenu } from './HeaderAccountMenu';
 import { PracticeSwitcher } from './PracticeSwitcher';
 import { useAuth } from '../../context/AuthContext';
 import { activeNavKey, bottomNavFor, practiceSections, samePageAt } from './practiceNav';
+import { isAllPracticesPage, setAllPractices, useAllPractices } from './PracticeScope';
 import { RouterLink } from './RouterLink';
 import { PracticeBrand } from './PracticeBrand';
 import { DisplayPrefsSync } from '../DisplayPrefsSync';
@@ -33,45 +34,67 @@ function writeFlag(key: string, value: string) {
 
 /**
  * Decision 5 (docs/plans/2026-12-03-all-practices-view.md): a link with
- * `?practice=<profileId>` opens its page at that practice, switching first
- * when it isn't the current one. True while the switch is under way, so the
- * page doesn't load from the wrong practice in the meantime.
+ * `?practice=<profileId>` opens its page at that practice, leaving All
+ * practices and switching first when it isn't the current one. True while
+ * that is under way, so the page doesn't load from the wrong place meanwhile.
+ * `?scope=all` (older links, My week, My hours) turns All practices on.
  */
 function useOpenAtPractice(): boolean {
   const { profile, switchPractice } = useAuth();
   const toast = useToast();
-  const want = new URLSearchParams(useLocation().search).get('practice');
-  const pending = Boolean(want && profile && want !== String(profile.id));
+  const navigate = useNavigate();
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const want = params.get('practice');
+  const scopeAll = params.get('scope') === 'all';
+  const pending = Boolean((want || scopeAll) && profile);
   useEffect(() => {
     if (!pending) return;
-    const here = new URL(window.location.href);
-    here.searchParams.delete('practice');
+    const rest = new URLSearchParams(location.search);
+    rest.delete('practice');
+    rest.delete('scope');
+    const target = location.pathname + (rest.toString() ? `?${rest}` : '');
+    if (scopeAll && !want) {
+      setAllPractices(true);
+      navigate(target, { replace: true });
+      return;
+    }
+    setAllPractices(false);
+    if (want === String(profile!.id)) {
+      navigate(target, { replace: true });
+      return;
+    }
     switchPractice(want!)
-      .then(() => window.location.replace(here.pathname + here.search))
+      .then(() => window.location.replace(target))
       .catch(() => {
         toast.error("We couldn't open that practice. Please try again.");
-        window.location.replace(samePageAt(here.pathname, here.search, profile));
+        window.location.replace(samePageAt(location.pathname, rest.toString() ? `?${rest}` : '', profile));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, want]);
+  }, [pending, want, scopeAll]);
   return pending;
 }
 
 export function PracticeShell({ banner, children }: { banner?: ReactNode; children: ReactNode }) {
   const { profile } = useAuth();
-  const switching = useOpenAtPractice();
-  const plan = useEntitlements();
   const location = useLocation();
+  const switching = useOpenAtPractice();
+  const all = useAllPractices().on;
+  // A page that belongs to one practice is that practice, not All practices.
+  useEffect(() => {
+    if (all && !switching && !isAllPracticesPage(location.pathname)) setAllPractices(false);
+  }, [all, switching, location.pathname]);
+  const plan = useEntitlements();
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSED_KEY) === '1');
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => ({
     forms: readFlag(sectionOpenKey('forms')) !== '0',
     booking: readFlag(sectionOpenKey('booking')) !== '0',
   }));
 
-  const sections = useMemo(() => practiceSections(profile, plan), [profile, plan]);
+  const sections = useMemo(() => practiceSections(profile, plan, all), [profile, plan, all]);
   const hrefs = useMemo(
-    () => [...sections.flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.href))), ...bottomNavFor(profile).map((i) => i.href)],
-    [sections, profile],
+    () => [...sections.flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.href))), ...bottomNavFor(profile, all).map((i) => i.href)],
+    [sections, profile, all],
   );
   const activeKey = activeNavKey(location.pathname, hrefs);
 
@@ -95,7 +118,7 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
         writeFlag(COLLAPSED_KEY, next ? '1' : '0');
       }}
       bottomNav={{
-        items: bottomNavFor(profile).map((i) => ({ key: i.href, label: i.label, href: i.href, icon: <i.icon strokeWidth={2.5} /> })),
+        items: bottomNavFor(profile, all).map((i) => ({ key: i.href, label: i.label, href: i.href, icon: <i.icon strokeWidth={2.5} /> })),
         active: activeKey,
         LinkComponent: RouterLink,
       }}
