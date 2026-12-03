@@ -120,7 +120,7 @@ export function PracticeSwitcher() {
             <Link role="menuitem" to="/dashboard/sessions?scope=all" onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold text-[var(--desk-pine-600)] hover:bg-[var(--desk-surface-alt)]">
               My sessions in all practices
             </Link>
-            <Link role="menuitem" to="/dashboard/my-hours" onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold text-[var(--desk-pine-600)] hover:bg-[var(--desk-surface-alt)]">
+            <Link role="menuitem" to="/dashboard/settings/availability?scope=all" onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold text-[var(--desk-pine-600)] hover:bg-[var(--desk-surface-alt)]">
               My hours in all practices
             </Link>
           </div>

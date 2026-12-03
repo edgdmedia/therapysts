@@ -69,3 +69,15 @@ decision 6). The friction is elsewhere:
 2. **Availability with All practices** (replaces My hours, time off there,
    per-practice settings read-only).
 3. **Notifications from every practice.**
+
+## As built
+
+- **Phase 1:** `samePageAt` (practiceNav) decides where a switch lands;
+  `PracticeShell` handles `?practice=`; `GET /v1/consult/me/sessions`
+  (`listMySessions`); `/dashboard/my-week` redirects to Sessions, All practices.
+- **Phase 2:** one `ScopeToggle` / `usePracticeScope` (components/shell/PracticeScope)
+  for both pages. Availability, All practices: weekly hours are `PersonHours`
+  (was My hours, saved through `me/hours`) plus each practice's booking rules
+  with a "Change at" link; Time off as before; Upcoming times and the booking
+  rules form stay per practice. `/dashboard/my-hours` redirects there.
+  Time off clashes are listed for the current practice only.

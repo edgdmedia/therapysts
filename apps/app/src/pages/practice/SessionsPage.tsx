@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Page, PageHeader, ResponsiveTable, StatusBadge, type Column } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { RouterLink } from '../../components/shell/RouterLink';
@@ -7,7 +6,7 @@ import { PaymentChip } from '../../components/booking/PaymentChip';
 import { activeDisplayPrefs, formatWhen } from '../../utils/displayFormat';
 import { sessionStatus } from '../../utils/sessionStatus';
 import { useAuth } from '../../context/AuthContext';
-import { cachedPractices, loadPractices } from '../../components/shell/practiceList';
+import { ScopeToggle, segment, segmented, usePracticeScope } from '../../components/shell/PracticeScope';
 
 export interface SessionRow {
   id: string;
@@ -31,15 +30,6 @@ export interface SessionRow {
 const when = (iso: string) => formatWhen(iso, 'short');
 
 const TABS = ['Upcoming', 'Past', 'All'] as const;
-const SCOPES = [
-  { key: 'here', label: 'This practice' },
-  { key: 'all', label: 'All practices' },
-] as const;
-
-const segmented = 'h-[40px] p-1 bg-[var(--desk-surface-muted)] rounded-[14px] inline-flex gap-1 border border-[var(--desk-border)]';
-const segment = (on: boolean) =>
-  `px-4 shrink-0 whitespace-nowrap rounded-[10px] text-xs font-bold cursor-pointer ${on ? 'bg-white text-[var(--desk-text)] shadow-xs' : 'text-[var(--desk-text-muted)]'}`;
-
 /**
  * The register. Someone in two or more practices can also see "All
  * practices": their own sessions everywhere, in the same table, each with its
@@ -48,20 +38,8 @@ const segment = (on: boolean) =>
  */
 export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
   const { profile } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const [practiceCount, setPracticeCount] = useState(() => cachedPractices().length);
-  useEffect(() => {
-    loadPractices().then((list) => setPracticeCount(list.length)).catch(() => undefined);
-  }, []);
-  // Only someone with their own sessions has an "all": the front desk books for others.
-  const canSeeAll = practiceCount > 1 && (profile?.permissions ?? []).includes('clinical.record');
-  const all = params.get('scope') === 'all' && canSeeAll;
-  const setScope = (key: 'here' | 'all') => {
-    const next = new URLSearchParams(params);
-    if (key === 'all') next.set('scope', 'all');
-    else next.delete('scope');
-    setParams(next, { replace: true });
-  };
+  const scope = usePracticeScope();
+  const all = scope.all;
   const [tab, setTab] = useState<(typeof TABS)[number]>('Upcoming');
   const [rows, setRows] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,15 +88,7 @@ export function SessionsPage({ can }: { can: { viewAll: boolean } }) {
           title="Sessions"
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              {canSeeAll ? (
-                <div role="group" aria-label="Which practices" className={segmented}>
-                  {SCOPES.map((s) => (
-                    <button key={s.key} type="button" aria-pressed={(s.key === 'all') === all} onClick={() => setScope(s.key)} className={segment((s.key === 'all') === all)}>
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
+              <ScopeToggle scope={scope} />
               <div role="tablist" className={segmented}>
                 {TABS.map((t) => (
                   <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={segment(tab === t)}>

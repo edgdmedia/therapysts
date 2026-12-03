@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Info, Plus, Save } from 'lucide-react';
 import { Button, Card, Eyebrow, Page, PageHeader, SegmentedControl, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
-import { Link, useSearchParams } from 'react-router-dom';
-import { cachedPractices } from '../../../components/shell/practiceList';
+import { useSearchParams } from 'react-router-dom';
+import { ScopeToggle, usePracticeScope } from '../../../components/shell/PracticeScope';
+import { PersonHours } from './PersonHours';
 import { formatClock } from '../../../utils/displayFormat';
 import { VideoRoomOpensSetting } from '../../../components/settings/VideoRoomOpensSetting';
 
@@ -147,6 +148,11 @@ export function AvailabilitySettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') === 'upcoming' ? 'upcoming' : 'weekly') as 'weekly' | 'upcoming';
   const [tab, setTab] = useState<'weekly' | 'upcoming' | 'timeoff'>(initialTab as 'weekly' | 'upcoming' | 'timeoff');
+  // All practices (decision 4): one diary of hours, and time off; one-off
+  // dates and booking rules belong to one practice.
+  const scope = usePracticeScope();
+  const all = scope.all;
+  const shown = all && tab === 'upcoming' ? 'weekly' : tab;
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -361,8 +367,8 @@ export function AvailabilitySettingsPage() {
 
   const tabActions = (
     <SegmentedControl
-      options={['Weekly hours', 'Upcoming times', 'Time off']}
-      value={tab === 'upcoming' ? 'Upcoming times' : tab === 'timeoff' ? 'Time off' : 'Weekly hours'}
+      options={all ? ['Weekly hours', 'Time off'] : ['Weekly hours', 'Upcoming times', 'Time off']}
+      value={shown === 'upcoming' ? 'Upcoming times' : shown === 'timeoff' ? 'Time off' : 'Weekly hours'}
       onChange={(t: string) => {
         if (t === 'Upcoming times') setTab('upcoming');
         else if (t === 'Time off') setTab('timeoff');
@@ -380,10 +386,13 @@ export function AvailabilitySettingsPage() {
           title="Availability"
           actions={
             <>
+              <ScopeToggle scope={scope} />
               {tabActions}
-              <Button onClick={() => void save()} disabled={saving || loading}>
-                <Save className="h-4 w-4" />{saving ? 'Saving…' : 'Save availability'}
-              </Button>
+              {all ? null : (
+                <Button onClick={() => void save()} disabled={saving || loading}>
+                  <Save className="h-4 w-4" />{saving ? 'Saving…' : 'Save availability'}
+                </Button>
+              )}
             </>
           }
         />
@@ -392,16 +401,12 @@ export function AvailabilitySettingsPage() {
       {error ? <div role="alert" className="rounded-[14px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div> : null}
       {loading ? <SkeletonRows rows={7} avatar={false} label="Loading…" /> : (
         <div className="space-y-4">
-          {tab === 'weekly' ? (
+          {all && shown === 'weekly' ? (
+            <PersonHours />
+          ) : shown === 'weekly' ? (
             <Card padding="p-5" className="space-y-1">
               <Eyebrow>WEEKLY HOURS</Eyebrow>
               <p className="text-[13px] text-[var(--desk-text-muted)] mb-2">Each session time gets its own format. Changes apply to open times; booked sessions and this-date-only changes stay as they are.</p>
-              {cachedPractices().length > 1 ? (
-                <p className="text-[13px] text-[var(--desk-text-muted)] mb-2">
-                  These are your hours for this practice. To set hours for every practice you work at, or hours any of them can book, use{' '}
-                  <Link to="/dashboard/my-hours" className="font-bold text-[var(--desk-pine-600)] hover:underline">My hours</Link>.
-                </p>
-              ) : null}
               {DAY_KEYS.map((key, weekday) => (
                 <div key={key} className="py-3 border-t border-[var(--desk-border-soft)] first:border-t-0">
                   <div className="flex items-center gap-3 flex-wrap">
@@ -461,7 +466,7 @@ export function AvailabilitySettingsPage() {
                 </div>
               ))}
             </Card>
-          ) : tab === 'timeoff' ? (
+          ) : shown === 'timeoff' ? (
             <Card padding="p-5" className="space-y-4">
               <Eyebrow>TIME OFF</Eyebrow>
               <p className="text-[12.5px] text-[var(--desk-text-muted)]">Mark days you are away. Those days close to booking; existing sessions are listed so you can move them.</p>
@@ -558,8 +563,8 @@ export function AvailabilitySettingsPage() {
             </Card>
           )}
 
-          {/* Booking rules moved below tabs, full width */}
-          <Card padding="p-5" className="space-y-4">
+          {/* Booking rules moved below tabs, full width; per practice, so not under All practices. */}
+          {all ? null : <Card padding="p-5" className="space-y-4">
             <Eyebrow>BOOKING RULES</Eyebrow>
             <label className="block text-[11.5px] font-bold text-[var(--desk-text-body)]">Session length
               <select className="mt-1 h-[42px] w-full rounded-[13px] border border-[var(--desk-border)] bg-[var(--desk-surface)] px-3 text-[13.5px] font-semibold" value={sessionLengthMinutes} onChange={(e) => setSessionLengthMinutes(Number(e.target.value))}>
@@ -581,7 +586,7 @@ export function AvailabilitySettingsPage() {
               <Info className="h-4 w-4 shrink-0 mt-0.5" />
               <span>Saving regenerates the next 28 days of open times from this week.</span>
             </div>
-          </Card>
+          </Card>}
         </div>
       )}
 

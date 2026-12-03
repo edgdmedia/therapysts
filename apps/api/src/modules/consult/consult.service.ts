@@ -1293,7 +1293,7 @@ export class ConsultService {
         gapMinutes: true,
         offersOnline: true,
         offersInPerson: true,
-        tenant: { select: { name: true } },
+        tenant: { select: { name: true, cancellationHours: true } },
         profile: { select: { firstName: true, lastName: true } },
         workLocations: { select: { location: { select: { id: true, name: true, isActive: true } } } },
       },
@@ -1312,7 +1312,9 @@ export class ConsultService {
     return {
       practices: practices.map((p) => ({
         tenantId: p.tenantId.toString(),
+        profileId: p.profileId.toString(),
         name: p.tenant.name,
+        cancellationHours: p.tenant.cancellationHours ?? 24,
         sessionLengthMinutes: p.sessionLengthMinutes,
         gapMinutes: p.gapMinutes,
         offersOnline: p.offersOnline,
