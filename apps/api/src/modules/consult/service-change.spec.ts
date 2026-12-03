@@ -78,7 +78,7 @@ function make(over: { booking?: Record<string, any>; service?: Record<string, an
   };
   const prisma: any = {
     $transaction: vi.fn(async (fn: any) => fn(tx)),
-    profile: { findUnique: vi.fn().mockResolvedValue({ email: 'ada@example.com', timezone: 'Africa/Lagos' }) },
+    profile: { findUnique: vi.fn().mockResolvedValue({ email: 'ada@example.com', timezone: 'Africa/Lagos' }), findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]) },
     tenant: { findUnique: vi.fn().mockResolvedValue({ name: 'Calm Practice', slug: 'calm' }) },
     consultBooking: {
       findFirst: vi.fn().mockResolvedValue({ ...booking, balanceKobo: 2_500_000n, balanceStatus: 'DUE', service: { priceKobo: 1_000_000n } }),

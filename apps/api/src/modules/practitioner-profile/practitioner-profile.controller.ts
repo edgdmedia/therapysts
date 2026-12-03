@@ -58,14 +58,14 @@ export class PractitionerProfileController {
   @Permissions('clinical.record')
   @Get('me/booking')
   @ApiOperation({ summary: 'How clients book me, and whether booking through the practice is ready' })
-  booking(@Req() req: any) {
-    return this.profiles.getBooking(authenticatedUserId(req), authenticatedProfileId(req));
+  booking(@Req() req: any, @Query('practice') practice?: string) {
+    return this.profiles.getBooking(authenticatedUserId(req), authenticatedProfileId(req), practice);
   }
 
   @Permissions('clinical.record')
   @Put('me/booking')
   @ApiOperation({ summary: 'Choose how clients book me: through the practice, my own link, or contact only' })
-  setBooking(@Req() req: any, @Body() dto: { mode?: unknown; externalBookingUrl?: unknown; slug?: unknown }) {
+  setBooking(@Req() req: any, @Body() dto: { mode?: unknown; externalBookingUrl?: unknown; slug?: unknown; practice?: unknown }) {
     return this.profiles.setBooking(authenticatedUserId(req), authenticatedProfileId(req), dto ?? {});
   }
 

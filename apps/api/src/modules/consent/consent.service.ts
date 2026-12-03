@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { DeviceInfo } from '../auth/session.service';
-import {
+import { STAFF_TRANSFER_CONSENT,
   CONSENT_TYPES,
   NOTICE_FOR,
 
@@ -51,6 +51,7 @@ export class ConsentService {
   }
 
   async notice(key: NoticeKey, tenantId?: bigint | null) {
+    if (key === 'staff' && !STAFF_TRANSFER_CONSENT) return null;
     return renderNotice(key, await this.practiceName(tenantId))!;
   }
 
@@ -59,6 +60,7 @@ export class ConsentService {
    * ticked. Throws CONSENT_REQUIRED (with the notice to show) otherwise.
    */
   parse(given: GivenConsent | undefined, required: ConsentType[], noticeFor: NoticeKey, practiceName: string | null) {
+    if (noticeFor === 'staff' && !STAFF_TRANSFER_CONSENT) return;
     const notice = renderNotice(noticeFor, practiceName)!;
     const accepted = Array.isArray(given?.accepted) ? (given!.accepted as unknown[]).filter((t): t is string => typeof t === 'string') : [];
     const missing = required.filter((t) => !accepted.includes(t));
@@ -92,6 +94,7 @@ export class ConsentService {
     },
     db: Db = this.prisma,
   ) {
+    if (input.noticeFor === 'staff' && !STAFF_TRANSFER_CONSENT) return;
     const notice = renderNotice(input.noticeFor, input.practiceName)!;
     await db.consent.createMany({
       data: input.types.map((type) => ({
@@ -146,6 +149,7 @@ export class ConsentService {
 
   /** Staff: what to ask on next sign-in, if a notice changed and needs consent again. */
   async staffPending(userId: bigint, tenantId: bigint) {
+    if (!STAFF_TRANSFER_CONSENT) return null;
     const held = await this.active('user', userId);
     if (held.has('transfer_staff')) return null;
     return this.notice('staff', tenantId);

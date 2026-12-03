@@ -18,6 +18,7 @@ const TENANT = 1n;
 
 function makeService({ claimCount = 1 }: { claimCount?: number } = {}) {
   const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
     consultAvailability: {
       updateMany: vi.fn().mockResolvedValue({ count: claimCount }),
       update: vi.fn(),
@@ -46,7 +47,7 @@ function makeService({ claimCount = 1 }: { claimCount?: number } = {}) {
       }),
     },
     consultBooking: { count: vi.fn().mockResolvedValue(0) },
-    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0), firstName: 'Ada', lastName: 'Obi', phone: '080' }) },
+    profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0), findFirst: vi.fn().mockResolvedValue(null), firstName: 'Ada', lastName: 'Obi', phone: '080' }) },
     timeOff: { findMany: vi.fn().mockResolvedValue([]) },
     $transaction: vi.fn(async (cb: any) => cb(tx)),
   };

@@ -19,6 +19,8 @@ vi.mock('../../../../utils/apiClient', async (importOriginal) => {
     },
   };
 });
+const auth = { profile: { id: '10', role: 'THERAPIST', permissions: ['clinical.record'] } };
+vi.mock('../../../../context/AuthContext', () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 const { AvailabilitySettingsPage } = await import('../AvailabilitySettingsPage');
 
 const PAYLOAD = {
@@ -213,5 +215,28 @@ describe('the availability page', () => {
     expect(options.length).toBe(1);
     fireEvent.click(options[0]);
     await waitFor(() => expect(post).toHaveBeenCalledWith('/v1/consult/practice/sessions/100/reschedule', { availabilityId: '30' }));
+  });
+
+  it('All practices shows one diary of hours and time off; one-off dates and booking rules stay per practice', async () => {
+    const two = [
+      { profileId: '10', name: 'Ada Practice', slug: 'ada', logoUrl: null, role: 'THERAPIST', current: true },
+      { profileId: '20', name: 'Calm Clinic', slug: 'calm', logoUrl: null, role: 'THERAPIST', current: false },
+    ];
+    localStorage.setItem('therapysts:my-practices:v1', JSON.stringify(two));
+    get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/v1/auth/practices' ? two
+          : url === '/v1/consult/me/hours' ? { practices: [], hours: [] }
+            : url.includes('time-off') ? { timeOff: [], bookings: [] } : PAYLOAD,
+      ),
+    );
+    renderWithApp(<AvailabilitySettingsPage />, { route: '/dashboard/settings/availability' });
+    expect(await screen.findByText('WEEKLY HOURS, ALL PRACTICES')).toBeTruthy();
+    expect(get).toHaveBeenCalledWith('/v1/consult/me/hours');
+    expect(screen.queryByText('Upcoming times')).toBeNull();
+    expect(screen.getByText('Time off')).toBeTruthy();
+    expect(screen.queryByText('BOOKING RULES')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Save availability/ })).toBeNull();
+    localStorage.clear();
   });
 });

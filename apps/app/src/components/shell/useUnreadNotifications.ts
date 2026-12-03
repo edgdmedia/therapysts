@@ -10,6 +10,8 @@ export interface NotificationItem {
   actionLabel: string | null;
   status: string;
   createdAt: string;
+  /** Set when the person works at more than one practice: where it came from. */
+  practice?: { profileId: string; name: string } | null;
 }
 
 /**

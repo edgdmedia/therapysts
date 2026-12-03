@@ -958,6 +958,13 @@ export class AuthService {
           emailVerifiedAt: new Date(),
         },
       });
+      // A therapist needs their therapist record here to have hours, be booked
+      // or save their profile; without it the profile page failed with a 500.
+      if (invite.role === 'THERAPIST') {
+        await tx.consultTherapistProfile.create({
+          data: { tenantId: invite.tenantId, profileId: created.id, bookingEmail: email, notificationEmail: email },
+        });
+      }
       await this.consents?.record(
         { subjectType: 'user', subjectId: user.id, tenantId: invite.tenantId, types: ['transfer_staff'], method: 'checkbox_signup', noticeFor: 'staff', practiceName: null, device },
         tx,

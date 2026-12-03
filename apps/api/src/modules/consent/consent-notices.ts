@@ -17,6 +17,13 @@ const PRIVACY_EMAIL = `privacy@${new URL(PROFILE_PUBLIC_ORIGIN).hostname}`;
  * Source: privacy policy doc, "Consent notice drafts", 2026-12-01.
  */
 
+/**
+ * Staff "Where your data is stored" consent: switched off for now. Signup and
+ * invites neither show nor require it; the Privacy Policy still says where
+ * data is kept. Consents already given stay on record. Set true to bring it back.
+ */
+export const STAFF_TRANSFER_CONSENT = false;
+
 export const CONSENT_TYPES = ['transfer_staff', 'health_client', 'transfer_client', 'video_public_client'] as const;
 export type ConsentType = (typeof CONSENT_TYPES)[number];
 

@@ -119,3 +119,42 @@ describe('saving the weekly pattern', () => {
     vi.useRealTimers();
   });
 });
+
+describe('one diary per person', () => {
+  /** Ada (user 7) works here and elsewhere; her hours live on her, not on this practice. */
+  function withLogin(rows: any[]) {
+    const made = make();
+    const stored = [...rows];
+    made.prisma.profile.findFirst = vi.fn().mockResolvedValue({ id: PROVIDER, tenantId: TENANT, userId: 7n });
+    made.prisma.therapistHours = {
+      findMany: vi.fn(async ({ where }: any) =>
+        stored.filter((r) => r.userId === where.userId && where.OR.some((o: any) => o.tenantId === r.tenantId)),
+      ),
+      deleteMany: vi.fn(async ({ where }: any) => {
+        for (let i = stored.length - 1; i >= 0; i--) if (stored[i].userId === where.userId && stored[i].tenantId === where.tenantId) stored.splice(i, 1);
+        return { count: 0 };
+      }),
+      createMany: vi.fn(async ({ data }: any) => { stored.push(...data); return { count: data.length }; }),
+    };
+    return { ...made, stored };
+  }
+  const anyPractice = { userId: 7n, tenantId: null, weekday: 1, start: '14:00', end: '15:00', allowsOnline: true, allowsInPerson: false, locationId: null };
+
+  it("saving this practice's page writes ranges for this practice and leaves \"any practice\" hours alone", async () => {
+    const { service, prisma, stored } = withLogin([anyPractice]);
+    await service.replaceTherapistAvailability(TENANT, PROVIDER, {
+      weeklyTimes: [{ weekday: 0, start: '09:00', formats: ['ONLINE'] }],
+      sessionLengthMinutes: 50, gapMinutes: 10,
+    } as any);
+    expect(prisma.therapistWeeklyTime.createMany).not.toHaveBeenCalled();
+    expect(stored).toEqual([
+      anyPractice,
+      { userId: 7n, tenantId: TENANT, weekday: 0, start: '09:00', end: '09:50', allowsOnline: true, allowsInPerson: false, locationId: null },
+    ]);
+    // The page shows only this practice's hours; open times include both.
+    const view = await service.getTherapistAvailability(TENANT, PROVIDER);
+    expect(view.weeklyTimes).toEqual([{ weekday: 0, start: '09:00', formats: ['ONLINE'], locationId: null }]);
+    const weekdays = created(prisma).map((s: any) => (s.startsAt.getUTCDay() + 6) % 7);
+    expect(new Set(weekdays)).toEqual(new Set([0, 1]));
+  });
+});

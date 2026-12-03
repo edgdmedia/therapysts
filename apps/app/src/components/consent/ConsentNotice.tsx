@@ -24,18 +24,24 @@ export interface GivenConsent {
 export function useConsentNotice(key: NoticeKey | null) {
   const [notice, setNotice] = useState<RenderedNotice | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The API answers { off: true } for a notice that is switched off: nothing to agree to.
+  const [off, setOff] = useState(false);
   useEffect(() => {
     if (!key) return;
     let live = true;
     api
       .get<RenderedNotice>(`/v1/consents/notice/${key}`)
-      .then((n) => live && setNotice(isNotice(n) ? n : null))
+      .then((n) => {
+        if (!live) return;
+        setNotice(isNotice(n) ? n : null);
+        setOff(!!n && (n as { off?: boolean }).off === true);
+      })
       .catch(() => live && setError('The consent notice could not be loaded. Refresh the page to try again.'));
     return () => {
       live = false;
     };
   }, [key]);
-  return { notice, error };
+  return { notice, error, off };
 }
 
 function isNotice(n: unknown): n is RenderedNotice {

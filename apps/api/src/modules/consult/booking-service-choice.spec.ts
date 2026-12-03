@@ -20,6 +20,7 @@ function makeService({
 } = {}) {
   const startsAt = new Date('2026-10-01T10:00:00Z');
   const tx: any = {
+    $executeRaw: vi.fn().mockResolvedValue(1),
     consultAvailability: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     profile: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue({ id: 5n, email: 'ada@example.com', emailVerifiedAt: new Date(0) }), create: vi.fn() },
     consultBooking: { create: vi.fn().mockResolvedValue({ id: 100n }), update: vi.fn() },
