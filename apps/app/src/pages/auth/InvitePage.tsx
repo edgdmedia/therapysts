@@ -70,7 +70,7 @@ export function InvitePage() {
   const { claimInvite } = useAuth();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
-  const { notice, error: noticeError } = useConsentNotice(token ? 'staff' : null);
+  const { notice, error: noticeError, off: consentOff } = useConsentNotice(token ? 'staff' : null);
   const [consent, setConsent] = useState<GivenConsent | null>(null);
 
   const [invite, setInvite] = useState<Invite | null>(null);
@@ -117,7 +117,7 @@ export function InvitePage() {
       return;
     }
 
-    if (!consentComplete(notice, consent)) {
+    if (!(consentOff || consentComplete(notice, consent))) {
       setSubmitError('Please read "Where your data is stored" and tick the box to continue.');
       return;
     }

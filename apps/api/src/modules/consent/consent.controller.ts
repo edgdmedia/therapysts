@@ -31,9 +31,10 @@ export class ConsentController {
   /** The notice to show before signup (staff) or booking (client, with this practice's name). Public. */
   @Get('notice/:key')
   @ApiOperation({ summary: 'A consent notice, rendered, with its version and hash' })
-  notice(@Req() req: any, @Param('key') key: string) {
+  async notice(@Req() req: any, @Param('key') key: string) {
     if (!['staff', 'client', 'video_public'].includes(key)) throw new NotFoundException('Not found');
-    return this.consents.notice(key as NoticeKey, key === 'staff' ? null : req.tenantId ?? null);
+    // A notice that is switched off: nothing to show or agree to.
+    return (await this.consents.notice(key as NoticeKey, key === 'staff' ? null : req.tenantId ?? null)) ?? { off: true };
   }
 
   /** What the signed-in person still needs to consent to here (e.g. after a notice changed). */
