@@ -160,9 +160,10 @@ export function BookingChoice() {
         </label>
       )}
 
+      {/* At a practice I don't own its address is just where my Book button goes: no rename, no explanation. */}
       {mode === 'DESK' && info.deskSlug && info.canRenameSlug === false && (
         <p className="text-[12px] text-[var(--desk-text-muted)]">
-          Clients book you at {info.deskSlug}.{TENANT_ROOT_DOMAIN}/book. Only {info.practice?.name ?? 'the practice'}'s owner can change this address.
+          Clients book you at {info.deskSlug}.{TENANT_ROOT_DOMAIN}/book.
         </p>
       )}
 

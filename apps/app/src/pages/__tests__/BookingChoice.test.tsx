@@ -145,7 +145,8 @@ describe('how clients book', () => {
       booking = two({ practice: { profileId: '71', name: 'Calm Clinic', role: 'THERAPIST' }, deskSlug: 'calm', canRenameSlug: false });
       fireEvent.change(screen.getByLabelText(/Clients book you through/), { target: { value: '71' } });
       await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/practitioner-profile/me/booking?practice=71'));
-      expect(await screen.findByText(/Only Calm Clinic's owner can change this address/)).toBeTruthy();
+      expect(await screen.findByText(/Clients book you at calm\./)).toBeTruthy();
+      expect(screen.queryByText(/owner/)).toBeNull();
       expect(screen.queryByLabelText(/Your booking address/)).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Save booking choice' }));
       await waitFor(() => expect(put).toHaveBeenCalledWith('/v1/practitioner-profile/me/booking', { mode: 'DESK', practice: '71' }));
