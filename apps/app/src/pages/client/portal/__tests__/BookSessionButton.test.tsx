@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   getAppType: vi.fn(),
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
 }));

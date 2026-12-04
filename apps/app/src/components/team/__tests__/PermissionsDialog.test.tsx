@@ -3,6 +3,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../../tes
 
 const apiPatch = vi.fn();
 vi.mock('../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: vi.fn(), post: vi.fn(), patch: (...a: unknown[]) => apiPatch(...a), delete: vi.fn() },
 }));
 

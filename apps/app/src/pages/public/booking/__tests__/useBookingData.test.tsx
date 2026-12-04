@@ -4,6 +4,7 @@ import { act, cleanup, renderWithApp, screen, waitFor } from '../../../../test/r
 
 const get = vi.fn();
 vi.mock('../../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a) },
   apiRequest: vi.fn(),
 }));

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../../../
 const get = vi.fn();
 const apiDownload = vi.fn();
 vi.mock('../../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a) },
   apiDownload: (...a: unknown[]) => apiDownload(...a),
   ENTITLEMENT_REQUIRED_EVENT: 'unclutter:entitlement-required',

@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
 const get = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a), post: vi.fn() },
   setSessionExpiredHandler: vi.fn(),
 }));

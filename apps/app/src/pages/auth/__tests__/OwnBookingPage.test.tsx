@@ -11,6 +11,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 const get = vi.fn();
 const post = vi.fn();
 vi.mock('../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) },
   setSessionExpiredHandler: vi.fn(),
 }));

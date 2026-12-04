@@ -5,7 +5,12 @@ import { Route, Routes } from 'react-router-dom';
 import { renderWithApp, screen, waitFor, cleanup } from '../../../../test/renderWithApp';
 
 const apiGet = vi.fn();
+let hostSlug: string | null = null;
+let tenantSlug: string | undefined;
+const switchClientPractice = vi.fn();
+const replace = vi.fn();
 vi.mock('../../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => hostSlug,
   api: { get: (...a: unknown[]) => apiGet(...a), post: vi.fn(), patch: vi.fn(), baseUrl: '' },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
   getAppType: () => 'booking',
@@ -20,7 +25,7 @@ vi.mock('../../../../context/AuthContext', () => ({
   useAuth: () => {
     const on = useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => signedIn);
     return on
-      ? { isAuthenticated: true, profile: { email: 'ada@example.com', type: 'user', firstName: 'Ada' }, logout: vi.fn() }
+      ? { isAuthenticated: true, profile: { email: 'ada@example.com', type: 'user', firstName: 'Ada', tenantSlug }, logout: vi.fn(), switchClientPractice }
       : { isAuthenticated: false, profile: null, logout: vi.fn() };
   },
 }));
@@ -42,7 +47,7 @@ function mockRoutes() {
 }
 
 beforeEach(() => { apiGet.mockReset(); mockRoutes(); });
-afterEach(() => { cleanup(); signedIn = true; });
+afterEach(() => { cleanup(); signedIn = true; hostSlug = null; tenantSlug = undefined; switchClientPractice.mockReset(); replace.mockReset(); });
 
 const renderAt = (path: string) =>
   renderWithApp(
@@ -74,5 +79,29 @@ describe('ClientShell', () => {
     expect(screen.queryByRole('link', { name: /My details/ })).toBeNull();
     expect(screen.getByText(/Welcome to/)).toBeTruthy();
     expect(screen.getByText(/only shown once you are signed in/)).toBeTruthy();
+  });
+
+  describe("signed in for one practice, on another practice's address", () => {
+    it('moves into this practice when the client is one here too, never showing the other practice\'s sessions', async () => {
+      hostSlug = 'hope';
+      tenantSlug = 'calm';
+      apiGet.mockImplementation((path: string) =>
+        Promise.resolve(path === '/v1/consult/portal/all' ? [{ profileId: '2', slug: 'hope', name: 'Hope' }, { profileId: '1', slug: 'calm', name: 'Calm' }] : []),
+      );
+      renderAt('/portal');
+      expect(screen.getByText('Opening your portal…')).toBeTruthy();
+      await waitFor(() => expect(switchClientPractice).toHaveBeenCalledWith('2'));
+      expect(apiGet.mock.calls.some(([p]) => p === '/v1/consult/portal')).toBe(false);
+    });
+
+    it('goes back to their own portal when they are not a client here', async () => {
+      hostSlug = 'hope';
+      tenantSlug = 'calm';
+      Object.defineProperty(window, 'location', { value: { ...window.location, replace }, configurable: true });
+      apiGet.mockImplementation((path: string) => Promise.resolve(path === '/v1/consult/portal/all' ? [{ profileId: '1', slug: 'calm', name: 'Calm' }] : []));
+      renderAt('/portal');
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('https://calm.unclutterdesk.com/portal'));
+      expect(switchClientPractice).not.toHaveBeenCalled();
+    });
   });
 });

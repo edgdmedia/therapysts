@@ -29,6 +29,7 @@
     "POST /v1/auth/me/tour-complete",
     "POST /v1/auth/booking-code",
     "POST /v1/auth/booking-code/verify",
+    "POST /v1/auth/switch/client",
 
     "GET /v1/consult/public/therapists",
     "GET /v1/consult/public/services",
@@ -44,6 +45,7 @@
     "POST /v1/discount/validate",
 
     "GET /v1/consult/portal",
+    "GET /v1/consult/portal/all",
     "GET /v1/consult/portal/payments",
     "GET /v1/consult/portal/bookings/:bookingId/reschedule-options",
     "POST /v1/consult/portal/bookings/:bookingId/reschedule",

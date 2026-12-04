@@ -87,3 +87,21 @@ describe('the practice switcher', () => {
     expect(ended.sessions.revokeSession).not.toHaveBeenCalled();
   });
 });
+
+describe('a client seen by several practices', () => {
+  const asClient = (p: ReturnType<typeof at>) => ({ ...p, type: 'client', role: 'CLIENT' });
+
+  it('moves into their portal at another practice, with a new session', async () => {
+    const { service, sessions, jwt } = setup([asClient(calm)]);
+    const result = await service.switchClientPractice(7n, '20', 'sid-old');
+    expect(sessions.revokeSession).toHaveBeenCalledWith('sid-old', 7n);
+    expect(jwt.decode(result.accessToken)).toMatchObject({ profileId: '20', tenantId: '2' });
+    expect(result.profile).toMatchObject({ tenantSlug: 'calm-clinic', role: 'CLIENT' });
+  });
+
+  it('never reaches a staff membership, and the staff switcher never reaches a client record', async () => {
+    await expect(setup([calm]).service.switchClientPractice(7n, '20', 'sid')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(setup([asClient(calm)]).service.switchPractice(7n, '20', 'sid')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(setup([{ ...asClient(calm), emailVerified: false }]).service.switchClientPractice(7n, '20', 'sid')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

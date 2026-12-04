@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { lastPracticePortal, rememberPractice } from './lastPractice';
+import { lastPracticePortal, rememberPractice, setManyPractices } from './lastPractice';
 
 describe('lastPractice', () => {
   beforeEach(() => localStorage.clear());
@@ -19,5 +19,13 @@ describe('lastPractice', () => {
     expect(lastPracticePortal()).toBeNull();
     rememberPractice('ok');
     expect(lastPracticePortal('//evil.example')).toMatch(/ok\.[^/]+\/portal$/);
+  });
+
+  it('a client of several practices signs out to Therapysts, not to one of them', () => {
+    rememberPractice('calm-minds');
+    setManyPractices(true);
+    expect(lastPracticePortal()).toBeNull();
+    setManyPractices(false);
+    expect(lastPracticePortal()).toMatch(/calm-minds\./);
   });
 });

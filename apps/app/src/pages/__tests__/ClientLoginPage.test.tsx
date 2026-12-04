@@ -6,6 +6,7 @@ import { fireEvent, renderWithApp, screen, waitFor, cleanup } from '../../test/r
 const apiPost = vi.fn();
 const login = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: vi.fn(), post: (...a: unknown[]) => apiPost(...a) },
   APP_BASE_URL: 'https://app.unclutterdesk.com',
 }));

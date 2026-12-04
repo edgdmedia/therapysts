@@ -12,10 +12,23 @@ export function rememberPractice(slug: string | null | undefined): void {
   }
 }
 
-/** The portal of the practice a client last used, or null when there is none. */
+const MANY = 'therapysts:many-practices';
+
+/** A client of several practices signs out to Therapysts' own sign-in, then sees them all; one practice, to its branded one. */
+export function setManyPractices(many: boolean): void {
+  try {
+    if (many) localStorage.setItem(MANY, '1');
+    else localStorage.removeItem(MANY);
+  } catch {
+    // As above.
+  }
+}
+
+/** The portal of the practice a client last used, or null when there is none (or they have several). */
 export function lastPracticePortal(path = '/portal'): string | null {
   let slug: string | null = null;
   try {
+    if (localStorage.getItem(MANY)) return null;
     slug = localStorage.getItem(KEY);
   } catch {
     return null;

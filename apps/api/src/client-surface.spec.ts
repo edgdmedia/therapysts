@@ -37,6 +37,8 @@ const CLIENT_SURFACE = [
   'GET /v1/auth/sessions',
   'POST /v1/auth/sessions/revoke-others',
   'DELETE /v1/auth/sessions/:id',
+  // One login, a client at several practices: into their own record at another, never a staff membership.
+  'POST /v1/auth/switch/client',
   // ONB-06: the walkthrough belongs to the signed-in person, clients included.
   'POST /v1/auth/me/tour-complete',
   // Launch audit 10: the code a client enters before a free booking.
@@ -50,6 +52,8 @@ const CLIENT_SURFACE = [
 
   // Their own care
   'GET /v1/consult/portal',
+  // Every practice where this login is a client, with upcoming times only.
+  'GET /v1/consult/portal/all',
   'GET /v1/consult/portal/payments',
   'GET /v1/consult/portal/bookings/:bookingId/reschedule-options',
   'POST /v1/consult/portal/bookings/:bookingId/reschedule',
