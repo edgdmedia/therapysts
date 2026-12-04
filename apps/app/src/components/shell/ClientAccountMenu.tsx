@@ -4,6 +4,8 @@ import { ChevronDown, IdCard, LogOut, Loader2 } from 'lucide-react';
 import { useBrand, type SidebarMode } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { initialsOf } from '../../utils/initials';
+import { getAppType } from '../../utils/apiClient';
+import { lastPracticePortal, rememberPractice } from '../../utils/lastPractice';
 
 /** POR-03: the client's account menu — My details and Sign out. */
 export function ClientAccountMenu({ mode }: { mode: SidebarMode }) {
@@ -27,8 +29,12 @@ export function ClientAccountMenu({ mode }: { mode: SidebarMode }) {
   const handleSignOut = async () => {
     setLoggingOut(true);
     try {
+      rememberPractice(profile?.tenantSlug);
       await logout();
-      navigate('/portal', { replace: true });
+      // On the app's own host the portal has no practice to brand it; go to the practice's own.
+      const practicePortal = getAppType() === 'app' ? lastPracticePortal() : null;
+      if (practicePortal) window.location.assign(practicePortal);
+      else navigate('/portal', { replace: true });
     } finally {
       setLoggingOut(false);
       setOpen(false);

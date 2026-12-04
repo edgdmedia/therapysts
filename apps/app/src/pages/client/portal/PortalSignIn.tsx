@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Card, Eyebrow, useBrand } from '@therapysts/ui';
 import { CalendarDays, ClipboardList, CreditCard, FileText } from 'lucide-react';
 import { PracticeLogo } from '../../../components/public/PracticeLogo';
+import { getAppType } from '../../../utils/apiClient';
+import { lastPracticePortal } from '../../../utils/lastPractice';
 
 /**
  * POR-06: signed out, the portal shows this and nothing else — no shell, no
@@ -21,18 +23,28 @@ export function PortalSignIn() {
   const query = `returnTo=${encodeURIComponent(returnTo)}`;
   const signInHref = `/login?${query}`;
   const createAccountHref = `/login?mode=create&${query}`;
+  // The app's own host belongs to no practice: its /login is the practice sign-in, and
+  // nothing here can carry a practice's brand. Send a returning client to their practice.
+  const onAppHost = getAppType() === 'app';
+  const practicePortal = onAppHost ? lastPracticePortal(returnTo) : null;
+  React.useEffect(() => {
+    if (practicePortal) window.location.replace(practicePortal);
+  }, [practicePortal]);
+  if (practicePortal) return null;
+  // No practice to name on the app host: "Therapysts Practice" read as a made-up practice.
+  const name = onAppHost ? 'Therapysts' : brand.name;
 
   return (
     <div className="min-h-screen bg-[var(--desk-surface)] flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-[520px] space-y-5">
         <div className="flex items-center justify-center gap-2.5">
-          <PracticeLogo name={brand.name || 'Therapysts'} logoUrl={brand.logoUrl} size={40} color={primary} />
-          <span className="text-[16px] font-bold text-[var(--desk-text)]">{brand.name}</span>
+          <PracticeLogo name={name || 'Therapysts'} logoUrl={brand.logoUrl} size={40} color={primary} />
+          <span className="text-[16px] font-bold text-[var(--desk-text)]">{name}</span>
         </div>
         <Card padding="p-5 sm:p-7" className="space-y-5">
           <div className="space-y-2">
             <Eyebrow>Your portal</Eyebrow>
-            <h1 className="m-0 text-[20px] font-bold text-[var(--desk-text)]">Welcome to {brand.name}</h1>
+            <h1 className="m-0 text-[20px] font-bold text-[var(--desk-text)]">Welcome to {name}</h1>
             <p className="m-0 text-[13.5px] leading-relaxed text-[var(--desk-text-muted)]">
               Sign in to see your sessions and join links, forms, recaps and payments.
             </p>
@@ -48,10 +60,16 @@ export function PortalSignIn() {
           </Button>
           <div className="space-y-2 border-t border-[var(--desk-border)] pt-4">
             <p className="m-0 text-center text-[12.5px] text-[var(--desk-text-muted)]">
-              First time?{' '}
-              <Link to={createAccountHref} className="font-bold text-[var(--desk-text)] hover:underline">
-                Create your account
-              </Link>
+              {onAppHost ? (
+                <>First time? Open the link in your practice's booking email to create your account.</>
+              ) : (
+                <>
+                  First time?{' '}
+                  <Link to={createAccountHref} className="font-bold text-[var(--desk-text)] hover:underline">
+                    Create your account
+                  </Link>
+                </>
+              )}
             </p>
             <p className="m-0 text-center text-[12px] leading-relaxed text-[var(--desk-text-subtle)]">
               Your information is private and only shown once you are signed in.
