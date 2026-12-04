@@ -1,18 +1,29 @@
 ---
 /*
- * The sample profile shown on both home pages: a picture of a profile, so it
- * is hidden from assistive technology (the page around it says what it is).
+ * The sample profiles shown on the home: a picture of a profile, so it is
+ * hidden from assistive technology (the page around it says what it is).
+ * The cards fade from one to the next in CSS (profile.css, .sample-carousel):
+ * no script ships with the site (§4.3).
  */
+import { SAMPLE_PROFILES } from '../lib/sampleProfiles';
 ---
-<div class="mock-card" aria-hidden="true">
-  <span class="mock-band"></span>
-  <picture>
-    <source type="image/webp" srcset="/home/portrait-192.webp 1x, /home/portrait-384.webp 2x" />
-    <img class="mock-photo" src="/home/portrait.jpg" alt="" width="96" height="96" loading="lazy" decoding="async" />
-  </picture>
-  <span class="mock-name">Dr. Folake Adeyemi</span>
-  <span class="mock-kind">Clinical Psychologist · Lagos</span>
-  <span class="mock-line">Helping adults through anxiety, burnout and big life changes.</span>
-  <span class="mock-chips"><span>Anxiety</span><span>Burnout</span><span>Grief</span></span>
-  <span class="mock-btn">Book a session</span>
+<div class="sample-carousel" aria-hidden="true">
+  {SAMPLE_PROFILES.map((p) => (
+    <div class="mock-card">
+      <span class="mock-band"></span>
+      {p.photo ? (
+        <picture>
+          {p.webp && <source type="image/webp" srcset={p.webp} />}
+          <img class="mock-photo" src={p.photo} alt="" width="96" height="96" loading="lazy" decoding="async" />
+        </picture>
+      ) : (
+        <span class="mock-avatar">{p.initials}</span>
+      )}
+      <span class="mock-name">{p.name}</span>
+      <span class="mock-kind">{p.kind} · {p.city}</span>
+      <span class="mock-line">{p.line}</span>
+      <span class="mock-chips">{p.chips.map((c) => <span>{c}</span>)}</span>
+      <span class="mock-btn">Book a session</span>
+    </div>
+  ))}
 </div>

@@ -167,6 +167,12 @@ h1,h2,p{margin:0}
 .wrap>.card{margin-top:24px}
 .notice-page{display:flex;flex-direction:column;gap:14px}
 .notice-page h1{font-size:28px}
+.link-with-icon{display:inline-flex;align-items:center;gap:8px}
+.link-with-icon svg{flex-shrink:0;color:var(--accent)}
+.notice-options{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:6px}
+.notice-options section{border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:8px}
+.notice-options h2{font-size:18px;margin:0}
+.notice-options p{margin:0}
 .report.card{margin-top:24px}
 
 /* Home pages (ProfilesHome, DeskHome): the design system's landing pattern
@@ -258,12 +264,28 @@ h1,h2,p{margin:0}
 .mock-card{width:320px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:0 24px 60px rgba(15,27,51,.10);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-bottom:24px}
 .mock-band{display:block;width:100%;height:8px;background:var(--accent)}
 .mock-photo{display:block;width:96px;height:96px;object-fit:cover;border-radius:999px;background:var(--soft);margin-top:20px}
+.mock-avatar{display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:999px;background:var(--soft);color:var(--accent);font-weight:800;font-size:32px;letter-spacing:-.02em;margin-top:20px}
 .mock-name{font-family:var(--font-head);font-size:20px;font-weight:560;font-variation-settings:'SOFT' 100,'WONK' 0}
 .mock-kind{font-size:14px;color:var(--muted)}
 .mock-line{font-size:15px;line-height:1.5;padding:0 20px}
 .mock-chips{display:flex;gap:6px}
 .mock-chips span{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:var(--soft)}
 .mock-btn{margin-top:6px;width:calc(100% - 40px);height:46px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+
+/* Sample profiles on the home: the cards fade one to the next (no script, §4.3).
+   Four cards, 5s each; hover pauses; reduced motion shows the first only. */
+.sample-carousel{display:grid;width:320px;max-width:100%;margin:0 auto}
+.sample-carousel>.mock-card{grid-area:1/1;opacity:0;animation:sample-fade 20s infinite}
+.sample-carousel>.mock-card:nth-child(2){animation-delay:5s}
+.sample-carousel>.mock-card:nth-child(3){animation-delay:10s}
+.sample-carousel>.mock-card:nth-child(4){animation-delay:15s}
+.sample-carousel:hover>.mock-card{animation-play-state:paused}
+@keyframes sample-fade{0%{opacity:0}3%,22%{opacity:1}25%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .sample-carousel>.mock-card{animation:none}
+  .sample-carousel>.mock-card:first-child{opacity:1}
+}
+
 .hero-dash{flex:1;display:flex;color:var(--text);border-radius:24px;overflow:hidden;border:1px solid var(--border);box-shadow:0 24px 60px rgba(15,27,51,.12);background:var(--ds-bg-alt,#F7FAFE)}
 .hero-dash-side{width:84px;flex-shrink:0;background:#16264A;padding:16px 10px;display:flex;flex-direction:column;gap:10px;color:#8FB6EC;align-items:stretch}
 .hero-dash-side svg{align-self:center}
