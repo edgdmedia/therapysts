@@ -8,7 +8,7 @@ import { ShareKit } from './ShareKit';
 import { AtEachPractice } from './AtEachPractice';
 import { useAllPractices } from '../../../components/shell/PracticeScope';
 import type { OwnProfile } from './profileApi';
-import { useAuth } from '../../../context/AuthContext';
+import { useOptionalAuth } from '../../../context/AuthContext';
 import { isProfileFirst } from '../../../components/shell/practiceNav';
 
 const TABS = ['Public profile', 'Share', 'This practice'] as const;
@@ -27,7 +27,7 @@ export function ProfilePage() {
   const requested = params.get('tab');
   // §6.8: someone here for a profile has no practice to configure yet; the editor's
   // booking nudge is their way in to the Desk.
-  const profileFirst = isProfileFirst(useAuth().profile);
+  const profileFirst = isProfileFirst(useOptionalAuth()?.profile);
   const tabs = profileFirst ? TABS.filter((t) => t !== 'This practice') : TABS;
   const tab: Tab = requested === 'practice' && !profileFirst ? 'This practice' : requested === 'share' ? 'Share' : 'Public profile';
   // All practices has no "this" practice: the tab lists each one instead.
