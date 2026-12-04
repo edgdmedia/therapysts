@@ -1,6 +1,6 @@
 import { GoneException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { PublicProfileService } from './public-profile.service';
+import { PublicProfileService, splitSpecialties } from './public-profile.service';
 
 const ROW = {
   id: 1n,
@@ -26,6 +26,7 @@ const ROW = {
   offersInPerson: false,
   acceptingClients: true,
   faithIntegration: null,
+  otherSpecialties: null,
   supervisedBy: null,
   showPlatformExperience: true,
   selfReportedYears: 6,
@@ -75,7 +76,7 @@ describe('public profile reads (§6.11)', () => {
       [
         'about', 'acceptingClients', 'approach', 'bookingMode', 'brandColor', 'city', 'colors', 'contactEmail', 'countryCode', 'credentialsText',
         'deskBookingUrl', 'displayName', 'externalBookingUrl', 'faithIntegration', 'feeRangeText', 'handle', 'headline', 'kind', 'languages', 'layoutKey',
-        'modalities', 'offersInPerson', 'offersOnline', 'photoUrl', 'places', 'populations', 'previewImageUrl', 'pronouns', 'publishedAt',
+        'modalities', 'offersInPerson', 'offersOnline', 'otherSpecialties', 'photoUrl', 'places', 'populations', 'previewImageUrl', 'pronouns', 'publishedAt',
         'socialLinks', 'specialties', 'supervisedBy', 'themeKey', 'timeline', 'updatedAt', 'yearsInPractice',
       ].sort(),
     );
@@ -240,5 +241,13 @@ describe('public profile reads (§6.11)', () => {
       expect(p.places).toEqual([]);
       expect(p.deskBookingUrl).toBeNull();
     });
+  });
+});
+
+describe('splitSpecialties', () => {
+  it('turns typed specialties into clean, distinct chips', () => {
+    expect(splitSpecialties(' Grief, burnout ,grief,\nPerinatal   care,, ')).toEqual(['Grief', 'burnout', 'Perinatal care']);
+    expect(splitSpecialties(null)).toEqual([]);
+    expect(splitSpecialties(Array.from({ length: 20 }, (_, i) => `s${i}`).join(','))).toHaveLength(12);
   });
 });

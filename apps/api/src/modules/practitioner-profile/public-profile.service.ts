@@ -46,6 +46,8 @@ export interface PublicProfile {
   offersInPerson: boolean;
   acceptingClients: boolean;
   faithIntegration: string | null;
+  /** Specialties the therapist typed, beside the chosen ones. */
+  otherSpecialties: string[];
   yearsInPractice: number | null;
   feeRangeText: string | null;
   bookingMode: 'NONE' | 'DESK' | 'EXTERNAL';
@@ -176,6 +178,7 @@ export class PublicProfileService {
         offersInPerson: profile.offersInPerson,
         acceptingClients: profile.acceptingClients,
         faithIntegration: profile.faithIntegration,
+        otherSpecialties: splitSpecialties(profile.otherSpecialties),
         yearsInPractice: profile.selfReportedYears,
         feeRangeText: profile.feeRangeText,
         bookingMode: profile.bookingMode,
@@ -215,4 +218,18 @@ export class PublicProfileService {
     });
     return rows.map((r) => ({ handle: r.handle, updatedAt: r.updatedAt.toISOString() }));
   }
+}
+
+/** "Grief, burnout , grief" → ["Grief", "burnout"]: trimmed, no repeats (any case), at most 12. */
+export function splitSpecialties(text: string | null | undefined): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of (text ?? '').split(/[,\n]/)) {
+    const item = raw.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!item || seen.has(item.toLowerCase())) continue;
+    seen.add(item.toLowerCase());
+    out.push(item);
+    if (out.length === 12) break;
+  }
+  return out;
 }

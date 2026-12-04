@@ -1193,6 +1193,7 @@ model PractitionerProfile {
   offersInPerson            Boolean                   @default(false)
   acceptingClients          Boolean                   @default(true)
   faithIntegration          String?
+  otherSpecialties          String? // typed by the therapist, comma-separated; shown as chips beside the chosen ones
   supervisedBy              String? // shown for trainees, optional
   showPlatformExperience    Boolean                   @default(false) // D12 opt-in
   selfReportedYears         Int?

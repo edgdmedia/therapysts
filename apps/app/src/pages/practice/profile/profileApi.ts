@@ -80,6 +80,8 @@ export interface OwnProfile {
   offersInPerson: boolean;
   acceptingClients: boolean;
   faithIntegration: string | null;
+  /** Comma-separated specialties the therapist typed. */
+  otherSpecialties?: string | null;
   supervisedBy: string | null;
   showPlatformExperience: boolean;
   selfReportedYears: number | null;

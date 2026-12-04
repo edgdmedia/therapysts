@@ -63,6 +63,7 @@ type Draft = Pick<
   | 'credentialsText'
   | 'approach'
   | 'faithIntegration'
+  | 'otherSpecialties'
   | 'supervisedBy'
   | 'selfReportedYears'
   | 'showPlatformExperience'
@@ -82,6 +83,7 @@ function draftOf(p: OwnProfile): Draft {
     credentialsText: p.credentialsText,
     approach: p.approach,
     faithIntegration: p.faithIntegration,
+    otherSpecialties: p.otherSpecialties ?? null,
     supervisedBy: p.supervisedBy,
     selfReportedYears: p.selfReportedYears,
     showPlatformExperience: p.showPlatformExperience,
@@ -663,6 +665,17 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
             onToggle={toggleTerm}
             onTogglePrimary={togglePrimary}
           />
+          <div className="flex flex-col gap-1.5">
+            <Input
+              label="Other specialties"
+              optionalLabel="(optional)"
+              placeholder="e.g. Perinatal mental health, Fertility stress"
+              value={draft.otherSpecialties ?? ''}
+              onChange={text('otherSpecialties')}
+              maxLength={300}
+            />
+            <p className="m-0 text-[12px] text-[var(--desk-text-muted)]">Not in the list? Type your own, separated by commas. They show beside the ones you chose.</p>
+          </div>
         </Section>
 
         <Section id="approach" guidance={guidance('approach')} prompt={prompt('approach')}>

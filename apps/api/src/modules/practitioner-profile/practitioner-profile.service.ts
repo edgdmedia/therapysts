@@ -54,6 +54,7 @@ const TEXT_LIMITS = {
   credentialsText: 1000,
   city: 80,
   faithIntegration: 300,
+  otherSpecialties: 300,
   supervisedBy: 120,
   selfReportedClientsBucket: 20,
   feeRangeText: 120,

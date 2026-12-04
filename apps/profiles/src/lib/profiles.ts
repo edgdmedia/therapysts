@@ -29,6 +29,8 @@ export interface PublicProfile {
   offersInPerson: boolean;
   acceptingClients: boolean;
   faithIntegration: string | null;
+  /** Typed by the therapist; absent from older API responses. */
+  otherSpecialties?: string[];
   yearsInPractice: number | null;
   feeRangeText: string | null;
   bookingMode: 'NONE' | 'DESK' | 'EXTERNAL';
