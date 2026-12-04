@@ -18,6 +18,7 @@ import { initialsOf, layoutOf } from '../lib/layout';
 import wordmark from '@therapysts/ui/src/brand/therapysts/logos/therapysts-wordmark.min.svg?url';
 import wordmarkOnDark from '@therapysts/ui/src/brand/therapysts/logos/therapysts-wordmark-on-dark.min.svg?url';
 import { profileTheme } from '@therapysts/ui/src/brand/profileThemes';
+import SocialIcon from './SocialIcon.astro';
 import { PRACTICE_LOCAL_ATTR, type PracticeReviews } from '../lib/practice-host';
 
 interface Props {
@@ -214,7 +215,7 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
               <h2 id="contact">Contact</h2>
               <ul class="links">
                 {p.contactEmail && <li><a href={`mailto:${p.contactEmail}`}>{p.contactEmail}</a></li>}
-                {social.map((l) => <li><a href={l.url} rel="noopener nofollow me" data-platform={l.platform}>{l.label}</a></li>)}
+                {social.map((l) => <li><a class="link-with-icon" href={l.url} rel="noopener nofollow me" data-platform={l.platform}><SocialIcon platform={l.platform} /><span>{l.label}</span></a></li>)}
               </ul>
             </section>
           )}
