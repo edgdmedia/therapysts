@@ -68,6 +68,8 @@ export interface OwnProfile {
   displayName: string;
   pronouns: string | null;
   photoKey: string | null;
+  /** Where the photo is served (R2's public address); null with no photo. */
+  photoUrl?: string | null;
   headline: string | null;
   about: string | null;
   approach: string | null;

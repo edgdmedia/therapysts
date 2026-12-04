@@ -4,6 +4,7 @@ import { AppearancePicker } from './AppearancePicker';
 import { WherePractise } from './WherePractise';
 import { BookingChoice } from './BookingChoice';
 import { BookingNudge } from './BookingNudge';
+import { PhotoField } from './PhotoField';
 import { SocialLinksField } from './SocialLinksField';
 import { profilePath } from '../../../config/domains';
 import { ApiError } from '../../../utils/apiClient';
@@ -91,15 +92,6 @@ function draftOf(p: OwnProfile): Draft {
 }
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong');
-
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Could not read that file'));
-    reader.readAsDataURL(file);
-  });
-}
 
 /** Section card: title, guidance from the template, then the fields. */
 function Section({
@@ -433,15 +425,9 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
     }
   }
 
-  async function choosePhoto(file: File | undefined) {
-    if (!file) return;
-    try {
-      adopt(await profileApi.setPhoto(await readAsDataUrl(file)));
-      await refreshChecklist();
-      toast.success('Photo updated');
-    } catch (err) {
-      toast.error(errorText(err));
-    }
+  async function choosePhoto(dataUrl: string) {
+    adopt(await profileApi.setPhoto(dataUrl));
+    await refreshChecklist();
   }
 
   async function chooseAppearance(change: { layoutKey?: string; themeKey?: string; brandColor?: string | null }) {
@@ -489,29 +475,16 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
       <div className="flex flex-col gap-5">
         <BookingNudge published={profile.status === 'PUBLISHED'} />
         <Section id="identity" guidance={guidance('identity')} prompt={prompt('identity')}>
-          <div className="flex items-center gap-4">
-            <div
-              className="h-[72px] w-[72px] rounded-full bg-[var(--desk-surface-muted)] flex items-center justify-center text-[12px] font-semibold text-[var(--desk-text-muted)]"
-              aria-label={profile.photoKey ? 'Photo set' : 'No photo yet'}
-            >
-              {profile.photoKey ? 'Photo set' : 'No photo'}
-            </div>
-            <label className="text-[13px] font-semibold text-[var(--desk-pine-600)] cursor-pointer">
-              {profile.photoKey ? 'Change photo' : 'Add a photo'}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                aria-label="Profile photo"
-                onChange={(e) => void choosePhoto(e.target.files?.[0])}
-              />
-            </label>
-            {profile.photoKey && (
-              <Button variant="ghost" size="sm" onClick={() => void profileApi.removePhoto().then(adopt).then(refreshChecklist)}>
-                Remove
-              </Button>
-            )}
-          </div>
+          <PhotoField
+            photoUrl={profile.photoUrl}
+            hasPhoto={Boolean(profile.photoKey)}
+            onUpload={choosePhoto}
+            onRemove={async () => {
+              adopt(await profileApi.removePhoto());
+              await refreshChecklist();
+            }}
+            errorText={errorText}
+          />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="Name" value={draft.displayName ?? ''} onChange={text('displayName')} />
             <label className="flex flex-col gap-1.5">
