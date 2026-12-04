@@ -47,8 +47,10 @@ export function ProfileSignupPage() {
   const [email, setEmail] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState('');
-  const [handle, setHandle] = useState('');
-  const [handleEdited, setHandleEdited] = useState(false);
+  // ?handle= comes from a profile not-found page's "Claim this address"; the API still checks it.
+  const [claimed] = useState(() => (new URLSearchParams(window.location.search).get('handle') ?? '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30));
+  const [handle, setHandle] = useState(claimed);
+  const [handleEdited, setHandleEdited] = useState(Boolean(claimed));
   const [kind, setKind] = useState('');
   const [templateKey, setTemplateKey] = useState('');
   const [agreed, setAgreed] = useState(false);
