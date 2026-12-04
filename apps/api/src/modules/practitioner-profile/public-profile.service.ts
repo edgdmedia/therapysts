@@ -3,6 +3,8 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { HANDLE_PATTERN, normalizeHandle } from './handles';
 import { tenantWebOrigin } from '../../common/origins';
+import { offeringByService, offers } from '../consult/service-therapists';
+import { formatNaira } from '../billing/subscription-plans';
 import { describeSocialLink, readSocialLinks, type SocialLink } from './social-links';
 import { CUSTOM_THEME, themePalette, type ThemePalette } from './themes';
 
@@ -83,6 +85,15 @@ export class PublicProfileService {
     private readonly storage: StorageService,
   ) {}
 
+  /** The fee range of the active Services this therapist offers at a practice. */
+  private async servicesFee(tenantId: bigint, therapistProfileId: bigint): Promise<string | null> {
+    const [services, offering] = await Promise.all([
+      this.prisma.consultService.findMany({ where: { tenantId, isActive: true }, select: { id: true, priceKobo: true } }),
+      offeringByService(this.prisma, tenantId),
+    ]);
+    return feeRange(services.filter((s) => offers(offering.get(s.id.toString()), therapistProfileId)).map((s) => Number(s.priceKobo)));
+  }
+
   async byHandle(input: string): Promise<PublicProfileResult> {
     const handle = normalizeHandle(input);
     if (!HANDLE_PATTERN.test(handle)) throw new NotFoundException('Profile not found');
@@ -158,6 +169,9 @@ export class PublicProfileService {
       });
     const firstAvailable = places.find((p) => p.takesOnlineBookings);
     const deskBookingUrl = profile.bookingMode === 'DESK' && firstAvailable ? firstAvailable.bookingUrl : null;
+    // Booking through the Desk: the fee comes from the Services clients actually book, never typed text that drifts.
+    const main = profile.places[0];
+    const feeRangeText = profile.bookingMode === 'DESK' ? (main ? await this.servicesFee(main.tenantId, main.therapistProfileId) : null) : profile.feeRangeText;
 
     return {
       profile: {
@@ -180,7 +194,7 @@ export class PublicProfileService {
         faithIntegration: profile.faithIntegration,
         otherSpecialties: splitSpecialties(profile.otherSpecialties),
         yearsInPractice: profile.selfReportedYears,
-        feeRangeText: profile.feeRangeText,
+        feeRangeText,
         bookingMode: profile.bookingMode,
         externalBookingUrl: profile.bookingMode === 'EXTERNAL' && profile.externalBookingUrl?.startsWith('https://') ? profile.externalBookingUrl : null,
         deskBookingUrl,
@@ -232,4 +246,13 @@ export function splitSpecialties(text: string | null | undefined): string[] {
     if (out.length === 12) break;
   }
   return out;
+}
+
+/** Service prices (kobo) → "₦15,000 per session" or "₦15,000–₦30,000 per session"; free services don't count. */
+export function feeRange(pricesKobo: number[]): string | null {
+  const paid = pricesKobo.filter((p) => p > 0);
+  if (!paid.length) return null;
+  const low = Math.min(...paid);
+  const high = Math.max(...paid);
+  return low === high ? `${formatNaira(low)} per session` : `${formatNaira(low)}–${formatNaira(high)} per session`;
 }

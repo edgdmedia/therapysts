@@ -724,12 +724,20 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
         <Section id="fees" guidance={guidance('fees')} prompt={prompt('fees')}>
           <BookingChoice saveFirst={saveFirst} />
           <WherePractise />
-          <Input
-            label="Fee range"
-            optionalLabel="(e.g. ₦15,000–₦25,000 per session)"
-            value={draft.feeRangeText ?? ''}
-            onChange={text('feeRangeText')}
-          />
+          {profile?.bookingMode === 'DESK' ? (
+            <p className="m-0 text-[13px] text-[var(--desk-text-muted)]">
+              Your fee shows from the prices in{' '}
+              {/* A new tab, so unsaved profile changes stay put (feedback #17). */}
+              <a href="/dashboard/settings/services" target="_blank" rel="noopener" className="font-semibold text-[var(--desk-pine-600)] underline">Services</a>, so it always matches what clients book.
+            </p>
+          ) : (
+            <Input
+              label="Fee range"
+              optionalLabel="(e.g. ₦15,000–₦25,000 per session)"
+              value={draft.feeRangeText ?? ''}
+              onChange={text('feeRangeText')}
+            />
+          )}
         </Section>
 
         <Section id="contact" guidance={guidance('contact')} prompt={prompt('contact')}>

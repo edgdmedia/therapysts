@@ -1,6 +1,6 @@
 import { GoneException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { PublicProfileService, splitSpecialties } from './public-profile.service';
+import { feeRange, PublicProfileService, splitSpecialties } from './public-profile.service';
 
 const ROW = {
   id: 1n,
@@ -63,6 +63,8 @@ function setup(row: Record<string, unknown> | null = ROW, moved: unknown = null,
     practitionerProfile: { findUnique: vi.fn().mockResolvedValue(row), findMany: vi.fn().mockResolvedValue([]) },
     consultTherapistProfile: { findMany: vi.fn().mockResolvedValue(memberships) },
     practitionerHandleHistory: { findUnique: vi.fn().mockResolvedValue(moved) },
+    consultService: { findMany: vi.fn().mockResolvedValue([]) },
+    consultServiceTherapist: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const storage: any = { configured: vi.fn().mockReturnValue(true), publicUrl: (k: string) => `https://media.example.test/${k}` };
   return { service: new PublicProfileService(prisma, storage), prisma };
@@ -249,5 +251,33 @@ describe('splitSpecialties', () => {
     expect(splitSpecialties(' Grief, burnout ,grief,\nPerinatal   care,, ')).toEqual(['Grief', 'burnout', 'Perinatal care']);
     expect(splitSpecialties(null)).toEqual([]);
     expect(splitSpecialties(Array.from({ length: 20 }, (_, i) => `s${i}`).join(','))).toHaveLength(12);
+  });
+});
+
+describe('fee range (§6.9)', () => {
+  it('prices one fee, or a low–high range, leaving free services out', () => {
+    expect(feeRange([])).toBeNull();
+    expect(feeRange([0])).toBeNull();
+    expect(feeRange([2_000_000, 0, 2_000_000])).toBe('₦20,000 per session');
+    expect(feeRange([3_000_000, 1_500_000])).toBe('₦15,000–₦30,000 per session');
+  });
+
+  it('booking through the Desk shows the fee of the services this therapist offers, not typed text', async () => {
+    const place = { ...(ROW as any).places[0], tenantId: 9n, therapistProfileId: 5n };
+    const { service, prisma } = setup({ ...ROW, bookingMode: 'DESK', places: [place] });
+    prisma.consultService.findMany.mockResolvedValue([
+      { id: 1n, priceKobo: 1_500_000n },
+      { id: 2n, priceKobo: 2_500_000n },
+      { id: 3n, priceKobo: 9_900_000n }, // offered only by another therapist
+    ]);
+    prisma.consultServiceTherapist.findMany.mockResolvedValue([{ serviceId: 3n, profileId: 6n }]);
+    const p = ((await service.byHandle('adaeze')) as any).profile;
+    expect(p.feeRangeText).toBe('₦15,000–₦25,000 per session');
+    expect(prisma.consultService.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: 9n, isActive: true } }));
+  });
+
+  it('a profile-only therapist shows the fee they typed', async () => {
+    const { service } = setup();
+    expect(((await service.byHandle('adaeze')) as any).profile.feeRangeText).toBe('₦20,000');
   });
 });

@@ -80,6 +80,7 @@ export interface OwnProfile {
   offersInPerson: boolean;
   acceptingClients: boolean;
   faithIntegration: string | null;
+  bookingMode?: 'NONE' | 'DESK' | 'EXTERNAL';
   /** Comma-separated specialties the therapist typed. */
   otherSpecialties?: string | null;
   supervisedBy: string | null;
