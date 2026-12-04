@@ -23,12 +23,12 @@ const period = (reason: string, daysLeft: number) => ({
 });
 
 describe('complimentary plan emails (§5.4)', () => {
-  it('only look at running migration and invite-code periods (INTERNAL has no end date and gets none)', async () => {
+  it('only look at running migration, invite-code and trial periods (INTERNAL has no end date and gets none)', async () => {
     const { service, prisma } = make([]);
     await service.queueComplimentaryEmails(NOW);
     expect(prisma.tenant.findMany.mock.calls[0][0].where).toEqual({
       complimentaryUntil: { gt: NOW },
-      complimentaryReason: { in: ['MIGRATION', 'INVITE_CODE'] },
+      complimentaryReason: { in: ['MIGRATION', 'INVITE_CODE', 'TRIAL'] },
     });
   });
 

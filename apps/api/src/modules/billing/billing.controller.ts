@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   Controller,
   Get,
@@ -136,6 +137,16 @@ export class BillingController {
     // Paystack, which redirects the payer wherever it is told. No client ever
     // sent one; the return address is built here instead.
     return this.billingService.startSubscriptionCheckout(authenticatedTenantId(req), dto.plan);
+  }
+
+  @Permissions('practice.admin')
+  @Post('trial')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Start the 14-day Starter trial (no card), once per practice' })
+  startTrial(@Req() req: any) {
+    return this.billingService.startTrial(authenticatedTenantId(req), BigInt(req.user.userId));
   }
 
   @Post('paystack-webhook')
