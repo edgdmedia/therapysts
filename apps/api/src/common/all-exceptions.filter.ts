@@ -32,9 +32,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
 
     const isHttpException = exception instanceof HttpException;
+    const parserProblem = bodyParserProblem(exception);
     const status = isHttpException
       ? exception.getStatus()
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+      : parserProblem?.status ?? HttpStatus.INTERNAL_SERVER_ERROR;
 
     // Deliberately never the request body or query string: those carry
     // credentials, note content and assessment answers.
@@ -74,10 +75,24 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const body = isHttpException
       ? exception.getResponse()
-      : { statusCode: status, message: 'Request failed' };
+      : { statusCode: status, message: parserProblem?.message ?? 'Request failed' };
 
     return response
       .status(status)
       .json(typeof body === 'string' ? { statusCode: status, message: body } : body);
   }
+}
+
+/**
+ * The request body parser runs before Nest and throws plain errors carrying a
+ * 4xx status and a `type` (body-parser's, kept by Express). They are the
+ * caller's problem, not a server fault: answer them as such, in words.
+ */
+function bodyParserProblem(exception: unknown): { status: number; message: string } | null {
+  if (!exception || typeof exception !== 'object') return null;
+  const { status, type } = exception as { status?: unknown; type?: unknown };
+  if (typeof status !== 'number' || status < 400 || status > 499 || typeof type !== 'string') return null;
+  if (type === 'entity.too.large') return { status, message: 'That is too large to upload. Choose a smaller file.' };
+  if (type === 'entity.parse.failed') return { status, message: 'The request could not be read.' };
+  return { status, message: 'Request failed' };
 }
