@@ -8,6 +8,8 @@ import { ShareKit } from './ShareKit';
 import { AtEachPractice } from './AtEachPractice';
 import { useAllPractices } from '../../../components/shell/PracticeScope';
 import type { OwnProfile } from './profileApi';
+import { useAuth } from '../../../context/AuthContext';
+import { isProfileFirst } from '../../../components/shell/practiceNav';
 
 const TABS = ['Public profile', 'Share', 'This practice'] as const;
 type Tab = (typeof TABS)[number];
@@ -23,7 +25,11 @@ type Tab = (typeof TABS)[number];
 export function ProfilePage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
-  const tab: Tab = requested === 'practice' ? 'This practice' : requested === 'share' ? 'Share' : 'Public profile';
+  // §6.8: someone here for a profile has no practice to configure yet; the editor's
+  // booking nudge is their way in to the Desk.
+  const profileFirst = isProfileFirst(useAuth().profile);
+  const tabs = profileFirst ? TABS.filter((t) => t !== 'This practice') : TABS;
+  const tab: Tab = requested === 'practice' && !profileFirst ? 'This practice' : requested === 'share' ? 'Share' : 'Public profile';
   // All practices has no "this" practice: the tab lists each one instead.
   const all = useAllPractices().on;
   const label = (t: Tab) => (t === 'This practice' && all ? 'At each practice' : t);
@@ -44,9 +50,9 @@ export function ProfilePage() {
           title="My profile"
           actions={
             <SegmentedControl
-              options={TABS.map(label)}
+              options={tabs.map(label)}
               value={label(tab)}
-              onChange={(v: string) => select(TABS.find((t) => label(t) === v) ?? 'Public profile')}
+              onChange={(v: string) => select(tabs.find((t) => label(t) === v) ?? 'Public profile')}
             />
           }
         />
