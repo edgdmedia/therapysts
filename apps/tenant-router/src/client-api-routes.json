@@ -46,6 +46,7 @@
 
     "GET /v1/consult/portal",
     "GET /v1/consult/portal/all",
+    "POST /v1/privacy/me/delete-account",
     "GET /v1/consult/portal/payments",
     "GET /v1/consult/portal/bookings/:bookingId/reschedule-options",
     "POST /v1/consult/portal/bookings/:bookingId/reschedule",

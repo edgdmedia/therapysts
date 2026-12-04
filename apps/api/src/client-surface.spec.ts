@@ -52,6 +52,8 @@ const CLIENT_SURFACE = [
 
   // Their own care
   'GET /v1/consult/portal',
+  // Feedback #6: a client deletes their own account (password again; never with a session still booked).
+  'POST /v1/privacy/me/delete-account',
   // Every practice where this login is a client, with upcoming times only.
   'GET /v1/consult/portal/all',
   'GET /v1/consult/portal/payments',
