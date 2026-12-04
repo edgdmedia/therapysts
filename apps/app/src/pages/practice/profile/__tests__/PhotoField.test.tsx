@@ -14,7 +14,7 @@ const photo = () => new File([new Uint8Array(3000)], 'me.png', { type: 'image/pn
 describe('PhotoField', () => {
   it('shows the photo at once, then says it saved, with its name and size', async () => {
     let finish!: () => void;
-    const onUpload = vi.fn(() => new Promise<void>((r) => (finish = r)));
+    const onUpload = vi.fn((_dataUrl: string) => new Promise<void>((r) => (finish = r)));
     render(<PhotoField photoUrl={null} hasPhoto={false} onUpload={onUpload} onRemove={vi.fn()} errorText={errorText} />);
 
     fireEvent.change(screen.getByLabelText('Profile photo'), { target: { files: [photo()] } });

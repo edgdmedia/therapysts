@@ -471,7 +471,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
   const anyDirty = dirty.fields || dirty.terms || dirty.timeline;
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_480px] gap-5 items-start">
       <div className="flex flex-col gap-5">
         <BookingNudge published={profile.status === 'PUBLISHED'} />
         <Section id="identity" guidance={guidance('identity')} prompt={prompt('identity')}>
@@ -674,12 +674,18 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
 
         <Section id="population" guidance={guidance('population')} prompt={prompt('population')}>
           <TermPicker kind="POPULATION" terms={terms} selected={selected} primary={primary} onToggle={toggleTerm} />
-          <Input
-            label="Faith integration"
-            optionalLabel="(optional)"
-            value={draft.faithIntegration ?? ''}
-            onChange={text('faithIntegration')}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Input
+              label="Faith-based approach"
+              optionalLabel="(optional)"
+              placeholder="e.g. I can bring Christian faith into sessions when a client asks"
+              value={draft.faithIntegration ?? ''}
+              onChange={text('faithIntegration')}
+            />
+            <p className="m-0 text-[12px] text-[var(--desk-text-muted)]">
+              Some clients want a therapist who can include their faith. If you do this when a client wants it, say how. Leave it blank if not.
+            </p>
+          </div>
         </Section>
 
         <Section id="languages" guidance={guidance('languages')} prompt={prompt('languages')}>
