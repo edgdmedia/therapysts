@@ -401,8 +401,9 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
     setDirty((x) => ({ ...x, terms: true }));
   };
 
-  async function save() {
-    if (!draft) return;
+  /** Saves what changed; false when it could not (the toast says why). */
+  async function save(): Promise<boolean> {
+    if (!draft) return false;
     setSaving(true);
     try {
       let latest: OwnProfile | null = null;
@@ -418,8 +419,10 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
       if (latest) adopt(latest);
       await refreshChecklist();
       toast.success('Profile saved');
+      return true;
     } catch (err) {
       toast.error(errorText(err));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -469,11 +472,13 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
   }
 
   const anyDirty = dirty.fields || dirty.terms || dirty.timeline;
+  // Booking set-up leaves this page: keep what was typed.
+  const saveFirst = async () => (anyDirty ? save() : true);
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_480px] gap-5 items-start">
       <div className="flex flex-col gap-5">
-        <BookingNudge published={profile.status === 'PUBLISHED'} />
+        <BookingNudge published={profile.status === 'PUBLISHED'} saveFirst={saveFirst} />
         <Section id="identity" guidance={guidance('identity')} prompt={prompt('identity')}>
           <PhotoField
             photoUrl={profile.photoUrl}
@@ -704,7 +709,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
         </Section>
 
         <Section id="fees" guidance={guidance('fees')} prompt={prompt('fees')}>
-          <BookingChoice />
+          <BookingChoice saveFirst={saveFirst} />
           <WherePractise />
           <Input
             label="Fee range"
