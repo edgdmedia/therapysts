@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { SenderIdentityService } from '../mail/sender-identity.service';
-import { absoluteUrl } from '../../../common/origins';
+import { absoluteUrl, MARKETING_ORIGIN } from '../../../common/origins';
 import { richToEmailHtml, richToText } from '../../../common/rich-text';
 import {
   ChannelKey,
@@ -83,9 +83,15 @@ export class EmailChannel implements NotificationChannel {
     const primary = escapeHtml(brand?.primaryColor || '#0F3A53');
     const accent = escapeHtml(brand?.secondaryColor || '#E3B341');
     const name = escapeHtml(brand?.practiceName || senderName);
+    // Platform mail (no practice brand) carries the Therapysts mark, so it is recognisably ours.
     const logo = brand?.logoUrl
       ? `<img src="${escapeHtml(brand.logoUrl)}" alt="${name}" style="height:36px;margin-bottom:16px;" />`
-      : `<div style="font-size:18px;font-weight:700;margin-bottom:16px;">${name}</div>`;
+      : brand
+        ? `<div style="font-size:18px;font-weight:700;margin-bottom:16px;">${name}</div>`
+        : `<table role="presentation" style="border-collapse:collapse;margin-bottom:16px;"><tr>
+            <td style="padding:0 10px 0 0;"><img src="${escapeHtml(`${MARKETING_ORIGIN}/icon-192.png`)}" alt="" width="32" height="32" style="display:block;border-radius:8px;" /></td>
+            <td style="font-size:18px;font-weight:700;color:${primary};">${name}</td>
+          </tr></table>`;
     const code = payload.code
       ? `<div style="margin:22px 0 4px;padding:20px;border-radius:14px;background:#F8FAFC;text-align:center;">
           <div style="font-size:12px;letter-spacing:0.12em;color:#64748B;">${escapeHtml((payload.codeLabel || 'Verification code').toUpperCase())}</div>
@@ -117,6 +123,7 @@ export class EmailChannel implements NotificationChannel {
       brand?.publicEmail ? brand.publicEmail : null,
       brand?.publicPhone ? brand.publicPhone : null,
       brand?.practiceName || senderName,
+      brand ? null : MARKETING_ORIGIN.replace(/^https?:\/\//, ''),
     ]
       .filter(Boolean)
       .map(escapeHtml)
