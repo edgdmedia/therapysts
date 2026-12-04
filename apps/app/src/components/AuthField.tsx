@@ -1,4 +1,24 @@
 import React, { useId } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+
+/**
+ * The one show/hide control for password fields. Browsers' own reveal buttons
+ * (Edge's ::-ms-reveal) are hidden in index.css because they vanish after the
+ * field loses focus, which read as the toggle "switching itself off".
+ */
+export function RevealToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={shown}
+      aria-label={shown ? 'Hide password' : 'Show password'}
+      className="flex-none text-[var(--desk-text-subtle)] hover:text-[var(--desk-text-body)] cursor-pointer"
+    >
+      {shown ? <EyeOff className="h-[17px] w-[17px]" strokeWidth={2} /> : <Eye className="h-[17px] w-[17px]" strokeWidth={2} />}
+    </button>
+  );
+}
 
 export const authInputCls =
   'flex-1 min-w-0 bg-transparent border-none outline-none text-[14.5px] text-[var(--desk-text)]';
