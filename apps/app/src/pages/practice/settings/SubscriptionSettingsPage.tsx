@@ -42,14 +42,21 @@ type Plan = { tier: PaidTier; name: string; price: string };
 
 /** What each paid plan includes (spec §5.2). Copy, not pricing — the figures come from the API. */
 const PLAN_FEATURES: Record<PaidTier, string[]> = {
-  STARTER: ['30 bookings a month', 'No platform fee on bookings', 'Bank transfer payments', 'Google Calendar sync'],
+  STARTER: [
+    'Desk: bookings, clients, calendar and notes',
+    '20 bookings a month',
+    'No platform fee on bookings',
+    'Bank transfer payments',
+    'Google Calendar sync',
+    'Free assessments, plus 2 premium',
+  ],
   PRO: [
     'Unlimited bookings',
     'Admin and receptionist logins',
     'Custom domain for your booking page',
-    'PCL-5 and DASS-21 assessments',
+    'Every premium assessment',
   ],
-  CLINIC: ['Everything in Pro', 'More than one therapist', 'Every assessment in the library'],
+  CLINIC: ['Everything in Pro', 'More than one therapist', 'Documents without Therapysts branding'],
 };
 
 const PLAN_TONE: Record<PaidTier, 'light' | 'dark'> = {
@@ -204,6 +211,11 @@ export function SubscriptionSettingsPage() {
         {subscription && plans && !plans.some((p) => p.tier === subscription.subscriptionTier) && entitlements ? (
           <div className="rounded-[18px] border border-[var(--desk-border)] bg-white px-5 py-4">
             <p className="text-sm font-bold text-[var(--desk-text)]">You're on the free plan</p>
+            {!entitlements.entitlements.desk ? (
+              <p className="mt-1 text-xs font-medium text-[var(--desk-text-body)]">
+                Your therapist profile and its contact links are free. Taking bookings, with clients, calendar and notes, is part of Starter and up.
+              </p>
+            ) : (
             <p className="mt-1 text-xs font-medium text-[var(--desk-text-body)]">
               Your therapist profile, clinical notes, intake and booking are all included.
               {entitlements.entitlements.monthlyBookingLimit !== null
@@ -216,6 +228,7 @@ export function SubscriptionSettingsPage() {
                 ? ` ${entitlements.usage.bookingsThisMonth} of ${entitlements.entitlements.monthlyBookingLimit} used this month.`
                 : ''}
             </p>
+            )}
             {subscription.trialAvailable ? (
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <button
@@ -230,7 +243,7 @@ export function SubscriptionSettingsPage() {
                 <span className="text-xs font-medium text-[var(--desk-text-muted)]">No card needed. Afterwards you're back on Free, and your profile keeps working.</span>
               </div>
             ) : null}
-            {entitlements.usage.bookingLimitReached && entitlements.upgradeToName ? (
+            {entitlements.entitlements.desk && entitlements.usage.bookingLimitReached && entitlements.upgradeToName ? (
               <p className="mt-2 text-xs font-bold text-[var(--desk-pending)]">
                 You've reached this month's bookings. Clients see "Fully booked this month" until you upgrade to {entitlements.upgradeToName} or the month ends.
               </p>

@@ -12,7 +12,7 @@ import { AuthService } from './auth.service';
 function makeService(invites: any) {
   const prisma: any = {
     user: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 1n }) },
-    tenant: { create: vi.fn().mockResolvedValue({ id: 4n }) },
+    tenant: { create: vi.fn().mockResolvedValue({ id: 4n }), update: vi.fn() },
     profile: {
       findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ id: 5n, tenantId: 4n, email: 'ada@practice.ng', status: 'pending', emailVerified: false }),
@@ -66,6 +66,14 @@ describe('signing up with an invite code', () => {
     const result: any = await service.register(undefined, { ...dto, inviteCode: 'DESK-TEST' });
     expect(prisma.tenant.create).toHaveBeenCalled();
     expect(result.invite).toBeUndefined();
+    // Desk is paid: without the invite's plan it gets the Starter trial, not a practice with no Desk.
+    expect(prisma.tenant.update.mock.calls[0][0]).toMatchObject({ where: { id: 4n }, data: { subscriptionTier: 'STARTER', complimentaryReason: 'TRIAL' } });
+  });
+
+  it('starts a new practice without a code on the 14-day Starter trial', async () => {
+    const { service, prisma } = makeService({ assertUsable: vi.fn(), redeem: vi.fn() });
+    await service.register(undefined, dto);
+    expect(prisma.tenant.create.mock.calls[0][0].data).toMatchObject({ subscriptionTier: 'STARTER', complimentaryReason: 'TRIAL' });
   });
 
   // Staff joining an existing practice cannot move its plan.

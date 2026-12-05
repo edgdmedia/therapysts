@@ -4,7 +4,7 @@ import { AlertTriangle, ClipboardCheck, Lock, Send } from 'lucide-react';
 import { Card, Page, PageHeader, useBrand, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
-import { PLAN_LABEL, severityStyle, type LibraryEntry, type PracticeAssignment } from '../../utils/assessments';
+import { severityStyle, type LibraryEntry, type PracticeAssignment } from '../../utils/assessments';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
@@ -154,9 +154,9 @@ export function AssessmentsPage() {
                       {entry.enabled ? (
                         <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-700 bg-emerald-50 rounded-full px-2 py-0.5">On</span>
                       ) : null}
-                      {!entry.onPlan ? (
+                      {entry.access === 'PREMIUM' ? (
                         <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--desk-pending)] bg-[var(--desk-pending-bg)] rounded-full px-2 py-0.5">
-                          {PLAN_LABEL[entry.tier]}
+                          Premium
                         </span>
                       ) : null}
                     </div>
@@ -188,7 +188,7 @@ export function AssessmentsPage() {
                     </button>
                   ) : canManage ? (
                     <Link to="/dashboard/settings/subscription" className="text-xs font-bold shrink-0" style={{ color: primaryColor }}>
-                      Upgrade to {PLAN_LABEL[entry.tier]}
+                      Upgrade to Pro
                     </Link>
                   ) : null}
                 </div>

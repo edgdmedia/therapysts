@@ -13,7 +13,7 @@ export const summary = (over: Partial<EntitlementSummary['entitlements']> = {}):
     bankTransferPayments: false,
     customDomain: false,
     staffInviteRoles: [],
-    assessmentRank: 0,
+    desk: true, premiumAssessments: 0,
     googleCalendarSync: false,
     ...over,
   },

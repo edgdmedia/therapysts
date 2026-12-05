@@ -29,8 +29,13 @@ export interface PracticeEntitlements {
   customDomain: boolean;
   /** Roles the practice may invite. Empty = no staff beyond the owner. */
   staffInviteRoles: StaffRole[];
-  /** Compared with an instrument's minimum plan (see `instrumentAllowed`). FREE ranks with STARTER. */
-  assessmentRank: number;
+  /**
+   * Desk itself: taking bookings. Off on the free plan, except for practices
+   * that already used Desk free before it became paid (`legacyFreeDesk`).
+   */
+  desk: boolean;
+  /** Premium assessments the practice may switch on; null = all. Free assessments are on every plan. */
+  premiumAssessments: number | null;
   googleCalendarSync: boolean;
   /** Practice documents (PDFs) without the "Powered by Therapysts Desk" footer. Top plan only. */
   unbrandedDocuments: boolean;
@@ -55,17 +60,19 @@ export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
     bankTransferPayments: false,
     customDomain: false,
     staffInviteRoles: [],
-    assessmentRank: 0,
+    desk: true, // only ever reached with legacyFreeDesk; see practiceEntitlements
+    premiumAssessments: 0,
     googleCalendarSync: false,
     unbrandedDocuments: false,
   },
   STARTER: {
-    monthlyBookingLimit: 30,
+    monthlyBookingLimit: 20,
     platformFeeBps: 0,
     bankTransferPayments: true,
     customDomain: false,
     staffInviteRoles: [],
-    assessmentRank: 0,
+    desk: true,
+    premiumAssessments: 2,
     googleCalendarSync: true,
     unbrandedDocuments: false,
   },
@@ -75,7 +82,8 @@ export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
     bankTransferPayments: true,
     customDomain: true,
     staffInviteRoles: ['ADMIN', 'RECEPTIONIST'],
-    assessmentRank: 1,
+    desk: true,
+    premiumAssessments: null,
     googleCalendarSync: true,
     unbrandedDocuments: false,
   },
@@ -85,7 +93,8 @@ export const PRACTICE_ENTITLEMENTS: Record<Tier, PracticeEntitlements> = {
     bankTransferPayments: true,
     customDomain: true,
     staffInviteRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'],
-    assessmentRank: 2,
+    desk: true,
+    premiumAssessments: null,
     googleCalendarSync: true,
     unbrandedDocuments: true,
   },
@@ -119,6 +128,7 @@ export interface PlanFields {
   subscriptionStatus: string | null;
   complimentaryUntil: Date | null;
   complimentaryReason: string | null;
+  legacyFreeDesk: boolean;
 }
 
 /** Spread into a Prisma `select` wherever a plan is worked out. */
@@ -127,6 +137,7 @@ export const PLAN_SELECT = {
   subscriptionStatus: true,
   complimentaryUntil: true,
   complimentaryReason: true,
+  legacyFreeDesk: true,
 } as const;
 
 /** The plan a brand-new practice is created on. */
@@ -171,8 +182,25 @@ export function effectiveTier(tenant: PlanFields | null | undefined, now: Date =
   return 'FREE';
 }
 
+/** The free plan without Desk: a profile only. Nothing can be booked. */
+export const PROFILE_ONLY_ENTITLEMENTS: PracticeEntitlements = { ...PRACTICE_ENTITLEMENTS.FREE, monthlyBookingLimit: 0, desk: false };
+
+/** What the free plan leaves a practice with, as emails say it. */
+export function freePlanLine(tenant: Pick<PlanFields, 'legacyFreeDesk'>): string {
+  return tenant.legacyFreeDesk
+    ? `the free plan takes ${PRACTICE_ENTITLEMENTS.FREE.monthlyBookingLimit} bookings a month`
+    : 'the free plan is your profile on its own, so clients can no longer book or pay through Therapysts';
+}
+
+/** What a new account on `tier` gets: on Free that is the profile alone. The pricing page offers these. */
+export function newAccountEntitlements(tier: Tier): PracticeEntitlements {
+  return TIER_RANK[tier] === 0 ? PROFILE_ONLY_ENTITLEMENTS : PRACTICE_ENTITLEMENTS[tier];
+}
+
 export function practiceEntitlements(tenant: PlanFields | null | undefined, now: Date = new Date()): PracticeEntitlements {
-  return PRACTICE_ENTITLEMENTS[effectiveTier(tenant, now)];
+  const tier = effectiveTier(tenant, now);
+  if (tier === 'FREE' && !tenant?.legacyFreeDesk) return PROFILE_ONLY_ENTITLEMENTS;
+  return PRACTICE_ENTITLEMENTS[tier];
 }
 
 /** Explicit fee lookup, in basis points. */
@@ -238,13 +266,23 @@ export function nextTier(tier: Tier): Tier | null {
 
 // ── Assessments ──────────────────────────────────────────────────────────
 
-/** An instrument's minimum plan, as stored on its definition. Saved definitions say 'STARTER'; FREE ranks with it. */
-export type InstrumentTier = 'STARTER' | 'PRO' | 'CLINIC';
+/** Set per assessment by a platform admin (AssessmentInstrument.access). Anything unknown counts as premium. */
+export type InstrumentAccess = 'FREE' | 'PREMIUM';
+export const INSTRUMENT_ACCESS: InstrumentAccess[] = ['FREE', 'PREMIUM'];
 
-const INSTRUMENT_RANK: Record<InstrumentTier, number> = { STARTER: 0, PRO: 1, CLINIC: 2 };
+export function isPremium(access: string): boolean {
+  return access !== 'FREE';
+}
 
-export function instrumentAllowed(e: PracticeEntitlements, instrumentTier: InstrumentTier): boolean {
-  return e.assessmentRank >= (INSTRUMENT_RANK[instrumentTier] ?? Infinity);
+/**
+ * Whether the practice may use an assessment. `premiumInUse` is the premium
+ * assessments it has switched on, oldest first: after a move to a smaller
+ * plan the earliest ones keep working, so the choice never shifts under it.
+ */
+export function instrumentAllowed(e: PracticeEntitlements, key: string, access: string, premiumInUse: string[]): boolean {
+  if (!isPremium(access) || e.premiumAssessments === null) return true;
+  const kept = premiumInUse.slice(0, e.premiumAssessments);
+  return kept.includes(key) || kept.length < e.premiumAssessments;
 }
 
 // ── Staff ─────────────────────────────────────────────────────────────────

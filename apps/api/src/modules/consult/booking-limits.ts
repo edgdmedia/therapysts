@@ -45,6 +45,13 @@ export async function assertWithinMonthlyLimit(
   opts: { sessionStartsAt?: Date; now?: Date; adding?: number } = {},
 ): Promise<void> {
   if (opts.sessionStartsAt && opts.sessionStartsAt < lagosTomorrowStart(opts.now)) return;
+  if (!practiceEntitlements(tenant).desk) {
+    // The free plan without Desk (a profile only, or a trial that ended): nothing is booked through Therapysts.
+    throw new HttpException(
+      { statusCode: HttpStatus.CONFLICT, code: 'NOT_TAKING_BOOKINGS', message: "This practice isn't taking online bookings at the moment." },
+      HttpStatus.CONFLICT,
+    );
+  }
   if (!(await monthlyLimitReached(prisma, tenantId, tenant, opts.adding ?? 1))) return;
   const upgrade = nextTier(effectiveTier(tenant));
   throw new HttpException(

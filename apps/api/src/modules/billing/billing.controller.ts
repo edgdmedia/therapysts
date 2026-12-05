@@ -14,7 +14,6 @@ import {
 import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { BillingService } from './billing.service';
-import { publicPlans } from './public-plans';
 import { SubscriptionLapseService } from './subscription-lapse.service';
 import { PaystackService } from './paystack.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -34,7 +33,7 @@ export class BillingController {
   @Header('Cache-Control', 'public, max-age=300')
   @ApiOperation({ summary: 'Plans, prices and what each includes' })
   plans() {
-    return publicPlans();
+    return this.billingService.publicPlans();
   }
 
   constructor(

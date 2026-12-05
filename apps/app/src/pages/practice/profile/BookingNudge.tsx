@@ -54,7 +54,10 @@ export function BookingNudge({ published, saveFirst }: { published: boolean; sav
 
   const limit = plan?.entitlements.monthlyBookingLimit;
   const fee = plan ? plan.entitlements.platformFeeBps / 100 : null;
-  const planLine = plan
+  // Desk is paid: on the free plan, switching on booking starts the Starter trial.
+  const planLine = plan && !plan.entitlements.desk
+    ? 'Starter free for 14 days · no card needed · your profile stays free'
+    : plan
     ? [
         `Included in your ${plan.tierName} plan`,
         limit === null ? 'unlimited bookings' : `up to ${limit} bookings a month`,

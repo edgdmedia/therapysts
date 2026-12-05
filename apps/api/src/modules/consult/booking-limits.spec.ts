@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { assertWithinMonthlyLimit, countMonthlyBookings, monthlyLimitReached } from './booking-limits';
 
-const FREE = { subscriptionTier: 'FREE', subscriptionStatus: null, complimentaryUntil: null, complimentaryReason: null };
+const FREE = { subscriptionTier: 'FREE', subscriptionStatus: null, complimentaryUntil: null, complimentaryReason: null, legacyFreeDesk: true };
 const PRO = { ...FREE, subscriptionTier: 'PRO', subscriptionStatus: 'active' };
 const counter = (n: number) => ({ consultBooking: { count: vi.fn().mockResolvedValue(n) } });
 

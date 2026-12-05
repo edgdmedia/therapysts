@@ -5,22 +5,32 @@ import { BUILTIN_INSTRUMENTS } from './builtin-instruments';
 
 const TENANT = 1n;
 
+/** In these tests three are marked Premium, as an admin could; in the live library all start Free. */
+const PREMIUM = ['PCL_5', 'DASS_21', 'BPAQ'];
+
 const stored = (key: string, overrides: Record<string, unknown> = {}) => ({
   key,
   version: 3,
   status: 'PUBLISHED',
   builtIn: true,
+  access: PREMIUM.includes(key) ? 'PREMIUM' : 'FREE',
   definition: BUILTIN_INSTRUMENTS.find((d) => d.key === key)!,
   updatedAt: new Date(),
   ...overrides,
 });
 
-function setup(plan = 'STARTER') {
+function setup(plan = 'STARTER', premiumInUse: string[] = []) {
   const prisma: any = {
-    tenantAssessment: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+    tenantAssessment: {
+      // The premium-in-use query filters on the instrument; the library query lists everything switched on.
+      findMany: vi.fn(async (args: any) => (args?.where?.instrument ? premiumInUse.map((instrumentKey) => ({ instrumentKey })) : [])),
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     profile: { findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([{ id: 7n }]) },
     tenant: {
-      findUnique: vi.fn().mockResolvedValue({ name: 'Calm Practice', slug: 'calm', customDomain: null, customDomainStatus: null, subscriptionTier: plan, subscriptionStatus: 'active' }),
+      findUnique: vi.fn().mockResolvedValue({ name: 'Calm Practice', slug: 'calm', customDomain: null, customDomainStatus: null, subscriptionTier: plan, subscriptionStatus: 'active', complimentaryUntil: null, complimentaryReason: null, legacyFreeDesk: true }),
     },
     assessmentAssignment: { create: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
     assessmentResponse: { create: vi.fn().mockResolvedValue({ id: 99n }), findMany: vi.fn() },
@@ -65,30 +75,46 @@ describe('AssessmentService', () => {
   });
 
   describe('library and plans', () => {
-    it('marks what is switched on and what the plan allows', async () => {
-      ctx.prisma.tenantAssessment.findMany.mockResolvedValue([{ instrumentKey: 'GAD_7' }]);
+    it('marks what is switched on, Free or Premium, and what the plan allows', async () => {
+      ctx = setup('STARTER', ['PCL_5', 'BPAQ']);
+      ctx.prisma.tenantAssessment.findMany.mockImplementation(async (args: any) =>
+        args?.where?.instrument ? [{ instrumentKey: 'PCL_5' }, { instrumentKey: 'BPAQ' }] : [{ instrumentKey: 'GAD_7' }, { instrumentKey: 'PCL_5' }, { instrumentKey: 'BPAQ' }],
+      );
       const lib = await ctx.service.library(TENANT);
-      expect(lib.map((i) => [i.key, i.enabled, i.onPlan])).toEqual([
-        ['PHQ_9', false, true],
-        ['GAD_7', true, true],
-        ['PCL_5', false, false],
-        ['DASS_21', false, false],
-        ['BPAQ', false, false],
-        ['DAR_5', false, true],
-        ['RSES', false, true],
+      expect(lib.map((i) => [i.key, i.access, i.enabled, i.onPlan])).toEqual([
+        ['PHQ_9', 'FREE', false, true],
+        ['GAD_7', 'FREE', true, true],
+        ['PCL_5', 'PREMIUM', true, true],
+        ['DASS_21', 'PREMIUM', false, false],
+        ['BPAQ', 'PREMIUM', true, true],
+        ['DAR_5', 'FREE', false, true],
+        ['RSES', 'FREE', false, true],
       ]);
       expect(lib[0]).not.toHaveProperty('scoring');
       expect(lib[0]).not.toHaveProperty('rules');
     });
 
-    it('will not switch on a Pro assessment for a Starter practice', async () => {
-      await expect(ctx.service.setEnabled(TENANT, 'PCL_5', true)).rejects.toThrow(/part of the Pro plan/);
+    it('lets Starter switch on 2 premium assessments', async () => {
+      ctx = setup('STARTER', ['PCL_5']);
+      await ctx.service.setEnabled(TENANT, 'DASS_21', true);
+      expect(ctx.prisma.tenantAssessment.upsert).toHaveBeenCalled();
+    });
+
+    it('will not switch on a third premium assessment for a Starter practice', async () => {
+      ctx = setup('STARTER', ['PCL_5', 'BPAQ']);
+      await expect(ctx.service.setEnabled(TENANT, 'DASS_21', true)).rejects.toThrow(/premium assessment.*Pro includes them all/);
       expect(ctx.prisma.tenantAssessment.upsert).not.toHaveBeenCalled();
     });
 
-    it('lets a Pro practice switch it on', async () => {
-      ctx = setup('PRO');
-      await ctx.service.setEnabled(TENANT, 'PCL_5', true);
+    it('switches on free assessments on any plan, whatever premium ones are in use', async () => {
+      ctx = setup('STARTER', ['PCL_5', 'BPAQ']);
+      await ctx.service.setEnabled(TENANT, 'RSES', true);
+      expect(ctx.prisma.tenantAssessment.upsert).toHaveBeenCalled();
+    });
+
+    it('lets a Pro practice switch on every premium one', async () => {
+      ctx = setup('PRO', ['PCL_5', 'BPAQ']);
+      await ctx.service.setEnabled(TENANT, 'DASS_21', true);
       expect(ctx.prisma.tenantAssessment.upsert).toHaveBeenCalled();
     });
 
@@ -109,10 +135,11 @@ describe('AssessmentService', () => {
       await expect(ctx.service.send(TENANT, 2n, { instrumentKey: 'PHQ_9', clientProfileId: '3' })).rejects.toThrow(/Switch PHQ-9 on/);
     });
 
-    // A practice that dropped to Starter keeps the switch but cannot send.
+    // A practice that dropped from Pro to Starter keeps its 2 earliest premium ones; the third keeps the switch but cannot send.
     it('checks the plan again when sending', async () => {
+      ctx = setup('STARTER', ['PCL_5', 'BPAQ', 'DASS_21']);
       ctx.prisma.tenantAssessment.findUnique.mockResolvedValue({ instrumentKey: 'DASS_21' });
-      await expect(ctx.service.send(TENANT, 2n, { instrumentKey: 'DASS_21', clientProfileId: '3' })).rejects.toThrow(/Pro plan/);
+      await expect(ctx.service.send(TENANT, 2n, { instrumentKey: 'DASS_21', clientProfileId: '3' })).rejects.toThrow(/premium assessment/);
     });
 
     it('only finds clients in the sender’s own practice', async () => {

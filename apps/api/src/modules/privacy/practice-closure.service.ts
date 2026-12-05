@@ -5,8 +5,12 @@ import {
   BadRequestException,
   Logger,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { PaystackService } from '../billing/paystack.service';
 import { JournalService } from '../journal/journal.service';
 import { MembershipEndedService } from '../practitioner-profile/membership-ended.service';
 
@@ -37,6 +41,7 @@ export class PracticeClosureService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly paystack: PaystackService,
     @Optional() private readonly journal?: JournalService,
     @Optional() private readonly membershipEnded?: MembershipEndedService,
   ) {}
@@ -79,6 +84,9 @@ export class PracticeClosureService {
     if (tenant.closureRequestedAt) {
       throw new BadRequestException('Closure has already been requested for this practice');
     }
+
+    // Before anything closes: a closed practice must never be charged again.
+    await this.stopSubscription(tenantId);
 
     const closureRequestedAt = new Date();
 
@@ -123,6 +131,80 @@ export class PracticeClosureService {
         `The practice is now closed and no longer accepting bookings. Its data will be erased after ` +
         `${CLOSURE_GRACE_DAYS} days. Export anything you are required to retain before then.`,
     };
+  }
+
+  /**
+   * Cancels the practice's Paystack subscription, if it has one that would
+   * renew. Throws if Paystack cannot confirm it, so nothing is closed or
+   * deleted while the card would still be charged.
+   */
+  private async stopSubscription(tenantId: bigint): Promise<void> {
+    const t = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { paystackSubscriptionCode: true, paystackSubscriptionToken: true, subscriptionStatus: true },
+    });
+    if (!t?.paystackSubscriptionCode || !['active', 'past_due'].includes(t.subscriptionStatus ?? '')) return;
+    if (!t.paystackSubscriptionToken) {
+      throw new BadRequestException("We couldn't cancel your subscription automatically. Contact support and we'll close it for you.");
+    }
+    try {
+      await this.paystack.disableSubscription({ code: t.paystackSubscriptionCode, token: t.paystackSubscriptionToken });
+    } catch (err) {
+      this.logger.error(`Could not disable subscription for tenant ${tenantId}: ${(err as Error).message}`);
+      throw new ServiceUnavailableException("We couldn't cancel your subscription with Paystack just now, so nothing was changed. Please try again.");
+    }
+    await this.prisma.tenant.update({ where: { id: tenantId }, data: { subscriptionStatus: 'cancelled' } });
+  }
+
+  /**
+   * A therapist deleting their own account (feedback, Dec 2026). Every
+   * practice they own closes the usual way (requestClosure: subscription
+   * cancelled, access ended, records kept for the retention period, then
+   * purged). A practice that used Desk holds clients' records, so its address
+   * must be typed to confirm; a profile-only one holds none. Then their
+   * public profile and login go. Irreversible.
+   */
+  async deleteOwnTherapistAccount(userId: bigint, password: unknown, confirmSlugs: unknown): Promise<{ deletedAt: string; closed: number }> {
+    if (typeof password !== 'string' || !password) throw new BadRequestException('Enter your password to delete your account.');
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { password: true } });
+    if (!user || !(await bcrypt.compare(password, user.password))) throw new ForbiddenException('That password is not right.');
+
+    const owned = await this.prisma.profile.findMany({
+      where: { userId, role: 'OWNER', tenant: { isActive: true, closureRequestedAt: null } },
+      select: { id: true, tenantId: true, tenant: { select: { name: true, slug: true, onboardingIntent: true } } },
+    });
+    // Only for a therapist's own account: a client deletes theirs from the portal, which erases it properly.
+    if (!owned.length) throw new BadRequestException('There is no therapist account to delete.');
+    const confirmed = new Set((Array.isArray(confirmSlugs) ? confirmSlugs : []).map((v) => String(v).trim().toLowerCase()));
+    const unconfirmed = owned.find((p) => p.tenant.onboardingIntent !== 'PROFILE' && !confirmed.has(p.tenant.slug.toLowerCase()));
+    if (unconfirmed) {
+      throw new BadRequestException(`Type ${unconfirmed.tenant.slug} to confirm closing ${unconfirmed.tenant.name}. Its clients lose access and its records are erased after ${CLOSURE_GRACE_DAYS} days.`);
+    }
+
+    // Each closure checks itself, and a retry skips the ones already closed.
+    for (const p of owned) await this.requestClosure(p.tenantId, p.id, p.tenant.slug);
+
+    const tombstone = `erased-user-${userId}`;
+    await this.prisma.$transaction(async (tx) => {
+      // The public profile and everything hanging off it.
+      await tx.practitionerProfile.deleteMany({ where: { userId } });
+      // Their records at practices they work at stay (the practice must keep them); the person has no access.
+      await tx.profile.updateMany({ where: { userId }, data: { status: 'inactive' } });
+      await tx.token.deleteMany({ where: { userId } });
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          username: tombstone,
+          email: `${tombstone}@erased.invalid`,
+          // A random secret nobody holds, so the login can't be used or reset.
+          password: await bcrypt.hash(randomBytes(32).toString('hex'), 10),
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        },
+      });
+    });
+    this.logger.warn(`User ${userId} deleted their therapist account (${owned.length} practice(s) closed)`);
+    return { deletedAt: new Date().toISOString(), closed: owned.length };
   }
 
   /**

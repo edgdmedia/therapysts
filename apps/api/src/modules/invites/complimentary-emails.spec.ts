@@ -14,12 +14,13 @@ function make(tenants: Array<Record<string, unknown>>, owners = [{ id: 70n }]) {
   return { service: new InviteService(prisma, notifications), prisma, notifications };
 }
 
-const period = (reason: string, daysLeft: number) => ({
+const period = (reason: string, daysLeft: number, legacyFreeDesk = true) => ({
   id: 4n,
   subscriptionTier: 'STARTER',
   subscriptionStatus: null,
   complimentaryReason: reason,
   complimentaryUntil: new Date(NOW.getTime() + daysLeft * DAY),
+  legacyFreeDesk,
 });
 
 describe('complimentary plan emails (§5.4)', () => {
@@ -49,6 +50,14 @@ describe('complimentary plan emails (§5.4)', () => {
       complimentaryKey(4n, t.complimentaryUntil, 'reminder3', 70n),
     ]);
     for (const [, key] of notifications.queueReminder.mock.calls) expect(key.startsWith(complimentaryPrefix(4n, t.complimentaryUntil))).toBe(true);
+  });
+
+  it('tells a practice without the old free Desk that Free is the profile alone, with no bookings', async () => {
+    const { service, notifications } = make([period('TRIAL', 10, false)]);
+    await service.queueComplimentaryEmails(NOW);
+    const last = notifications.queueReminder.mock.calls.at(-1)[0].message;
+    expect(last).toContain('your profile on its own');
+    expect(last).not.toContain('bookings a month');
   });
 
   it('an invite-code period gets only the reminders', async () => {

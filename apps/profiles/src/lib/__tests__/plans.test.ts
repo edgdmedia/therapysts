@@ -37,6 +37,25 @@ describe('plans', () => {
     expect(p).toEqual(['Everything in Starter', 'Unlimited bookings', 'Your own domain', 'Admin and reception staff', 'PCL-5 and DASS-21']);
   });
 
+  it('shows Free as the profile alone once Desk is paid, and the premium assessments each plan gets', () => {
+    const free: Plan = { ...base, desk: false, monthlyBookingLimit: 0, assessments: [], premiumAssessments: 0 };
+    const starter: Plan = { ...base, tier: 'STARTER', name: 'Starter', desk: true, monthlyBookingLimit: 20, platformFeePercent: 0, bankTransferPayments: true, assessments: ['PHQ-9', 'GAD-7'], premiumAssessments: 2, premiumAssessmentsAll: false };
+    const pro: Plan = { ...starter, tier: 'PRO', name: 'Pro', monthlyBookingLimit: null, customDomain: true, staffRoles: ['ADMIN', 'RECEPTIONIST'], premiumAssessments: 3, premiumAssessmentsAll: true };
+    expect(planFeatures(free)).toEqual(['Professional profile, link and QR code', 'Your contact and booking links', 'Try Desk free for 14 days']);
+    expect(planFeatures(starter)).toContain('Up to 20 bookings a month');
+    expect(planFeatures(starter)).toContain('2 premium assessments');
+    const [, s, p] = planHighlights([free, starter, pro]);
+    expect(s[0]).toBe('Everything in Free');
+    expect(s).toContain('Up to 20 bookings a month');
+    expect(p).toContain('Every premium assessment');
+
+    const rows = planComparison([free, starter, pro]);
+    const row = (label: string) => rows.find((r) => r.label === label)!.cells;
+    expect(row('Desk: bookings, clients and notes')).toEqual([{ kind: 'absent' }, { kind: 'included' }, { kind: 'included' }]);
+    expect(row('Bookings a month')).toEqual([{ kind: 'absent' }, { kind: 'value', text: '20' }, { kind: 'value', text: 'Unlimited' }]);
+    expect(row('Premium assessments')).toEqual([{ kind: 'absent' }, { kind: 'value', text: '2' }, { kind: 'value', text: 'All' }]);
+  });
+
   it('reads the plans from the API with no credentials, and fails loudly on a bad answer', async () => {
     const config = profilesConfig({ API_URL: 'https://api.example.test' });
     const ok = vi.fn().mockResolvedValue(new Response(JSON.stringify([base]), { status: 200 }));

@@ -30,16 +30,18 @@ const plan = (over: Partial<PlanFields> = {}): PlanFields => ({
   subscriptionStatus: null,
   complimentaryUntil: null,
   complimentaryReason: null,
+  legacyFreeDesk: false,
   ...over,
 });
 const paying = (tier: Tier) => plan({ subscriptionTier: tier, subscriptionStatus: 'active' });
 
 /** Spec §5.3, written out row by row so a change to the table is a deliberate change here too. */
 const PRACTICE_TABLE: Record<Tier, Record<string, unknown>> = {
-  FREE:    { monthlyBookingLimit: 10,   platformFeeBps: 500, bankTransferPayments: false, customDomain: false, staffInviteRoles: [],                                    assessmentRank: 0, googleCalendarSync: false, unbrandedDocuments: false },
-  STARTER: { monthlyBookingLimit: 30,   platformFeeBps: 0,   bankTransferPayments: true,  customDomain: false, staffInviteRoles: [],                                    assessmentRank: 0, googleCalendarSync: true, unbrandedDocuments: false },
-  PRO:     { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST'],             assessmentRank: 1, googleCalendarSync: true, unbrandedDocuments: false },
-  CLINIC:  { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'], assessmentRank: 2, googleCalendarSync: true, unbrandedDocuments: true },
+  // FREE here is the legacy free Desk; a new free account gets PROFILE_ONLY_ENTITLEMENTS (no Desk).
+  FREE:    { monthlyBookingLimit: 10,   platformFeeBps: 500, bankTransferPayments: false, customDomain: false, staffInviteRoles: [],                                    desk: true, premiumAssessments: 0,    googleCalendarSync: false, unbrandedDocuments: false },
+  STARTER: { monthlyBookingLimit: 20,   platformFeeBps: 0,   bankTransferPayments: true,  customDomain: false, staffInviteRoles: [],                                    desk: true, premiumAssessments: 2,    googleCalendarSync: true, unbrandedDocuments: false },
+  PRO:     { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST'],             desk: true, premiumAssessments: null, googleCalendarSync: true, unbrandedDocuments: false },
+  CLINIC:  { monthlyBookingLimit: null, platformFeeBps: 0,   bankTransferPayments: true,  customDomain: true,  staffInviteRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'], desk: true, premiumAssessments: null, googleCalendarSync: true, unbrandedDocuments: true },
 };
 const PROFILE_TABLE: Record<Tier, Record<string, boolean>> = {
   FREE: { downloadablePdf: false, introVideo: false, customBrandColor: false },
@@ -146,13 +148,53 @@ describe('profile scope', () => {
 });
 
 describe('assessments', () => {
-  it.each([
-    ['FREE', 'STARTER', true], ['FREE', 'PRO', false],
-    ['STARTER', 'STARTER', true], ['STARTER', 'PRO', false],
-    ['PRO', 'PRO', true], ['PRO', 'CLINIC', false],
-    ['CLINIC', 'PRO', true], ['CLINIC', 'CLINIC', true],
-  ] as const)('%s may use an instrument saved as %s: %s', (tier, needed, expected) => {
-    expect(instrumentAllowed(PRACTICE_ENTITLEMENTS[tier], needed)).toBe(expected);
+  it.each(['FREE', 'STARTER', 'PRO', 'CLINIC'] as const)('%s may use every free assessment', (tier) => {
+    expect(instrumentAllowed(PRACTICE_ENTITLEMENTS[tier], 'PHQ_9', 'FREE', ['A', 'B', 'C'])).toBe(true);
+  });
+
+  it('Starter may switch on 2 premium assessments, not a third', () => {
+    const starter = PRACTICE_ENTITLEMENTS.STARTER;
+    expect(instrumentAllowed(starter, 'A', 'PREMIUM', [])).toBe(true);
+    expect(instrumentAllowed(starter, 'B', 'PREMIUM', ['A'])).toBe(true);
+    expect(instrumentAllowed(starter, 'C', 'PREMIUM', ['A', 'B'])).toBe(false);
+  });
+
+  it('after a move down, the earliest premium assessments keep working', () => {
+    const starter = PRACTICE_ENTITLEMENTS.STARTER;
+    expect(instrumentAllowed(starter, 'A', 'PREMIUM', ['A', 'B', 'C'])).toBe(true);
+    expect(instrumentAllowed(starter, 'B', 'PREMIUM', ['A', 'B', 'C'])).toBe(true);
+    expect(instrumentAllowed(starter, 'C', 'PREMIUM', ['A', 'B', 'C'])).toBe(false);
+  });
+
+  it('the free plan has no premium assessments; Pro and Clinic have all', () => {
+    expect(instrumentAllowed(PRACTICE_ENTITLEMENTS.FREE, 'A', 'PREMIUM', [])).toBe(false);
+    expect(instrumentAllowed(PRACTICE_ENTITLEMENTS.PRO, 'Z', 'PREMIUM', ['A', 'B', 'C'])).toBe(true);
+    expect(instrumentAllowed(PRACTICE_ENTITLEMENTS.CLINIC, 'Z', 'PREMIUM', ['A', 'B', 'C'])).toBe(true);
+  });
+
+  it('an unknown access value counts as premium', () => {
+    expect(instrumentAllowed(PRACTICE_ENTITLEMENTS.FREE, 'A', 'GOLD', [])).toBe(false);
+  });
+});
+
+describe('Desk on the free plan', () => {
+  it('a new free account is a profile only: no Desk, no bookings', () => {
+    const e = practiceEntitlements(plan());
+    expect(e.desk).toBe(false);
+    expect(e.monthlyBookingLimit).toBe(0);
+  });
+
+  it('a practice that had Desk free before Dec 2026 keeps it', () => {
+    const e = practiceEntitlements(plan({ legacyFreeDesk: true }));
+    expect(e.desk).toBe(true);
+    expect(e.monthlyBookingLimit).toBe(10);
+    expect(e.platformFeeBps).toBe(500);
+  });
+
+  it('Starter has Desk with 20 bookings a month', () => {
+    const e = practiceEntitlements(plan({ subscriptionTier: 'STARTER', subscriptionStatus: 'active' }));
+    expect(e.desk).toBe(true);
+    expect(e.monthlyBookingLimit).toBe(20);
   });
 });
 
@@ -208,7 +250,7 @@ describe('EntitlementsService', () => {
   });
 
   it('summarises the plan, the next plan up and the month so far', async () => {
-    const { service } = makeService(plan(), 10);
+    const { service } = makeService(plan({ legacyFreeDesk: true }), 10);
     expect(await service.summary(1n)).toMatchObject({
       tier: 'FREE',
       upgradeTo: 'STARTER',

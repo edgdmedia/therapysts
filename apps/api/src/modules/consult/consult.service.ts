@@ -29,7 +29,7 @@ import { pickTherapist } from './any-therapist';
 import { lagosWeekStart } from '../../common/lagos-time';
 import { returnPlanSessionOnCancel } from './plan-session-rules';
 import { assertWithinMonthlyLimit, monthlyLimitReached } from './booking-limits';
-import { PLAN_SELECT } from '../entitlements/entitlements';
+import { PLAN_SELECT, practiceEntitlements } from '../entitlements/entitlements';
 import { PersonFactsService } from '../practitioner-profile/person-facts.service';
 import { MembershipEndedService } from '../practitioner-profile/membership-ended.service';
 import { labelledAnswers } from '../intake/form-answers';
@@ -546,12 +546,14 @@ export class ConsultService {
    * Whether the practice has used this month's bookings. The booking page
    * says "Fully booked this month" up front instead of failing at the end.
    */
-  async publicFullyBooked(tenantId: bigint): Promise<boolean> {
+  /** Whether the booking page can take bookings: Desk on the plan, and the month not used up. */
+  async publicBookingState(tenantId: bigint) {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: PLAN_SELECT,
     });
-    return monthlyLimitReached(this.prisma, tenantId, tenant);
+    if (!practiceEntitlements(tenant).desk) return { takingBookings: false, fullyBookedThisMonth: false };
+    return { takingBookings: true, fullyBookedThisMonth: await monthlyLimitReached(this.prisma, tenantId, tenant) };
   }
 
   async getPublicServices(tenantId: bigint) {

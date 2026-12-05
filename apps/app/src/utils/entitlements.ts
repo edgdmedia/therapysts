@@ -10,7 +10,10 @@ export type PracticeEntitlements = {
   bankTransferPayments: boolean;
   customDomain: boolean;
   staffInviteRoles: Array<'ADMIN' | 'RECEPTIONIST' | 'THERAPIST'>;
-  assessmentRank: number;
+  /** Taking bookings. False on the free plan unless the practice had Desk free before it became paid. */
+  desk: boolean;
+  /** Premium assessments the practice may switch on; null = all. */
+  premiumAssessments: number | null;
   googleCalendarSync: boolean;
 };
 

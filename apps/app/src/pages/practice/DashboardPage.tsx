@@ -272,7 +272,21 @@ function PracticeToday(props: DashboardPageProps) {
 
           {['OWNER', 'ADMIN'].includes(String(authUser?.role ?? '')) ? <LapseNotice /> : null}
 
-          {plan?.usage.bookingLimitReached && plan.upgradeToName && ['OWNER', 'ADMIN'].includes(String(authUser?.role ?? '')) ? (
+          {plan && !plan.entitlements.desk && ['OWNER', 'ADMIN'].includes(String(authUser?.role ?? '')) ? (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-amber-900">
+                Your practice isn't taking bookings: online booking is part of Starter and up. Your profile, clients, notes and past sessions are all still here.
+              </p>
+              <button
+                onClick={() => navigate('/dashboard/settings/subscription')}
+                className="h-9 px-4 rounded-[10px] bg-amber-900 text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                Choose a plan
+              </button>
+            </div>
+          ) : null}
+
+          {plan?.entitlements.desk && plan.usage.bookingLimitReached && plan.upgradeToName && ['OWNER', 'ADMIN'].includes(String(authUser?.role ?? '')) ? (
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
               <p className="text-sm font-semibold text-amber-900">
                 You've used all {plan.entitlements.monthlyBookingLimit} bookings on {plan.tierName} this month. Clients see "Fully booked this month" until next month, or until you move to {plan.upgradeToName}.

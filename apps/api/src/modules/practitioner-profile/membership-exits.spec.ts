@@ -9,6 +9,7 @@ import { AdminModule } from '../admin/admin.module';
 import { PrivacyModule } from '../privacy/privacy.module';
 import { PractitionerProfileModule } from './practitioner-profile.module';
 import { MembershipEndedService } from './membership-ended.service';
+import { PaystackService } from '../billing/paystack.service';
 
 /**
  * §6.14: every existing way a therapist stops being an active member of a
@@ -155,7 +156,7 @@ describe('exit 4: a practice closure', () => {
       tenant: { findUnique: vi.fn().mockResolvedValue({ slug: 'calm', closureRequestedAt: null }) },
       $transaction: vi.fn(async (cb: any) => cb(tx)),
     };
-    const service = new PracticeClosureService(prisma, undefined, ended as any);
+    const service = new PracticeClosureService(prisma, new PaystackService(), undefined, ended as any);
     await service.requestClosure(5n, 1n, 'calm');
     expect(ended.onPracticeEnded).toHaveBeenCalledWith(5n);
   });

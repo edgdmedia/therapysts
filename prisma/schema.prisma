@@ -74,6 +74,9 @@ model Tenant {
   subscriptionRenewsAt      DateTime?
   // The Starter trial (14 days, no card): once per practice, and once per owner across practices.
   trialStartedAt            DateTime?
+  // Practices that had Desk on the free plan before Desk became paid (Dec 2026)
+  // keep it: 10 bookings a month with the 5% fee. Never set for new practices.
+  legacyFreeDesk            Boolean                   @default(false)
   // Lapse timeline (spec §5.4a). Day 0 is when a renewal failed or the paid
   // period ended after cancellation; the plan is kept through a grace period
   // and a notice period, and the practice moves to FREE at downgradeAt. Both
@@ -993,6 +996,9 @@ model AssessmentInstrument {
   version    Int      @default(1)
   status     String   @default("PUBLISHED") @db.VarChar(20) // "DRAFT", "PUBLISHED", "RETIRED"
   builtIn    Boolean  @default(false)
+  /// "FREE" (every plan) or "PREMIUM" (licensed, or needs extra backend work):
+  /// Starter may use 2 premium assessments, Pro and Clinic all. Set by a platform admin.
+  access     String   @default("FREE") @db.VarChar(10)
   definition Json
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

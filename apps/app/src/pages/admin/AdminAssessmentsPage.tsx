@@ -9,11 +9,12 @@ interface StoredInstrument {
   version: number;
   status: 'DRAFT' | 'PUBLISHED' | 'RETIRED';
   builtIn: boolean;
+  /** FREE: every plan. PREMIUM: Starter may use 2, Pro and Clinic all. */
+  access: 'FREE' | 'PREMIUM';
   definition: {
     key: string;
     shortName: string;
     name: string;
-    tier: string;
     items: Array<{ id: string; text: string }>;
     scale: Array<{ value: number; label: string }>;
   };
@@ -39,7 +40,6 @@ const TEMPLATE = {
   measures: 'What it measures',
   instructions: 'Shown to the client above the questions.',
   estimatedMinutes: 3,
-  tier: 'PRO',
   clientResults: 'summary',
   scale: [
     { value: 0, label: 'Not at all' },
@@ -132,6 +132,16 @@ export function AdminAssessmentsPage() {
     }
   }
 
+  async function setAccess(access: StoredInstrument['access']) {
+    try {
+      await api.patch(`/v1/admin/assessment-instruments/${selected}`, { access });
+      await mutate();
+      toast.success(access === 'PREMIUM' ? 'Premium: Starter may use 2 premium assessments, Pro and Clinic all' : 'Free: on every plan with Desk');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not change the access');
+    }
+  }
+
   const def = parsed.value;
   return (
     <Page
@@ -164,7 +174,7 @@ export function AdminAssessmentsPage() {
                 <span className="text-[13.5px] font-bold text-[var(--desk-text)]">{i.definition.shortName}</span>
                 <span className={`text-[10px] font-bold uppercase rounded-full px-2 py-0.5 ${STATUS_STYLE[i.status]}`}>{i.status.toLowerCase()}</span>
               </div>
-              <p className="text-[11.5px] text-[var(--desk-text-muted)]">v{i.version} · {i.definition.tier} · updated {formatDate(i.updatedAt)}</p>
+              <p className="text-[11.5px] text-[var(--desk-text-muted)]">v{i.version} · {i.access === 'PREMIUM' ? 'Premium' : 'Free'} · updated {formatDate(i.updatedAt)}</p>
             </button>
           ))}
         </div>
@@ -197,6 +207,19 @@ export function AdminAssessmentsPage() {
                   <button type="button" onClick={() => void setStatus('RETIRED')} className="h-9 px-3 rounded-[10px] border border-[var(--desk-border)] bg-white text-xs font-bold text-rose-700 cursor-pointer">Retire</button>
                 ) : null}
               </div>
+              {current ? (
+                <label className="mt-3 flex items-center gap-2 text-[12.5px] text-[var(--desk-text)]">
+                  <span className="font-bold">Access</span>
+                  <select
+                    value={current.access}
+                    onChange={(e) => void setAccess(e.target.value as StoredInstrument['access'])}
+                    className="h-9 px-2 rounded-[10px] border border-[var(--desk-border)] bg-white text-xs font-bold cursor-pointer"
+                  >
+                    <option value="FREE">Free: every plan</option>
+                    <option value="PREMIUM">Premium: licensed or extra backend</option>
+                  </select>
+                </label>
+              ) : null}
               {current?.status === 'PUBLISHED' ? (
                 <p className="mt-2 text-[11.5px] text-[var(--desk-text-muted)]">Changes apply to new results immediately. Past results keep the version they were scored with.</p>
               ) : null}

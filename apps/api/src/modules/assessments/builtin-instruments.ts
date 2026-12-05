@@ -28,7 +28,6 @@ export const PHQ_9: InstrumentDefinition = {
   description: 'This is a short questionnaire about low mood and energy over the last two weeks. Your practitioner may use it to understand how you have been feeling and to plan support with you.',
   instructions: 'Over the last 2 weeks, how often have you been bothered by any of the following problems?',
   estimatedMinutes: 3,
-  tier: 'STARTER',
   clientResults: 'summary',
   source: 'Kroenke, Spitzer & Williams (2001). Free to use.',
   scale: FREQUENCY_2W,
@@ -93,7 +92,6 @@ export const GAD_7: InstrumentDefinition = {
   description: 'This short questionnaire asks about worry, tension and restlessness over the last two weeks. It helps your practitioner understand anxiety-related experiences and plan care with you.',
   instructions: 'Over the last 2 weeks, how often have you been bothered by the following problems?',
   estimatedMinutes: 2,
-  tier: 'STARTER',
   clientResults: 'summary',
   source: 'Spitzer, Kroenke, Williams & Löwe (2006). Free to use.',
   scale: FREQUENCY_2W,
@@ -144,7 +142,6 @@ export const PCL_5: InstrumentDefinition = {
   instructions:
     'Below is a list of problems that people sometimes have in response to a very stressful experience. Keeping your worst event in mind, please read each problem and indicate how much you have been bothered by that problem in the past month.',
   estimatedMinutes: 7,
-  tier: 'PRO',
   clientResults: 'summary',
   source: 'Weathers et al. (2013), National Center for PTSD. Public domain.',
   scale: scale(['Not at all', 'A little bit', 'Moderately', 'Quite a bit', 'Extremely']),
@@ -219,7 +216,6 @@ export const DASS_21: InstrumentDefinition = {
   instructions:
     'Please read each statement and choose the answer that shows how much the statement applied to you over the past week. There are no right or wrong answers.',
   estimatedMinutes: 5,
-  tier: 'PRO',
   clientResults: 'summary',
   source: 'Lovibond & Lovibond (1995). Public domain.',
   scale: scale([
@@ -324,7 +320,6 @@ export const BPAQ: InstrumentDefinition = {
   description: 'This questionnaire asks about patterns of irritability, anger and conflict in everyday life. Your practitioner may use it to understand how you manage frustration and to plan support with you.',
   instructions: 'Using the scale, say how characteristic or uncharacteristic each statement is of you. There are no right or wrong answers: answer for how you usually are, not how you would like to be.',
   estimatedMinutes: 10,
-  tier: 'PRO',
   clientResults: 'summary',
   source: 'Buss & Perry (1992), Journal of Personality and Social Psychology 63(3), 452–459. Items 9 and 16 are reverse-scored.',
   scale: CHARACTERISTIC,
@@ -402,7 +397,6 @@ export const DAR_5: InstrumentDefinition = {
   description: 'This short questionnaire asks about how often anger occurs, how strong it feels and how it affects you. It helps your practitioner understand anger patterns so you can both plan ways to manage them.',
   instructions: 'Over the last 4 weeks, how much of the time has each of these been true for you?',
   estimatedMinutes: 2,
-  tier: 'STARTER',
   clientResults: 'summary',
   source: 'Forbes et al. (2014), Journal of Affective Disorders 168, 1–7. Free to use. A total of 12 or more is the screening cut-off.',
   scale: [
@@ -453,7 +447,6 @@ export const RSES: InstrumentDefinition = {
   description: 'This questionnaire asks about how you generally view yourself and your worth. Your practitioner may use it to understand self-perception and to track changes over time together with you.',
   instructions: 'Below is a list of statements about how you feel about yourself in general. Choose how strongly you agree or disagree with each one.',
   estimatedMinutes: 3,
-  tier: 'STARTER',
   clientResults: 'summary',
   source: 'Rosenberg (1965), Society and the Adolescent Self-Image. Free to use. Items 2, 5, 6, 8 and 9 are reverse-scored.',
   scale: [

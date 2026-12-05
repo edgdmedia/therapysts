@@ -122,7 +122,7 @@ export class TenantController {
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Move a profile-first practice to the full practice view' })
   switchOnBooking(@Req() req: any) {
-    return this.tenantService.switchOnBooking(authenticatedTenantId(req));
+    return this.tenantService.switchOnBooking(authenticatedTenantId(req), BigInt(req.user.userId));
   }
 
   @Permissions('practice.admin')

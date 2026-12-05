@@ -39,7 +39,9 @@ export function TakeBookingsPage() {
         <Button onClick={() => void start()} disabled={busy}>
           {busy ? 'Switching on…' : 'Switch on booking'}
         </Button>
-        <p className="mt-2 mb-0 text-[12.5px] text-[var(--desk-text-subtle)]">Your profile stays as it is.</p>
+        <p className="mt-2 mb-0 text-[12.5px] text-[var(--desk-text-subtle)]">
+          Booking is part of Starter. Switching on starts a 14-day free trial, with no card needed. Your profile stays free either way.
+        </p>
       </div>
     </Page>
   );

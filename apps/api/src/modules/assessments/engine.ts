@@ -14,11 +14,7 @@
  * not a diagnosis.
  */
 
-import type { InstrumentTier } from '../entitlements/entitlements';
-
 export type Level = 0 | 1 | 2 | 3 | 4;
-/** The cheapest plan an instrument is on. Which plans include it is decided in `entitlements.ts`. */
-export type Tier = InstrumentTier;
 export type Comparison = '>=' | '>' | '==' | '<=' | '<';
 
 export interface Band {
@@ -62,8 +58,8 @@ export interface InstrumentDefinition {
   instructions: string;
   estimatedMinutes: number;
   description?: string;
-  /** The lowest plan that can use it. */
-  tier: Tier;
+  /** Retired: plans now go by AssessmentInstrument.access (Free or Premium). Old stored definitions may still carry it. */
+  tier?: string;
   /** What the client sees afterwards: their score too, only the wording, or only a thank-you. */
   clientResults: 'score_and_summary' | 'summary' | 'none';
   scale: Array<{ value: number; label: string }>;
@@ -135,7 +131,6 @@ export interface AssessmentResult {
 // ── Checking a definition ──────────────────────────────────────────────
 
 const OPS: Comparison[] = ['>=', '>', '==', '<=', '<'];
-const TIERS: Tier[] = ['STARTER', 'PRO', 'CLINIC'];
 
 function checkBands(where: string, bands: Band[] | undefined, errors: string[]) {
   if (!bands) return;
@@ -162,7 +157,6 @@ export function validateDefinition(def: unknown): string[] {
     if (!d[field] || typeof d[field] !== 'string') errors.push(`${field} is required.`);
   }
   if (!Number.isInteger(d.estimatedMinutes) || d.estimatedMinutes < 1) errors.push('estimatedMinutes must be a whole number of minutes.');
-  if (!TIERS.includes(d.tier)) errors.push(`tier must be one of ${TIERS.join(', ')}.`);
   if (!['score_and_summary', 'summary', 'none'].includes(d.clientResults)) {
     errors.push('clientResults must be score_and_summary, summary or none.');
   }
@@ -378,7 +372,6 @@ export function publicDefinition(def: InstrumentDefinition) {
     measures: def.measures,
     instructions: def.instructions,
     estimatedMinutes: def.estimatedMinutes,
-    tier: def.tier,
     scale: def.scale,
     items: def.items,
     ...(def.description ? { description: def.description } : {}),

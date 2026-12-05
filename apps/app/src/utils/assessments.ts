@@ -1,5 +1,4 @@
 /** Shapes returned by /v1/assessments. Scoring and rules stay on the server. */
-export type Tier = 'STARTER' | 'PRO' | 'CLINIC';
 
 export interface AssessmentDefinition {
   key: string;
@@ -8,13 +7,14 @@ export interface AssessmentDefinition {
   measures: string;
   instructions: string;
   estimatedMinutes: number;
-  tier: Tier;
   scale: Array<{ value: number; label: string }>;
   items: Array<{ id: string; text: string }>;
   description?: string;
 }
 
 export interface LibraryEntry extends AssessmentDefinition {
+  /** FREE: on every plan with Desk. PREMIUM: Starter may switch on 2, Pro and Clinic all. */
+  access: 'FREE' | 'PREMIUM';
   enabled: boolean;
   /** Whether the practice's plan includes it. */
   onPlan: boolean;
@@ -146,7 +146,6 @@ export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
   DECLINED: 'Declined',
 };
 
-export const PLAN_LABEL: Record<Tier, string> = { STARTER: 'Starter', PRO: 'Pro', CLINIC: 'Clinic' };
 
 /** Severity 0–4, from none to the most severe band. */
 export const SEVERITY_STYLES = [

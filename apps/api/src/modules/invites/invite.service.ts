@@ -19,11 +19,18 @@ const MAX_MESSAGE = 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** What moving to FREE takes away, said the same way in every reminder. */
-const FREE_PLAN_CHANGES = (() => {
+/**
+ * What moving to FREE takes away, said the same way in every reminder. A
+ * practice that had Desk free before it became paid keeps it; any other
+ * practice keeps its profile and records, but stops taking bookings.
+ */
+function freePlanChanges(legacyFreeDesk: boolean): string {
+  if (!legacyFreeDesk) {
+    return 'The free plan is your profile on its own: clients can no longer book or pay through Therapysts. Your profile, clients, notes and past bookings stay where they are.';
+  }
   const free = PRACTICE_ENTITLEMENTS.FREE;
   return `The free plan takes ${free.monthlyBookingLimit} bookings a month with a ${free.platformFeeBps / 100}% fee on online payments, and has no Google Calendar sync and no bank transfer payments. Your clients, notes and bookings stay where they are.`;
-})();
+}
 
 /** Where an invite link lands: signup, with the code already filled in. */
 export function inviteSignupLink(code: string) {
@@ -303,7 +310,7 @@ export class InviteService {
           step: 'granted',
           triggerAt: now,
           title: `You have ${plan} free until ${date}`,
-          message: `There's no charge for your ${plan} plan until ${date}. After that your practice moves to the free plan unless you subscribe. ${FREE_PLAN_CHANGES}`,
+          message: `There's no charge for your ${plan} plan until ${date}. After that your practice moves to the free plan unless you subscribe. ${freePlanChanges(t.legacyFreeDesk)}`,
         });
       }
       // A period too short for the 14-day reminder gets only the 3-day one.
@@ -312,14 +319,14 @@ export class InviteService {
           step: 'reminder14',
           triggerAt: new Date(Math.max(now.getTime(), until.getTime() - 14 * DAY_MS)),
           title: `Your free ${plan} plan ends on ${date}`,
-          message: `On ${date} your practice moves to the free plan unless you subscribe. ${FREE_PLAN_CHANGES}`,
+          message: `On ${date} your practice moves to the free plan unless you subscribe. ${freePlanChanges(t.legacyFreeDesk)}`,
         });
       }
       steps.push({
         step: 'reminder3',
         triggerAt: new Date(Math.max(now.getTime(), until.getTime() - 3 * DAY_MS)),
         title: `3 days left on your free ${plan} plan`,
-        message: `On ${date} your practice moves to the free plan unless you subscribe. ${FREE_PLAN_CHANGES}`,
+        message: `On ${date} your practice moves to the free plan unless you subscribe. ${freePlanChanges(t.legacyFreeDesk)}`,
       });
       for (const owner of owners) {
         for (const s of steps) {
@@ -379,7 +386,7 @@ export class InviteService {
     note: string | null;
     isActive: boolean;
     createdAt: Date;
-    tenants: Array<{ id: bigint; name: string; slug: string; subscriptionTier: string; subscriptionStatus: string | null; complimentaryUntil: Date | null; complimentaryReason: string | null }>;
+    tenants: Array<{ id: bigint; name: string; slug: string; subscriptionTier: string; subscriptionStatus: string | null; complimentaryUntil: Date | null; complimentaryReason: string | null; legacyFreeDesk: boolean }>;
     sends: Array<Parameters<InviteService['sendView']>[0]>;
   }) {
     return {

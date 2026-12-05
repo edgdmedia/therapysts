@@ -40,7 +40,7 @@ const defaultEntitlements = {
     bankTransferPayments: false,
     customDomain: false,
     staffInviteRoles: [],
-    assessmentRank: 0,
+    desk: true, premiumAssessments: 0,
     googleCalendarSync: false,
   },
   requiredTiers: {

@@ -6,6 +6,8 @@ export interface Plan {
   name: string;
   monthlyKobo: number;
   monthlyPrice: string;
+  /** Desk: bookings, clients, calendar, notes and payments. False on Free: the profile alone. */
+  desk?: boolean;
   monthlyBookingLimit: number | null;
   platformFeePercent: number;
   bankTransferPayments: boolean;
@@ -15,8 +17,21 @@ export interface Plan {
   profilePdf: boolean;
   introVideo?: boolean;
   customBrandColor?: boolean;
-  /** Scored assessments the plan includes (PHQ-9, GAD-7, …). */
+  /** The free assessments the plan includes (PHQ-9, GAD-7, …). */
   assessments?: string[];
+  /** How many premium assessments the plan may use, and whether that is all of them. */
+  premiumAssessments?: number;
+  premiumAssessmentsAll?: boolean;
+}
+
+/** Older API answers carry no `desk`: every plan had it then. */
+const hasDesk = (plan: Plan) => plan.desk !== false;
+
+/** "2 premium assessments", "every premium assessment", or nothing. */
+function premiumLine(plan: Plan): string | null {
+  if (!plan.premiumAssessments) return null;
+  if (plan.premiumAssessmentsAll) return 'Every premium assessment';
+  return `${plan.premiumAssessments} premium assessment${plan.premiumAssessments === 1 ? '' : 's'}`;
 }
 
 /** The plans from the API: the same tables that set the charge and the limits. No credentials are sent. */
@@ -32,7 +47,11 @@ const join = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 
 /** What each plan includes, in plain words, from its entitlements. */
 export function planFeatures(plan: Plan): string[] {
+  if (!hasDesk(plan)) {
+    return ['Professional profile, link and QR code', 'Your contact and booking links', 'Try Desk free for 14 days'];
+  }
   const roles = plan.staffRoles.map((r) => r.toLowerCase());
+  const premium = premiumLine(plan);
   const staff = roles.filter((r) => r !== 'therapist').map((r) => (r === 'receptionist' ? 'reception' : r));
   return [
     'Professional profile, link and QR code',
@@ -44,6 +63,7 @@ export function planFeatures(plan: Plan): string[] {
     ...(plan.customBrandColor ? ['Your own brand colour'] : []),
     ...(plan.customDomain ? ['Your own domain'] : []),
     `Notes, intake${plan.assessments?.length ? `, ${join(plan.assessments)}` : ''}`,
+    ...(premium ? [premium] : []),
     ...(staff.length ? [`${join(staff.map((r, i) => (i === 0 ? r[0].toUpperCase() + r.slice(1) : r)))} staff`] : []),
     ...(roles.includes('therapist') ? ['Several therapists'] : []),
   ];
@@ -68,8 +88,8 @@ export function planHighlights(plans: Plan[]): string[][] {
 
 /** One line under the plan name. */
 export const PLAN_BLURBS: Record<Plan['tier'], string> = {
-  FREE: 'Your profile, and booking when you want it.',
-  STARTER: 'For a practice that is getting busy.',
+  FREE: 'Your profile and your links, free for good.',
+  STARTER: 'Desk for one therapist. Free for 14 days.',
   PRO: 'For a full, established practice.',
   CLINIC: 'For a team of therapists.',
 };
@@ -110,19 +130,26 @@ export function planComparison(plans: Plan[]): CompareRow[] {
 
   const rows: CompareRow[] = [
     { label: 'Monthly price', cells: plans.map((p) => value(p.monthlyPrice)) },
+    { label: 'Profile, link and QR code', cells: plans.map(() => ({ kind: 'included' })) },
+    { label: 'Desk: bookings, clients and notes', cells: plans.map((p) => flag(hasDesk(p))) },
     {
       label: 'Bookings a month',
-      cells: plans.map((p) => value(p.monthlyBookingLimit === null ? 'Unlimited' : String(p.monthlyBookingLimit))),
+      cells: plans.map((p) => (!hasDesk(p) ? { kind: 'absent' } : value(p.monthlyBookingLimit === null ? 'Unlimited' : String(p.monthlyBookingLimit)))),
     },
-    { label: 'Platform fee on payments', cells: plans.map((p) => value(`${p.platformFeePercent}%`)) },
-    { label: 'Profile, link and QR code', cells: plans.map(() => ({ kind: 'included' })) },
-    { label: 'Paystack card payments', cells: plans.map(() => ({ kind: 'included' })) },
+    { label: 'Platform fee on payments', cells: plans.map((p) => (!hasDesk(p) ? { kind: 'absent' } : value(`${p.platformFeePercent}%`))) },
+    { label: 'Paystack card payments', cells: plans.map((p) => flag(hasDesk(p))) },
     { label: 'Bank transfer payments', cells: plans.map((p) => flag(p.bankTransferPayments)) },
     { label: 'Google Calendar sync', cells: plans.map((p) => flag(p.googleCalendarSync)) },
     { label: 'Profile PDF', cells: plans.map((p) => flag(p.profilePdf)) },
     { label: 'Staff and roles', cells: plans.map((p) => (p.staffRoles.length ? value(join(p.staffRoles.map(roleLabel))) : { kind: 'absent' })) },
     { label: 'Scored assessments', cells: plans.map((p) => (p.assessments?.length ? value(join(p.assessments)) : { kind: 'absent' })) },
   ];
+  if (declared((p) => p.premiumAssessments)) {
+    rows.push({
+      label: 'Premium assessments',
+      cells: plans.map((p) => (p.premiumAssessmentsAll ? value('All') : p.premiumAssessments ? value(String(p.premiumAssessments)) : { kind: 'absent' })),
+    });
+  }
   if (declared((p) => p.introVideo)) rows.push({ label: 'Intro video', cells: plans.map((p) => flag(p.introVideo === true)) });
   if (declared((p) => p.customBrandColor)) rows.push({ label: 'Your own brand colour', cells: plans.map((p) => flag(p.customBrandColor === true)) });
   if (declared((p) => p.customDomain)) rows.push({ label: 'Your own domain', cells: plans.map((p) => flag(p.customDomain)) });

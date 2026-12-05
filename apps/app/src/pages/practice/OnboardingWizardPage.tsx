@@ -138,7 +138,7 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
     // Someone who picked a paid plan on the pricing page is told they start
     // free and where to subscribe; everyone else goes straight on.
     if (sessionStorage.getItem('onboarding_plan')) {
-      list.push({ key: 'subscription', label: 'Your plan', desc: 'Start free, upgrade any time' });
+      list.push({ key: 'subscription', label: 'Your plan', desc: 'Starter free for 14 days, then choose' });
     }
     list.push({ key: 'payout', label: 'Client Payments', desc: 'Paystack or bank transfer' });
     list.push({ key: 'link', label: 'Complete', desc: 'Your practice is live' });
@@ -1060,9 +1060,9 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
                        No payment details needed to start
                      </p>
                      <p className="text-[12px] text-[var(--desk-text-muted)] max-w-[420px] mx-auto leading-relaxed">
-                       The free plan takes up to 10 bookings a month, with a 5% platform fee on
-                       online payments. Starter (30 bookings, no fee) and Pro (unlimited) are in
-                       Settings → Subscription, paid securely with Paystack — card, bank transfer or USSD.
+                       Your practice is on a 14-day Starter trial, with no card needed. Choose a
+                       plan any time in Settings → Subscription, paid securely with Paystack — card,
+                       bank transfer or USSD. Without one, your profile stays free but stops taking bookings.
                      </p>
                    </div>
                 </div>
