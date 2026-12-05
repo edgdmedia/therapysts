@@ -128,9 +128,9 @@ export function SignupPage() {
   return (
     <AuthSplitShell
       variant="signup"
-      headline="Start free with Therapysts"
+      headline="Try Therapysts free for 14 days"
       tagline="Build your white-label booking portal, manage clients, write clinical SOAP notes, and hold telehealth sessions."
-      footer="Free to start, no card needed. Upgrade to Starter or Pro when you're ready."
+      footer="Starter free for 14 days, no card needed. Choose a plan when you're ready."
       bullets={[
         'Your booking page live in minutes',
         'Paystack payouts straight to your bank',

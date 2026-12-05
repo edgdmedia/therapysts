@@ -584,11 +584,15 @@ export class AuthService {
     // must succeed even if SMTP is down, so failures are only logged.
     if (!wasVerified) {
       try {
+        const tenant = await this.prisma.tenant.findUnique({
+          where: { id: profile.tenantId },
+          select: { onboardingIntent: true },
+        });
         await this.notifications.sendEmail({
           to: profile.email,
           type: 'auth.welcome',
           title: 'Welcome to Therapysts',
-          message: `Your email has been verified and your practice workspace is active. You can now sign in and start booking clients, writing SOAP notes, and more. Get started at ${appOrigin().replace(/^https?:\/\//, '')}.`,
+          message: welcomeMessage(profile.role, tenant?.onboardingIntent, appOrigin().replace(/^https?:\/\//, '')),
           tenantId: profile.tenantId,
           profileId: profile.id,
         });
@@ -1788,4 +1792,15 @@ export function assertPasswordPolicy(password: unknown): void {
 
 export function verificationCode(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, '0');
+}
+
+/** The welcome email after a first verification: what this account can do now. */
+export function welcomeMessage(role: string, intent: string | undefined, site: string): string {
+  if (role === 'CLIENT') {
+    return `Your email has been verified. You can now sign in to book sessions, see your appointments and manage your account at ${site}.`;
+  }
+  if (intent === 'PROFILE') {
+    return `Your email has been verified and your free profile is ready. Sign in at ${site} to finish it and share your link. When you want clients to book and pay online, switch on booking for a free 14-day Starter trial.`;
+  }
+  return `Your email has been verified and your practice workspace is active. You can now sign in and start booking clients, writing SOAP notes, and more. Get started at ${site}.`;
 }
