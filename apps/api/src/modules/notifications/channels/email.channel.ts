@@ -131,6 +131,7 @@ export class EmailChannel implements NotificationChannel {
 
     return `<!DOCTYPE html>
 <html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
 <body style="margin:0;padding:0;background:#F8FAFC;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
     <div style="background:#FFFFFF;border-radius:20px;border:1px solid #E2E8F0;padding:28px;">

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AuthService, welcomeMessage } from './auth.service';
+import { AuthService } from './auth.service';
+import { welcomeEmail } from '../notifications/welcome-emails';
 
 // Verifying an email must not undo a practice's decision to switch someone off.
 // It once set every profile of the account to active.
@@ -55,9 +56,11 @@ describe('verifying an email', () => {
 
 describe('the welcome email', () => {
   it('fits what the account signed up for', () => {
-    expect(welcomeMessage('OWNER', 'PROFILE', 'therapysts.app')).toMatch(/free profile is ready.*14-day Starter trial/);
-    expect(welcomeMessage('OWNER', 'PROFILE', 'therapysts.app')).not.toMatch(/SOAP|workspace/);
-    expect(welcomeMessage('OWNER', 'PRACTICE', 'therapysts.app')).toMatch(/practice workspace is active/);
-    expect(welcomeMessage('CLIENT', 'PRACTICE', 'therapysts.app')).toMatch(/book sessions/);
+    const profile = welcomeEmail('OWNER', 'PROFILE');
+    expect(profile).toMatchObject({ title: 'Your free Therapysts profile is ready', link: '/dashboard/profile' });
+    expect(JSON.stringify(profile)).toMatch(/free for 14 days/);
+    expect(JSON.stringify(profile)).not.toMatch(/SOAP|workspace/);
+    expect(welcomeEmail('OWNER', 'PRACTICE')).toMatchObject({ message: expect.stringMatching(/practice workspace is active/), link: '/onboarding' });
+    expect(welcomeEmail('CLIENT', 'PRACTICE')).toMatchObject({ link: '/portal', actionLabel: 'Open my account' });
   });
 });

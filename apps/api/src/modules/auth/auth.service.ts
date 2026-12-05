@@ -29,6 +29,7 @@ import { isReservedSlug } from '../tenant/reserved-slugs';
 import { Prisma, type PractitionerKind } from '@prisma/client';
 import { PractitionerProfileService } from '../practitioner-profile/practitioner-profile.service';
 import { joinOpensMinutes } from '../video/join-window';
+import { welcomeEmail } from '../notifications/welcome-emails';
 import { OWN_BOOKING_TOKEN, hashOwnBookingToken } from '../practitioner-profile/own-booking-link';
 
 const BCRYPT_ROUNDS = 12;
@@ -591,8 +592,7 @@ export class AuthService {
         await this.notifications.sendEmail({
           to: profile.email,
           type: 'auth.welcome',
-          title: 'Welcome to Therapysts',
-          message: welcomeMessage(profile.role, tenant?.onboardingIntent, appOrigin().replace(/^https?:\/\//, '')),
+          ...welcomeEmail(profile.role, tenant?.onboardingIntent),
           tenantId: profile.tenantId,
           profileId: profile.id,
         });
@@ -1794,13 +1794,3 @@ export function verificationCode(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, '0');
 }
 
-/** The welcome email after a first verification: what this account can do now. */
-export function welcomeMessage(role: string, intent: string | undefined, site: string): string {
-  if (role === 'CLIENT') {
-    return `Your email has been verified. You can now sign in to book sessions, see your appointments and manage your account at ${site}.`;
-  }
-  if (intent === 'PROFILE') {
-    return `Your email has been verified and your free profile is ready. Sign in at ${site} to finish it and share your link. When you want clients to book and pay online, switch on booking for a free 14-day Starter trial.`;
-  }
-  return `Your email has been verified and your practice workspace is active. You can now sign in and start booking clients, writing SOAP notes, and more. Get started at ${site}.`;
-}
