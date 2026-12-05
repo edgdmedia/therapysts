@@ -3,7 +3,7 @@ import Base from '../components/Base.astro';
 import SitePage from '../components/SitePage.astro';
 import ProfileView from '../components/ProfileView.astro';
 import { config as loadConfig } from '../lib/env';
-import { KIND_TITLES, lookupProfile, personJsonLd } from '../lib/profiles';
+import { KIND_TITLES, isHandle, lookupProfile, personJsonLd } from '../lib/profiles';
 import { MISS_CACHE, PAGE_CACHE } from '../lib/security';
 import { practiceTag, profileTag } from '../lib/purge';
 import { PRACTICE_SLUG_HEADER, practiceReviews, practiceSlug } from '../lib/practice-host';
@@ -37,6 +37,9 @@ const practice = practiceSlug(Astro.request.headers.get(PRACTICE_SLUG_HEADER));
 const reviews = practice && profile ? await practiceReviews(config, practice) : null;
 if (practice) Astro.response.headers.set('Cache-Tag', [profileTag(requested.toLowerCase()), practiceTag(practice)].join(','));
 const canonical = profile ? `${config.publicOrigin}/${profile.handle}` : undefined;
+const site = config.publicOrigin.replace(/^https?:\/\//, '');
+// A missing address that could be a profile is free to claim: offer it.
+const claimable = result.kind === 'missing' && isHandle(requested.toLowerCase()) ? requested.toLowerCase() : null;
 ---
 {profile ? (
   <Base
@@ -62,8 +65,26 @@ const canonical = profile ? `${config.publicOrigin}/${profile.handle}` : undefin
       ) : (
         <div class="card notice-page">
           <h1>We couldn’t find that profile</h1>
-          <p class="muted">Check the spelling of the address. Profile addresses look like {config.publicOrigin.replace(/^https:\/\//, '')}/name.</p>
-          <p><a href="/join">Create your own free profile</a></p>
+          <p class="muted">
+            There is no profile at <strong>{site}/{requested.toLowerCase()}</strong>. Check the spelling, or ask the therapist
+            to send you their link: profile addresses look like {site}/firstname-lastname.
+          </p>
+          <div class="notice-options">
+            <section>
+              <h2>Looking for a therapist?</h2>
+              <p class="muted">A searchable directory is coming soon. Until then, the therapist’s own link is the surest way to find them.</p>
+              <p><a class="btn secondary" href="/">Go to Therapysts</a></p>
+            </section>
+            <section>
+              <h2>Are you a therapist?</h2>
+              {claimable ? (
+                <p class="muted"><strong>{site}/{claimable}</strong> is free. Make it yours: a professional profile, free forever.</p>
+              ) : (
+                <p class="muted">Get a professional profile clients can find and trust. Free, forever.</p>
+              )}
+              <p><a class="btn" href={claimable ? `/join?handle=${claimable}` : '/join'}>{claimable ? 'Claim this address' : 'Create your free profile'}</a></p>
+            </section>
+          </div>
         </div>
       )}
     </main>

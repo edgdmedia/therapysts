@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { Card, Eyebrow, Page, PageHeader, useBrand } from '@therapysts/ui';
 import { useAuth } from '../../../context/AuthContext';
+import { DeleteAccountCard } from './DeleteAccountCard';
 
-/** POR-03: who you are signed in as, platform preferences, and sign out. */
+/** POR-03: who you are signed in as, platform preferences, sign out, and deleting the account. */
 export function PortalDetailsPage() {
   const brand = useBrand();
   const { profile, logout } = useAuth();
@@ -51,6 +52,8 @@ export function PortalDetailsPage() {
           <LogOut className="h-4 w-4" /> Sign out
         </button>
       </div>
+
+      <DeleteAccountCard />
     </Page>
   );
 }

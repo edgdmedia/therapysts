@@ -28,12 +28,23 @@ describe('links on the profile', () => {
   it('adds, edits and removes links, up to 8', () => {
     renderWithApp(<Harness />);
     fireEvent.change(screen.getByLabelText('Link 1'), { target: { value: 'https://linkedin.com/in/f' } });
-    expect(screen.getByText('LinkedIn')).toBeTruthy();
-    for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole('button', { name: /Add a link/ }));
+    expect(screen.getByText('LinkedIn', { selector: 'p' })).toBeTruthy();
+    for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole('button', { name: /Add another link/ }));
     expect(screen.getAllByRole('textbox')).toHaveLength(8);
-    expect(screen.queryByRole('button', { name: /Add a link/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add another link/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Remove link 1' }));
     expect(JSON.parse(screen.getByTestId('value').textContent!)).toHaveLength(7);
+  });
+
+  it('starts a link for a popular site from its button', () => {
+    renderWithApp(<Harness start={['https://folake.ng']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Instagram' }));
+    expect(JSON.parse(screen.getByTestId('value').textContent!)).toEqual(['https://folake.ng', 'https://instagram.com/']);
+  });
+
+  it('hides the quick-add buttons once every link is used', () => {
+    renderWithApp(<Harness start={Array.from({ length: 8 }, (_, i) => `https://site${i}.ng`)} />);
+    expect(screen.queryByRole('button', { name: 'Instagram' })).toBeNull();
   });
 
   it('says when a link is not a full https link', () => {

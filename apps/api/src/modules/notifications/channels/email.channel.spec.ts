@@ -101,6 +101,19 @@ describe('EmailChannel', () => {
     expect(mail.deliver.mock.calls[0][0].from).toEqual({ name: 'Therapysts', address: 'notifications@notify.unclutterdesk.com' });
   });
 
+  it('marks platform mail with the Therapysts icon and site, and practice mail with neither', async () => {
+    const { channel, mail } = make();
+    await channel.send({ profileId: null, tenantId: null, email: 'a@x.com' }, { type: 't', title: 'Reset your password', message: 'M' });
+    expect(html(mail)).toMatch(/<img src="https:\/\/[^"]+\/icon-192\.png"/);
+    expect(html(mail)).toContain('therapysts.app');
+
+    await channel.send(
+      { profileId: 1n, tenantId: 7n, email: 'c@x.com', isClient: true } as never,
+      { type: 'booking', title: 'Booked', message: 'M', brand: { practiceName: 'Calm Rooms' } } as never,
+    );
+    expect(html(mail, 1)).not.toContain('icon-192.png');
+  });
+
   it('turns an in-app path into a full address, so the email link opens', async () => {
     process.env.APP_URL = 'https://app.unclutterdesk.com';
     const { channel, mail } = make();

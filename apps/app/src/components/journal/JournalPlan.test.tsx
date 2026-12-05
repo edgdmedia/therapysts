@@ -11,6 +11,7 @@ import { stepsFromRecap } from './journalPlan';
 const apiGet = vi.fn();
 const apiPut = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => apiGet(...a), put: (...a: unknown[]) => apiPut(...a), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), baseUrl: '' },
   API_BASE: '',
 }));

@@ -9,6 +9,7 @@ import { renderWithApp, screen, waitFor, fireEvent, cleanup, act } from '../../.
  */
 const apiPost = vi.fn();
 vi.mock('../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { post: (...args: unknown[]) => apiPost(...args), get: vi.fn() },
   API_BASE: '',
 }));

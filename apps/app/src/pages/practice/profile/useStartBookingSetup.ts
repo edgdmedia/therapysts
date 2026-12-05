@@ -10,7 +10,8 @@ import { api } from '../../../utils/apiClient';
  * an account already in practice mode goes straight to the first missing
  * piece (a service, then open times).
  */
-export function useStartBookingSetup() {
+/** `saveFirst`: the profile editor's save, so leaving for set-up never drops what was typed; false stays put. */
+export function useStartBookingSetup(saveFirst?: () => Promise<boolean>) {
   const auth = useOptionalAuth();
   const navigate = useNavigate();
   const toast = useToast();
@@ -18,6 +19,7 @@ export function useStartBookingSetup() {
 
   /** `practice`: set it up at that practice (a profile id of mine), switching there first. */
   async function start(missing: ('service' | 'availability')[] = ['service', 'availability'], practice?: string) {
+    if (saveFirst && !(await saveFirst())) return;
     if (auth?.profile?.onboardingIntent !== 'PROFILE') {
       const page = missing[0] === 'availability' ? '/dashboard/settings/availability' : '/dashboard/settings/services';
       navigate(practice && practice !== String(auth?.profile?.id ?? '') ? `${page}?practice=${practice}` : page);

@@ -52,6 +52,27 @@ describe('how clients book', () => {
     expect(await screen.findByText('Open times')).toBeTruthy();
   });
 
+  it('saves the profile before leaving for set-up, and stays when that save fails', async () => {
+    booking = info({ deskMissing: ['availability'] });
+    auth = { profile: { onboardingIntent: 'PRACTICE' } };
+    const saveFirst = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    renderWithApp(
+      <Routes>
+        <Route path="/" element={<BookingChoice saveFirst={saveFirst} />} />
+        <Route path="/dashboard/settings/availability" element={<p>Open times</p>} />
+      </Routes>,
+    );
+    fireEvent.click(await screen.findByRole('radio', { name: /Clients book through Therapysts/ }));
+    const setUp = screen.getByRole('button', { name: 'Set up booking · takes about 5 minutes' });
+
+    fireEvent.click(setUp);
+    await waitFor(() => expect(saveFirst).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Open times')).toBeNull();
+
+    fireEvent.click(setUp);
+    expect(await screen.findByText('Open times')).toBeTruthy();
+  });
+
   it('saves an own booking link', async () => {
     booking = info();
     auth = { profile: { onboardingIntent: 'PRACTICE' } };

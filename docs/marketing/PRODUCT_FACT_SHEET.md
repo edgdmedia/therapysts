@@ -42,7 +42,8 @@ Professions a profile can be set up for: counsellor, psychotherapist, psychologi
 **The page**
 - Name, photo, profession, credentials, years of experience and a headline.
 - About, approach, and who they work with.
-- Specialties (up to three marked as main), therapy approaches, client groups and languages.
+- Specialties (up to three marked as main, plus any they type in themselves), therapy approaches, client groups and languages.
+- Fees: worked out from their Services when clients book through Therapysts, so they always match; typed in by hand otherwise.
 - Training and career timeline.
 - Where they practise (the practices they work at, each shown or hidden by them).
 - Online, in person, or both.
@@ -60,7 +61,7 @@ Professions a profile can be set up for: counsellor, psychotherapist, psychologi
 **Sharing (the share kit)**
 - Copy link and share to WhatsApp.
 - QR code to download (for cards, flyers, the clinic wall).
-- Email signature.
+- Email signature: three designs, a preview, and set-up steps for Gmail, Outlook, Apple Mail and Yahoo.
 - One-page profile PDF to print or attach (paid plans).
 
 **The Book button, three choices**
@@ -150,9 +151,12 @@ At the practice's own address. Clients can:
 - pay, and see their payment history;
 - fill in forms and assessments;
 - read their session recaps;
-- update their details.
+- update their details;
+- delete their account. Their sign-in and personal details go at once; notes, assessment results and payment records the practice must keep stay with the practice, no longer linked to them. Not possible while a session is still booked.
 
 Clients get an account when they book, or when the practice invites them.
+
+**A client of several practices** has one login. Their portal home lists every upcoming session across those practices, and opens each practice's own portal in one tap, without signing in again. Notes, recaps and payments stay inside each practice's portal.
 
 ## 8. Running the practice
 
@@ -209,7 +213,7 @@ Clients get an account when they book, or when the practice invites them.
 | Documents without the "Powered by" footer | — | — | — | ✓ |
 
 **How plans work**
-- Everyone starts on Free. There is no free trial.
+- Everyone starts on Free. Starter can be tried free for 14 days, once, with no card; afterwards the practice is back on Free unless it subscribes, and its profile keeps working.
 - Pay monthly by card through Paystack.
 - If a paid plan lapses: 7 days' grace and 14 days' notice with the exact date, then it moves to Free. Staff other than the owner are paused, and return when the plan is paid again.
 - Invite codes can give a paid plan free for a set number of days (for partners, launches and early users).
@@ -217,7 +221,7 @@ Clients get an account when they book, or when the practice invites them.
 ## 11. Copy rules
 
 Say:
-- "Start free" (never "free trial").
+- "Start free"; "Try Starter free for 14 days" for the trial (no card needed). Never "free trial" for Pro or Clinic.
 - "No platform fee on paid plans" (the Free plan takes 5% of online payments).
 - "Clinical notes are encrypted at rest" (not "everything is encrypted").
 - "Video in the browser with Daily.co and 8x8" (not "Jitsi" or "Zoom").

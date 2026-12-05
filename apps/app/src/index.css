@@ -137,3 +137,9 @@ body {
 .rich-text-editing p.is-editor-empty:first-child::before {
   content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--desk-text-subtle);
 }
+
+/* Edge's own password reveal disappears once the field loses focus; the forms have their own toggle. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

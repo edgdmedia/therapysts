@@ -10,6 +10,7 @@ const apiPost = vi.fn();
 const apiPut = vi.fn();
 const apiDownload = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: {
     get: (...a: unknown[]) => apiGet(...a),
     patch: (...a: unknown[]) => apiPatch(...a),

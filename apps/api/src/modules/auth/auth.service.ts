@@ -1,5 +1,5 @@
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
-import { signInOrder, switchable } from './practice-choice';
+import { clientPractices, signInOrder, switchable } from './practice-choice';
 import { logoUrlFor } from '../../common/logo-url';
 import {
   Injectable,
@@ -1592,13 +1592,24 @@ export class AuthService {
    * membership of this same user, working and verified, can be chosen; the
    * old session ends and a new one starts, as with the admin switch.
    */
-  async switchPractice(userId: bigint, rawProfileId: unknown, currentSessionId: string | undefined, device: DeviceInfo = {}) {
+  /** A client into another practice where the same login is a client; staff memberships are not reachable this way. */
+  switchClientPractice(userId: bigint, rawProfileId: unknown, currentSessionId: string | undefined, device: DeviceInfo = {}) {
+    return this.switchPractice(userId, rawProfileId, currentSessionId, device, clientPractices);
+  }
+
+  async switchPractice(
+    userId: bigint,
+    rawProfileId: unknown,
+    currentSessionId: string | undefined,
+    device: DeviceInfo = {},
+    pick: typeof switchable = switchable,
+  ) {
     if (typeof rawProfileId !== 'string' || !/^\d{1,18}$/.test(rawProfileId)) throw new BadRequestException('Choose a practice.');
     const candidates = await this.prisma.profile.findMany({
       where: { id: BigInt(rawProfileId), userId },
       include: { tenant: true, consultTherapistProfile: true },
     });
-    const profile = switchable(candidates)[0];
+    const profile = pick(candidates)[0];
     if (!profile) throw new NotFoundException('That practice is not one of yours.');
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { platformRole: true } });
 

@@ -206,3 +206,47 @@ describe('PrivacyService.eraseClientPersonalData', () => {
     });
   });
 });
+
+describe('PrivacyService.deleteOwnClientAccount (feedback #6)', () => {
+  const setup = async (over: { booked?: number; records?: unknown[]; password?: string } = {}) => {
+    const bcrypt = await import('bcryptjs');
+    const { prisma, tx } = makePrisma({
+      user: { findUnique: vi.fn().mockResolvedValue({ password: await bcrypt.hash(over.password ?? 'right-pass', 4) }) },
+      consultBooking: { count: vi.fn().mockResolvedValue(over.booked ?? 0) },
+    });
+    prisma.profile.findMany = vi.fn().mockResolvedValue(over.records ?? [{ id: 9n, tenantId: 1n }, { id: 19n, tenantId: 2n }]);
+    return { service: new PrivacyService(prisma), prisma, tx };
+  };
+
+  it('erases the client record at every practice, then the login', async () => {
+    const { service, prisma, tx } = await setup();
+    const result = await service.deleteOwnClientAccount(42n, 'right-pass');
+    expect(result.practices).toBe(2);
+    expect(prisma.profile.findMany.mock.calls[0][0].where).toEqual({ userId: 42n, role: 'CLIENT', status: { not: ERASED_STATUS } });
+    expect(tx.profile.update.mock.calls.map((c: any[]) => c[0].where.id)).toEqual([9n, 19n]);
+    expect(tx.profile.update.mock.calls[0][0].data).toMatchObject({ firstName: null, phone: null, status: ERASED_STATUS });
+    expect(tx.token.deleteMany).toHaveBeenCalledWith({ where: { userId: 42n } });
+    expect(tx.user.update).toHaveBeenCalled();
+  });
+
+  it('keeps a login that is still staff somewhere', async () => {
+    const { service, tx } = await setup({ records: [{ id: 9n, tenantId: 1n }] });
+    tx.profile.count.mockResolvedValue(1);
+    await service.deleteOwnClientAccount(42n, 'right-pass');
+    expect(tx.profile.update).toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it('asks for the right password, and erases nothing without it', async () => {
+    const { service, tx } = await setup();
+    await expect(service.deleteOwnClientAccount(42n, 'wrong')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.deleteOwnClientAccount(42n, '')).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.profile.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses while a session is still booked, saying what to do', async () => {
+    const { service, tx } = await setup({ booked: 2 });
+    await expect(service.deleteOwnClientAccount(42n, 'right-pass')).rejects.toThrow(/2 sessions still booked/);
+    expect(tx.profile.update).not.toHaveBeenCalled();
+  });
+});

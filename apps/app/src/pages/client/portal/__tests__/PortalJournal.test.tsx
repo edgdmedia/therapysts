@@ -13,6 +13,7 @@ const apiPut = vi.fn();
 const apiPost = vi.fn();
 const apiDelete = vi.fn();
 vi.mock('../../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: {
     get: (...a: unknown[]) => apiGet(...a),
     put: (...a: unknown[]) => apiPut(...a),

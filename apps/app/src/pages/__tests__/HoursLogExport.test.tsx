@@ -9,6 +9,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../test/r
 const apiGet = vi.fn();
 const apiDownload = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: {
     get: (...a: unknown[]) => apiGet(...a),
     post: vi.fn(),

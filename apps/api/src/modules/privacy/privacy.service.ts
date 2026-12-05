@@ -78,6 +78,55 @@ export class PrivacyService {
       throw new BadRequestException('This client has already been erased');
     }
 
+    await this.eraseProfile(tenantId, clientProfileId, target.userId);
+
+    // Identifiers only — never the erased values themselves.
+    this.logger.log(
+      `Client ${clientProfileId} erased from tenant ${tenantId} by profile ${actorProfileId}`,
+    );
+
+    return erasureReceipt(clientProfileId);
+  }
+
+  /**
+   * A client deleting their own account (feedback #6). The same erasure, at
+   * every practice where this login is a client, with care rules: the
+   * password again, because there is no undo; and never while a session is
+   * still booked, so no practice is left holding a time for nobody. A login
+   * that is also staff somewhere keeps working for that.
+   */
+  async deleteOwnClientAccount(userId: bigint, password: unknown): Promise<{ erasedAt: string; practices: number }> {
+    if (typeof password !== 'string' || !password) throw new BadRequestException('Enter your password to delete your account.');
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { password: true } });
+    if (!user || !(await bcrypt.compare(password, user.password))) throw new ForbiddenException('That password is not right.');
+
+    const records = await this.prisma.profile.findMany({
+      where: { userId, role: 'CLIENT', status: { not: ERASED_STATUS } },
+      select: { id: true, tenantId: true },
+    });
+    if (!records.length) throw new BadRequestException('There is no client account to delete.');
+
+    const booked = await this.prisma.consultBooking.count({
+      where: {
+        clientProfileId: { in: records.map((r) => r.id) },
+        status: { notIn: ['CANCELLED', 'COMPLETED'] },
+        unscheduledAt: null,
+        availability: { endsAt: { gt: new Date() } },
+      },
+    });
+    if (booked) {
+      throw new BadRequestException(
+        `You have ${booked === 1 ? 'a session' : `${booked} sessions`} still booked. Cancel ${booked === 1 ? 'it' : 'them'}, or ask your practice to, then delete your account.`,
+      );
+    }
+
+    for (const r of records) await this.eraseProfile(r.tenantId, r.id, userId);
+    this.logger.log(`User ${userId} deleted their client account at ${records.length} practice(s)`);
+    return { erasedAt: new Date().toISOString(), practices: records.length };
+  }
+
+  /** Strips one client record of everything that identifies them; clinical and financial records stay, unlinked. */
+  private async eraseProfile(tenantId: bigint, clientProfileId: bigint, userId: bigint | null): Promise<void> {
     const tombstone = `erased-${clientProfileId}`;
 
     await this.prisma.$transaction(async (tx) => {
@@ -129,15 +178,15 @@ export class PrivacyService {
         },
       });
 
-      if (target.userId) {
+      if (userId) {
         // Revoke every session immediately.
-        await tx.token.deleteMany({ where: { userId: target.userId } });
+        await tx.token.deleteMany({ where: { userId: userId } });
 
         // A login can be shared across practices. Only neutralise it once no
         // other practice still has a live profile on that account.
         const remaining = await tx.profile.count({
           where: {
-            userId: target.userId,
+            userId: userId,
             id: { not: clientProfileId },
             status: { not: ERASED_STATUS },
           },
@@ -145,10 +194,10 @@ export class PrivacyService {
 
         if (remaining === 0) {
           await tx.user.update({
-            where: { id: target.userId },
+            where: { id: userId },
             data: {
-              username: `erased-user-${target.userId}`,
-              email: `erased-user-${target.userId}@erased.invalid`,
+              username: `erased-user-${userId}`,
+              email: `erased-user-${userId}@erased.invalid`,
               // Not a guessable placeholder: a random secret nobody holds, so
               // the account cannot be signed into or reset back into use.
               password: await bcrypt.hash(randomBytes(32).toString('hex'), 10),
@@ -159,32 +208,29 @@ export class PrivacyService {
         }
       }
     });
-
-    // Identifiers only — never the erased values themselves.
-    this.logger.log(
-      `Client ${clientProfileId} erased from tenant ${tenantId} by profile ${actorProfileId}`,
-    );
-
-    return {
-      clientProfileId: clientProfileId.toString(),
-      erasedAt: new Date().toISOString(),
-      erased: [
-        'Name, email, phone, gender, date of birth, emergency contact and profile photo',
-        'Login credentials and all active sessions',
-        'Notifications, email log, notification preferences and push subscriptions',
-        'Free-text booking notes',
-      ],
-      retained: [
-        {
-          record: 'Clinical notes and assessment submissions',
-          reason:
-            'Professional record-retention obligations outlast an erasure request. These are no longer linked to an identifiable person.',
-        },
-        {
-          record: 'Bookings and payment references',
-          reason: 'Required as financial records.',
-        },
-      ],
-    };
   }
+}
+
+function erasureReceipt(clientProfileId: bigint): ErasureReceipt {
+  return {
+    clientProfileId: clientProfileId.toString(),
+    erasedAt: new Date().toISOString(),
+    erased: [
+      'Name, email, phone, gender, date of birth, emergency contact and profile photo',
+      'Login credentials and all active sessions',
+      'Notifications, email log, notification preferences and push subscriptions',
+      'Free-text booking notes',
+    ],
+    retained: [
+      {
+        record: 'Clinical notes and assessment submissions',
+        reason:
+          'Professional record-retention obligations outlast an erasure request. These are no longer linked to an identifiable person.',
+      },
+      {
+        record: 'Bookings and payment references',
+        reason: 'Required as financial records.',
+      },
+    ],
+  };
 }

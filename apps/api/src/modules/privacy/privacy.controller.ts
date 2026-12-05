@@ -25,6 +25,16 @@ export class PrivacyController {
    * Irreversible. Rate limited hard because there is no undo: a compromised
    * admin session should not be able to erase a client list in a burst.
    */
+  /** A client deleting their own account, at every practice where they are one. Irreversible. */
+  @Permissions('any.authenticated')
+  @Post('me/delete-account')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Delete my client account: personal data goes, records the law requires stay unlinked' })
+  deleteOwnAccount(@Req() req: any, @Body() dto: { password?: unknown }) {
+    return this.privacyService.deleteOwnClientAccount(BigInt(req.user.userId), dto?.password);
+  }
+
   @Permissions('practice.admin')
   @Post('clients/:profileId/erase')
   @Throttle({ default: { limit: 5, ttl: 60000 } })

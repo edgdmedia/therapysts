@@ -679,6 +679,15 @@ export class ConsultController {
   }
 
   @Permissions('any.authenticated')
+  @Get('portal/all')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: "Every practice where this login is a client, with each one's upcoming session times" })
+  getClientPortalEverywhere(@Req() req: any) {
+    return this.consultService.getClientPortalEverywhere(BigInt(req.user.userId), authenticatedProfileId(req));
+  }
+
+  @Permissions('any.authenticated')
   @Get('portal')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('access-token')

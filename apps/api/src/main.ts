@@ -27,6 +27,9 @@ async function bootstrap() {
   // rawBody is required to verify Paystack webhook signatures against the exact
   // bytes Paystack signed — a re-serialised parsed body is not byte-identical.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // Express's default is 100kb, which turned every profile photo (a data URL, up to
+  // 2 MB of image plus a third for base64) into an error. nginx caps bodies at 5m.
+  app.useBodyParser('json', { limit: '3mb' });
   const isProduction = process.env.NODE_ENV === 'production';
   const configuredOrigins = (process.env.CORS_ORIGINS || '')
     .split(',')

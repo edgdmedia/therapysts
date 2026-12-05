@@ -8,8 +8,12 @@ import { formatFee, TIER_NAMES, useEntitlements, type Tier } from '../../../util
 type SubscriptionRecord = {
   subscriptionTier: Tier;
   subscriptionStatus?: string;
-  /** Set while the plan comes from an invite code. */
+  /** Set while the plan comes from an invite code or the trial. */
   complimentaryUntil?: string | null;
+  /** The plan is the Starter trial. */
+  onTrial?: boolean;
+  /** The Starter trial can still be started (free plan, never used). */
+  trialAvailable?: boolean;
   nextBillingDate: string | null;
   nextChargeAmount: string;
   currentMonthBookings?: number;
@@ -82,6 +86,7 @@ export function SubscriptionSettingsPage() {
   const [inviteCode, setInviteCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  const [startingTrial, setStartingTrial] = useState(false);
   const entitlements = useEntitlements();
 
   useEffect(() => {
@@ -134,6 +139,20 @@ export function SubscriptionSettingsPage() {
     }
   }
 
+  async function handleStartTrial() {
+    setStartingTrial(true);
+    setError(null);
+    try {
+      const result = await api.post<{ complimentaryUntil: string }>('/v1/billing/trial', {});
+      await refresh();
+      toast.success(`Starter is on until ${formatDate(result.complimentaryUntil)}`);
+    } catch (err: any) {
+      setError(err.message || 'Unable to start the trial');
+    } finally {
+      setStartingTrial(false);
+    }
+  }
+
   async function handleRedeem(e: React.FormEvent) {
     e.preventDefault();
     if (!inviteCode.trim()) return;
@@ -175,7 +194,7 @@ export function SubscriptionSettingsPage() {
         {subscription?.complimentaryUntil ? (
           <div className="rounded-[18px] border border-emerald-200 bg-emerald-50 px-5 py-4">
             <p className="text-sm font-bold text-emerald-900">
-              You're on {PLAN_NAMES[subscription.subscriptionTier]} free until {formatDate(subscription.complimentaryUntil)} ({daysLeft(subscription.complimentaryUntil)} days left).
+              {subscription.onTrial ? 'Your Starter trial: free' : `You're on ${PLAN_NAMES[subscription.subscriptionTier]} free`} until {formatDate(subscription.complimentaryUntil)} ({daysLeft(subscription.complimentaryUntil)} days left).
             </p>
             <p className="mt-1 text-xs font-medium text-emerald-800">
               After that your practice moves to the free plan. Subscribe to a plan any time to keep what you have; you won't lose any data either way.
@@ -197,6 +216,20 @@ export function SubscriptionSettingsPage() {
                 ? ` ${entitlements.usage.bookingsThisMonth} of ${entitlements.entitlements.monthlyBookingLimit} used this month.`
                 : ''}
             </p>
+            {subscription.trialAvailable ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void handleStartTrial()}
+                  disabled={startingTrial}
+                  className="h-[40px] px-4 rounded-[12px] text-[13px] font-bold text-white disabled:opacity-60 cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {startingTrial ? 'Starting…' : 'Try Starter free for 14 days'}
+                </button>
+                <span className="text-xs font-medium text-[var(--desk-text-muted)]">No card needed. Afterwards you're back on Free, and your profile keeps working.</span>
+              </div>
+            ) : null}
             {entitlements.usage.bookingLimitReached && entitlements.upgradeToName ? (
               <p className="mt-2 text-xs font-bold text-[var(--desk-pending)]">
                 You've reached this month's bookings. Clients see "Fully booked this month" until you upgrade to {entitlements.upgradeToName} or the month ends.

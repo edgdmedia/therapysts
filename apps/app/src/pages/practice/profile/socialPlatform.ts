@@ -16,8 +16,8 @@ export const SOCIAL_PLATFORMS = [
   { platform: 'medium', label: 'Medium', hosts: ['medium.com'] },
 ] as const;
 
-/** The label for a link as typed so far; null until it looks like an https link. */
-export function linkLabel(value: string): string | null {
+/** The site a link points to: its platform key ('website' for any other site) and label; null until it looks like an https link. */
+export function linkSite(value: string): { platform: string; label: string } | null {
   let url: URL;
   try {
     url = new URL(value.trim());
@@ -27,5 +27,22 @@ export function linkLabel(value: string): string | null {
   if (url.protocol !== 'https:' || !url.hostname.includes('.')) return null;
   const host = url.hostname.toLowerCase().replace(/^(www|m|mobile)\./, '');
   const match = SOCIAL_PLATFORMS.find((p) => p.hosts.some((h) => host === h || host.endsWith(`.${h}`)));
-  return match ? match.label : `Website · ${host}`;
+  return match ? { platform: match.platform, label: match.label } : { platform: 'website', label: `Website · ${host}` };
 }
+
+/** The label for a link as typed so far; null until it looks like an https link. */
+export function linkLabel(value: string): string | null {
+  return linkSite(value)?.label ?? null;
+}
+
+/** Quick-add buttons: the start of each popular site's link, for the person to finish. */
+export const QUICK_LINKS = [
+  { platform: 'website', label: 'Website', start: 'https://' },
+  { platform: 'instagram', label: 'Instagram', start: 'https://instagram.com/' },
+  { platform: 'linkedin', label: 'LinkedIn', start: 'https://linkedin.com/in/' },
+  { platform: 'whatsapp', label: 'WhatsApp', start: 'https://wa.me/' },
+  { platform: 'facebook', label: 'Facebook', start: 'https://facebook.com/' },
+  { platform: 'x', label: 'X', start: 'https://x.com/' },
+  { platform: 'tiktok', label: 'TikTok', start: 'https://tiktok.com/@' },
+  { platform: 'youtube', label: 'YouTube', start: 'https://youtube.com/@' },
+] as const;

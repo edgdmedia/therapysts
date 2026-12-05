@@ -5,6 +5,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../../../
 const get = vi.fn();
 const apiDownload = vi.fn();
 vi.mock('../../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a) },
   apiDownload: (...a: unknown[]) => apiDownload(...a),
   ENTITLEMENT_REQUIRED_EVENT: 'unclutter:entitlement-required',
@@ -59,6 +60,14 @@ describe('ShareKit', () => {
     expect(screen.getByText('Instagram bio tip:', { selector: 'span' })).toBeTruthy();
   });
 
+  it("puts the profile photo's public address in the signature", async () => {
+    get.mockImplementation(async (path: string) =>
+      path === '/v1/practitioner-profile/me' ? { ...PROFILE, photoKey: 'p/1.jpg', photoUrl: 'https://media.test/p/1.jpg' } : {},
+    );
+    renderWithApp(<ShareKit />);
+    await waitFor(() => expect(document.querySelector('img[src="https://media.test/p/1.jpg"]')).toBeTruthy());
+  });
+
   it('downloads the QR through the API', async () => {
     network();
     renderWithApp(<ShareKit />);
@@ -98,5 +107,51 @@ describe('ShareKit', () => {
     network({ status: 'DRAFT' });
     renderWithApp(<ShareKit />);
     expect(await screen.findByText(/works once (your profile is|it is) published/i)).toBeTruthy();
+  });
+
+  it('shows email signature template pickers, preview and instructions', async () => {
+    network();
+    renderWithApp(<ShareKit />);
+
+    // Section heading
+    expect(await screen.findByText('Email signature')).toBeTruthy();
+
+    // Copy button
+    expect(screen.getByRole('button', { name: 'Copy signature' })).toBeTruthy();
+
+    // Template buttons
+    expect(screen.getByRole('button', { name: 'Classic with photo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Compact' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Brand bar' })).toBeTruthy();
+
+    // Selected by default (classic template active)
+    const classic = screen.getByRole('button', { name: 'Classic with photo' });
+    expect(classic.className).toContain('border-[var(--desk-pine-400)]');
+
+    // Instructions tab panel visible
+    expect(await screen.findByText(/See all settings/i)).toBeTruthy();
+
+    // Switching instructions tabs updates the content
+    fireEvent.click(screen.getByRole('tab', { name: 'Outlook' }));
+    expect(screen.getByText('Web (outlook.com)')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Apple Mail' }));
+    expect(screen.getByText('Mail → Settings')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Yahoo' }));
+    expect(screen.getByText('More settings')).toBeTruthy();
+
+    // Switching template updates the preview (aria-label stays the same)
+    const preview = screen.getByLabelText('Email signature preview');
+    expect(preview).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Compact' }));
+    expect(screen.getByLabelText('Email signature preview')).toBeTruthy();
+
+    // Copy works via clipboard
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy signature' }));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
   });
 });

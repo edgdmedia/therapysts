@@ -7,7 +7,7 @@ import { complimentaryPrefix } from '../invites/complimentary-emails';
 import { JournalService } from '../journal/journal.service';
 import { MembershipEndedService } from '../practitioner-profile/membership-ended.service';
 
-const REASONS = ['INVITE_CODE', 'MIGRATION', 'INTERNAL'] as const;
+const REASONS = ['INVITE_CODE', 'MIGRATION', 'INTERNAL', 'TRIAL'] as const;
 type ComplimentaryReason = (typeof REASONS)[number];
 
 @Injectable()

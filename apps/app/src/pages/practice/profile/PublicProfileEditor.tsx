@@ -4,6 +4,7 @@ import { AppearancePicker } from './AppearancePicker';
 import { WherePractise } from './WherePractise';
 import { BookingChoice } from './BookingChoice';
 import { BookingNudge } from './BookingNudge';
+import { PhotoField } from './PhotoField';
 import { SocialLinksField } from './SocialLinksField';
 import { profilePath } from '../../../config/domains';
 import { ApiError } from '../../../utils/apiClient';
@@ -62,6 +63,7 @@ type Draft = Pick<
   | 'credentialsText'
   | 'approach'
   | 'faithIntegration'
+  | 'otherSpecialties'
   | 'supervisedBy'
   | 'selfReportedYears'
   | 'showPlatformExperience'
@@ -81,6 +83,7 @@ function draftOf(p: OwnProfile): Draft {
     credentialsText: p.credentialsText,
     approach: p.approach,
     faithIntegration: p.faithIntegration,
+    otherSpecialties: p.otherSpecialties ?? null,
     supervisedBy: p.supervisedBy,
     selfReportedYears: p.selfReportedYears,
     showPlatformExperience: p.showPlatformExperience,
@@ -91,15 +94,6 @@ function draftOf(p: OwnProfile): Draft {
 }
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong');
-
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Could not read that file'));
-    reader.readAsDataURL(file);
-  });
-}
 
 /** Section card: title, guidance from the template, then the fields. */
 function Section({
@@ -409,8 +403,9 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
     setDirty((x) => ({ ...x, terms: true }));
   };
 
-  async function save() {
-    if (!draft) return;
+  /** Saves what changed; false when it could not (the toast says why). */
+  async function save(): Promise<boolean> {
+    if (!draft) return false;
     setSaving(true);
     try {
       let latest: OwnProfile | null = null;
@@ -426,22 +421,18 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
       if (latest) adopt(latest);
       await refreshChecklist();
       toast.success('Profile saved');
+      return true;
     } catch (err) {
       toast.error(errorText(err));
+      return false;
     } finally {
       setSaving(false);
     }
   }
 
-  async function choosePhoto(file: File | undefined) {
-    if (!file) return;
-    try {
-      adopt(await profileApi.setPhoto(await readAsDataUrl(file)));
-      await refreshChecklist();
-      toast.success('Photo updated');
-    } catch (err) {
-      toast.error(errorText(err));
-    }
+  async function choosePhoto(dataUrl: string) {
+    adopt(await profileApi.setPhoto(dataUrl));
+    await refreshChecklist();
   }
 
   async function chooseAppearance(change: { layoutKey?: string; themeKey?: string; brandColor?: string | null }) {
@@ -483,35 +474,24 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
   }
 
   const anyDirty = dirty.fields || dirty.terms || dirty.timeline;
+  // Booking set-up leaves this page: keep what was typed.
+  const saveFirst = async () => (anyDirty ? save() : true);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_480px] gap-5 items-start">
       <div className="flex flex-col gap-5">
-        <BookingNudge published={profile.status === 'PUBLISHED'} />
+        <BookingNudge published={profile.status === 'PUBLISHED'} saveFirst={saveFirst} />
         <Section id="identity" guidance={guidance('identity')} prompt={prompt('identity')}>
-          <div className="flex items-center gap-4">
-            <div
-              className="h-[72px] w-[72px] rounded-full bg-[var(--desk-surface-muted)] flex items-center justify-center text-[12px] font-semibold text-[var(--desk-text-muted)]"
-              aria-label={profile.photoKey ? 'Photo set' : 'No photo yet'}
-            >
-              {profile.photoKey ? 'Photo set' : 'No photo'}
-            </div>
-            <label className="text-[13px] font-semibold text-[var(--desk-pine-600)] cursor-pointer">
-              {profile.photoKey ? 'Change photo' : 'Add a photo'}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                aria-label="Profile photo"
-                onChange={(e) => void choosePhoto(e.target.files?.[0])}
-              />
-            </label>
-            {profile.photoKey && (
-              <Button variant="ghost" size="sm" onClick={() => void profileApi.removePhoto().then(adopt).then(refreshChecklist)}>
-                Remove
-              </Button>
-            )}
-          </div>
+          <PhotoField
+            photoUrl={profile.photoUrl}
+            hasPhoto={Boolean(profile.photoKey)}
+            onUpload={choosePhoto}
+            onRemove={async () => {
+              adopt(await profileApi.removePhoto());
+              await refreshChecklist();
+            }}
+            errorText={errorText}
+          />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input label="Name" value={draft.displayName ?? ''} onChange={text('displayName')} />
             <label className="flex flex-col gap-1.5">
@@ -685,6 +665,17 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
             onToggle={toggleTerm}
             onTogglePrimary={togglePrimary}
           />
+          <div className="flex flex-col gap-1.5">
+            <Input
+              label="Other specialties"
+              optionalLabel="(optional)"
+              placeholder="e.g. Perinatal mental health, Fertility stress"
+              value={draft.otherSpecialties ?? ''}
+              onChange={text('otherSpecialties')}
+              maxLength={300}
+            />
+            <p className="m-0 text-[12px] text-[var(--desk-text-muted)]">Not in the list? Type your own, separated by commas. They show beside the ones you chose.</p>
+          </div>
         </Section>
 
         <Section id="approach" guidance={guidance('approach')} prompt={prompt('approach')}>
@@ -701,12 +692,18 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
 
         <Section id="population" guidance={guidance('population')} prompt={prompt('population')}>
           <TermPicker kind="POPULATION" terms={terms} selected={selected} primary={primary} onToggle={toggleTerm} />
-          <Input
-            label="Faith integration"
-            optionalLabel="(optional)"
-            value={draft.faithIntegration ?? ''}
-            onChange={text('faithIntegration')}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Input
+              label="Faith-based approach"
+              optionalLabel="(optional)"
+              placeholder="e.g. I can bring Christian faith into sessions when a client asks"
+              value={draft.faithIntegration ?? ''}
+              onChange={text('faithIntegration')}
+            />
+            <p className="m-0 text-[12px] text-[var(--desk-text-muted)]">
+              Some clients want a therapist who can include their faith. If you do this when a client wants it, say how. Leave it blank if not.
+            </p>
+          </div>
         </Section>
 
         <Section id="languages" guidance={guidance('languages')} prompt={prompt('languages')}>
@@ -725,14 +722,22 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
         </Section>
 
         <Section id="fees" guidance={guidance('fees')} prompt={prompt('fees')}>
-          <BookingChoice />
+          <BookingChoice saveFirst={saveFirst} />
           <WherePractise />
-          <Input
-            label="Fee range"
-            optionalLabel="(e.g. ₦15,000–₦25,000 per session)"
-            value={draft.feeRangeText ?? ''}
-            onChange={text('feeRangeText')}
-          />
+          {profile?.bookingMode === 'DESK' ? (
+            <p className="m-0 text-[13px] text-[var(--desk-text-muted)]">
+              Your fee shows from the prices in{' '}
+              {/* A new tab, so unsaved profile changes stay put (feedback #17). */}
+              <a href="/dashboard/settings/services" target="_blank" rel="noopener" className="font-semibold text-[var(--desk-pine-600)] underline">Services</a>, so it always matches what clients book.
+            </p>
+          ) : (
+            <Input
+              label="Fee range"
+              optionalLabel="(e.g. ₦15,000–₦25,000 per session)"
+              value={draft.feeRangeText ?? ''}
+              onChange={text('feeRangeText')}
+            />
+          )}
         </Section>
 
         <Section id="contact" guidance={guidance('contact')} prompt={prompt('contact')}>

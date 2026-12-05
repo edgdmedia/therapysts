@@ -4,6 +4,7 @@ import React from 'react';
 
 const apiGet = vi.fn();
 vi.mock('../../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => apiGet(...a), post: vi.fn(), patch: vi.fn() },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
   practiceBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,

@@ -40,6 +40,8 @@ interface AuthSplitShellProps {
   footer: string;
   stats?: AuthStat[];
   bullets?: string[];
+  /** Where the logo goes: the Desk home on the app's domain, or the profiles home for profile signup. */
+  homeHref?: string;
   children: React.ReactNode;
 }
 
@@ -50,12 +52,13 @@ export function AuthSplitShell({
   footer,
   stats,
   bullets,
+  homeHref = '/',
   children,
 }: AuthSplitShellProps) {
   return (
     <div className="min-h-screen flex bg-white font-outfit">
       {/* Left slate panel */}
-      <div className="hidden lg:flex w-[600px] flex-none bg-[var(--desk-sidebar)] px-12 py-11 flex-col relative overflow-hidden">
+      <div className="hidden lg:flex w-[440px] xl:w-[600px] flex-none bg-[var(--desk-sidebar)] px-12 py-11 flex-col relative overflow-hidden">
         {MOTIFS[variant].map((c, i) => (
           <div
             key={i}
@@ -76,9 +79,9 @@ export function AuthSplitShell({
           />
         ))}
 
-        <div className="relative z-[2]">
+        <a href={homeHref} aria-label="Therapysts home" className="relative z-[2] self-start rounded-md">
           <UnclutterLockup variant="dark" markSize={32} />
-        </div>
+        </a>
 
         <div className="mt-auto pt-10 relative z-[2]">
           <div className="w-9 h-[3px] rounded bg-[var(--ds-sky)] mb-6" />
@@ -122,7 +125,13 @@ export function AuthSplitShell({
 
       {/* Right form panel */}
       <div className="flex-1 min-w-0 bg-white flex items-center justify-center p-8 lg:p-12">
-        <div className="w-full max-w-[404px]">{children}</div>
+        <div className="w-full max-w-[560px]">
+          {/* The slate panel (and its logo) is hidden below lg; keep a way home. */}
+          <a href={homeHref} aria-label="Therapysts home" className="mb-8 inline-block rounded-md lg:hidden">
+            <UnclutterLockup variant="light" markSize={28} />
+          </a>
+          {children}
+        </div>
       </div>
     </div>
   );

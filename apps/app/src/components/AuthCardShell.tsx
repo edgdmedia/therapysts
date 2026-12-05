@@ -79,7 +79,9 @@ export function AuthCardShell({
 
       <div className="w-full max-w-[480px] bg-white rounded-[24px] p-[36px_38px_30px] shadow-[0_30px_80px_rgba(0,0,0,0.4)] relative">
         <div className={center ? 'flex items-center justify-center gap-[10px]' : 'flex items-center gap-[10px]'}>
-          <UnclutterLockup variant="light" markSize={30} />
+          <a href="/" aria-label="Therapysts home" className="rounded-md">
+            <UnclutterLockup variant="light" markSize={30} />
+          </a>
         </div>
 
         {children}

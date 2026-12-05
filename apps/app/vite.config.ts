@@ -11,9 +11,10 @@ export default defineConfig({
         // On a practice's custom domain the client API is served at /api by
         // the tenant router (spec §6.16). A link that opens an /api address
         // (an iCal download, say) must reach it, not the app's index.html.
-        // On the app's own host, / and /pricing are the Desk home (src/edge/worker.ts),
-        // not the app shell, so they always come from the network.
-        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/(pricing\/?)?$/],
+        // On the app's own host, /, /pricing and /profiles are the Desk site (src/edge/worker.ts,
+        // wrangler.jsonc run_worker_first), not the app shell, so they always come from the network.
+        // Keep this list in step with run_worker_first's page paths.
+        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/((pricing|profiles)\/?)?$/],
         // Otherwise the precache answers / with index.html before the denylist is checked.
         directoryIndex: null,
         // New cache name: browsers that stored the Desk home as index.html
