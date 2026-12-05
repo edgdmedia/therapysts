@@ -258,7 +258,7 @@ function PracticeToday(props: DashboardPageProps) {
             return (
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-amber-900">
-                  Your free {plan} plan ends in {days} {days === 1 ? 'day' : 'days'}. After that your practice moves to the free plan.
+                  Your free {plan} plan ends in {days} {days === 1 ? 'day' : 'days'}. Choose a plan to keep taking bookings with everything {plan} includes. Your profile and records stay either way.
                 </p>
                 <button
                   onClick={() => navigate('/dashboard/settings/subscription')}

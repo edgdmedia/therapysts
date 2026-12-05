@@ -204,7 +204,7 @@ export function SubscriptionSettingsPage() {
               {subscription.onTrial ? 'Your Starter trial: free' : `You're on ${PLAN_NAMES[subscription.subscriptionTier]} free`} until {formatDate(subscription.complimentaryUntil)} ({daysLeft(subscription.complimentaryUntil)} days left).
             </p>
             <p className="mt-1 text-xs font-medium text-emerald-800">
-              After that your practice moves to the free plan. Subscribe to a plan any time to keep what you have; you won't lose any data either way.
+              Subscribe to a plan before then to keep taking bookings with everything it includes. Your profile, clients and records stay either way; nothing is deleted.
             </p>
           </div>
         ) : null}
