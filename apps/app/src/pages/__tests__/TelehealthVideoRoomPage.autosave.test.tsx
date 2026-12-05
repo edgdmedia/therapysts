@@ -10,6 +10,7 @@ const postMock = vi.fn();
 const patchMock = vi.fn();
 
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: {
     get: (...args: unknown[]) => getMock(...args),
     // The room's join is refused (too early); postMock sees only note saves.

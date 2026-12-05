@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AppShell, useBrand } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
@@ -9,6 +9,8 @@ import { CLIENT_BOTTOM_NAV, CLIENT_NAV, clientSections } from './clientNav';
 import { activeNavKey } from './practiceNav';
 import { RouterLink } from './RouterLink';
 import { ClientAccountMenu } from './ClientAccountMenu';
+import { getBookingUrl, getSubdomainTenantSlug } from '../../utils/apiClient';
+import { loadClientPractices } from '../../pages/client/portal/allPractices';
 import { NotificationBell } from './NotificationBell';
 
 const HREFS = CLIENT_NAV.map((i) => i.href);
@@ -19,8 +21,11 @@ const HREFS = CLIENT_NAV.map((i) => i.href);
  * so the page can never claim both states at once (POR-06).
  */
 export function ClientShell({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, profile } = useAuth();
   if (!isAuthenticated) return <PortalSignIn />;
+  // Signed in for one practice on another's address: never show one practice's sessions under another's name.
+  const hostSlug = hostPracticeSlug();
+  if (hostSlug && profile?.tenantSlug && hostSlug !== profile.tenantSlug) return <MoveToPractice hostSlug={hostSlug} ownSlug={profile.tenantSlug} />;
   return (
     <PortalDataProvider>
       <ClientFrame>{children}</ClientFrame>
@@ -64,5 +69,30 @@ function ClientFrame({ children }: { children: ReactNode }) {
     >
       {children}
     </AppShell>
+  );
+}
+
+/** The practice of this address, when it is one of our subdomains (a custom domain has its own sign-in). */
+function hostPracticeSlug(): string | null {
+  const slug = getSubdomainTenantSlug();
+  return slug && !slug.includes('.') ? slug : null;
+}
+
+/** Into this practice's portal when the client is one here too; otherwise back to their own. */
+function MoveToPractice({ hostSlug, ownSlug }: { hostSlug: string; ownSlug: string }) {
+  const { switchClientPractice } = useAuth();
+  useEffect(() => {
+    // The new profile is cached, so the shell re-renders here; no reload, so no loop.
+    loadClientPractices()
+      .then((list) => {
+        const here = list.find((p) => p.slug === hostSlug);
+        return here ? switchClientPractice(here.profileId) : Promise.reject(new Error('not a client here'));
+      })
+      .catch(() => window.location.replace(`${getBookingUrl(ownSlug)}/portal`));
+  }, [hostSlug, ownSlug, switchClientPractice]);
+  return (
+    <p role="status" className="p-8 text-center text-[14px] text-[var(--desk-text-muted)]">
+      Opening your portal…
+    </p>
   );
 }

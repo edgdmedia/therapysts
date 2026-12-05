@@ -72,6 +72,8 @@ model Tenant {
   // "active", "past_due", "cancelled", or null before the first payment.
   subscriptionStatus        String?
   subscriptionRenewsAt      DateTime?
+  // The Starter trial (14 days, no card): once per practice, and once per owner across practices.
+  trialStartedAt            DateTime?
   // Lapse timeline (spec §5.4a). Day 0 is when a renewal failed or the paid
   // period ended after cancellation; the plan is kept through a grace period
   // and a notice period, and the practice moves to FREE at downgradeAt. Both
@@ -147,6 +149,8 @@ enum ComplimentaryReason {
   MIGRATION
   /// Olalekan's own practice. With a null complimentaryUntil, no end date.
   INTERNAL
+  /// The 14-day Starter trial (feedback #23), once per practice.
+  TRIAL
 }
 
 /// A platform-issued code that gives a practice a plan for free for a while,
@@ -1193,6 +1197,7 @@ model PractitionerProfile {
   offersInPerson            Boolean                   @default(false)
   acceptingClients          Boolean                   @default(true)
   faithIntegration          String?
+  otherSpecialties          String? // typed by the therapist, comma-separated; shown as chips beside the chosen ones
   supervisedBy              String? // shown for trainees, optional
   showPlatformExperience    Boolean                   @default(false) // D12 opt-in
   selfReportedYears         Int?

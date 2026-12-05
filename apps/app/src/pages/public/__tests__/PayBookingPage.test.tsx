@@ -6,6 +6,7 @@ import React from 'react';
 const apiGet = vi.fn();
 const apiPost = vi.fn();
 vi.mock('../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => apiGet(...a), post: (...a: unknown[]) => apiPost(...a) },
 }));
 const { PayBookingPage } = await import('../PayBookingPage');

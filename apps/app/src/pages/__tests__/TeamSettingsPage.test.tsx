@@ -23,6 +23,7 @@ vi.mock('../../context/AuthContext', () => ({
 }));
 
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: {
     get: vi.fn(),
     post: (...a: unknown[]) => apiPost(...a),

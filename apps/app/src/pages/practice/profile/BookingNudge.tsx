@@ -33,13 +33,13 @@ const STEPS = ['Set your hours', 'Add your services and fees', 'Connect your ban
  * the full dashboard and opens the set-up steps; "Not now" hides it on this
  * device. Plan details come from the entitlements response, never hard-coded.
  */
-export function BookingNudge({ published }: { published: boolean }) {
+export function BookingNudge({ published, saveFirst }: { published: boolean; saveFirst?: () => Promise<boolean> }) {
   const auth = useOptionalAuth();
   const tenantId = auth?.profile?.tenantId ?? undefined;
   const eligible = published && auth?.profile?.onboardingIntent === 'PROFILE';
   const plan = useEntitlements(eligible);
   const [dismissed, setDismissed] = useState(() => readDismissed(tenantId));
-  const { start, busy } = useStartBookingSetup();
+  const { start, busy } = useStartBookingSetup(saveFirst);
 
   if (!eligible || dismissed) return null;
 

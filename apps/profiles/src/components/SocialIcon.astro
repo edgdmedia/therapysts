@@ -1,0 +1,10 @@
+---
+// A link's platform icon, drawn from the shared shapes as elements (never set:html: §4.3).
+import { SOCIAL_ICONS } from '@therapysts/ui/src/brand/socialIcons';
+interface Props { platform: string; size?: number }
+const { platform, size = 18 } = Astro.props;
+const nodes = SOCIAL_ICONS[platform] ?? SOCIAL_ICONS.website;
+---
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {nodes.map(([Tag, attrs]) => <Tag {...attrs} />)}
+</svg>

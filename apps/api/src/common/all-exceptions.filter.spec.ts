@@ -76,6 +76,22 @@ describe('AllExceptionsFilter', () => {
     });
   });
 
+  it("answers the body parser's too-large error as a 413 in words, not a 500", () => {
+    // The shape raw-body throws (via http-errors) when a body passes the limit.
+    const tooLarge = Object.assign(new Error('request entity too large'), { status: 413, statusCode: 413, type: 'entity.too.large', expose: true });
+    const { host, status, json } = hostFor('PUT', '/v1/profiles/me/photo');
+    filter.catch(tooLarge, host);
+
+    expect(status).toHaveBeenCalledWith(413);
+    expect(json.mock.calls[0][0]).toEqual({ statusCode: 413, message: 'That is too large to upload. Choose a smaller file.' });
+  });
+
+  it('does not take a status from an ordinary error that happens to carry one', () => {
+    const { host, status } = hostFor();
+    filter.catch(Object.assign(new Error('upstream said 403'), { status: 403 }), host);
+    expect(status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
+  });
+
   it('preserves structured error payloads used by the auth flow', () => {
     const { host, json } = hostFor();
     filter.catch(

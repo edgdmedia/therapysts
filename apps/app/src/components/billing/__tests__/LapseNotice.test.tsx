@@ -5,6 +5,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../../tes
 const get = vi.fn();
 const post = vi.fn();
 vi.mock('../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) },
 }));
 const { LapseNotice } = await import('../LapseNotice');

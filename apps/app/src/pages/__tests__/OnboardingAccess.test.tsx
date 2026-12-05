@@ -5,6 +5,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../test/r
 
 const get = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a), post: vi.fn(), patch: vi.fn() },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
 }));

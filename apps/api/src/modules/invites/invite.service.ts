@@ -287,7 +287,7 @@ export class InviteService {
    */
   async queueComplimentaryEmails(now = new Date()) {
     const running = await this.prisma.tenant.findMany({
-      where: { complimentaryUntil: { gt: now }, complimentaryReason: { in: ['MIGRATION', 'INVITE_CODE'] } },
+      where: { complimentaryUntil: { gt: now }, complimentaryReason: { in: ['MIGRATION', 'INVITE_CODE', 'TRIAL'] } },
       select: { id: true, ...PLAN_SELECT },
     });
     let queued = 0;

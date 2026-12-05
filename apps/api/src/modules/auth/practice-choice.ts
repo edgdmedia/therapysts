@@ -28,6 +28,11 @@ export function signInOrder<T extends Candidate>(profiles: T[]): T[] {
   );
 }
 
+/** A login's client records: one per practice they see, verified and in an active practice. */
+export function clientPractices<T extends Candidate>(profiles: T[]): T[] {
+  return signInOrder(profiles).filter((p) => p.emailVerified && usable(p) && p.role === 'CLIENT');
+}
+
 /** Memberships the switcher offers: working, verified staff ones in active practices. */
 export function switchable<T extends Candidate>(profiles: T[]): T[] {
   return signInOrder(profiles).filter((p) => p.emailVerified && usable(p) && p.role !== 'CLIENT');

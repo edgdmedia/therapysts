@@ -3,7 +3,7 @@ import { ConsentNotice, consentComplete, useConsentNotice, type GivenConsent } f
 import { Link, useNavigate } from 'react-router-dom';
 import { AtSign, Check, Lock, Mail, User, X } from 'lucide-react';
 import { AuthSplitShell } from '../../components/AuthSplitShell';
-import { AuthField, authInputCls } from '../../components/AuthField';
+import { AuthField, RevealToggle, authInputCls } from '../../components/AuthField';
 import { LEGAL_URLS } from '../../utils/legal';
 import { api } from '../../utils/apiClient';
 import { PROFILE_PUBLIC_ORIGIN } from '../../config/domains';
@@ -45,9 +45,12 @@ export function ProfileSignupPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState('');
-  const [handle, setHandle] = useState('');
-  const [handleEdited, setHandleEdited] = useState(false);
+  // ?handle= comes from a profile not-found page's "Claim this address"; the API still checks it.
+  const [claimed] = useState(() => (new URLSearchParams(window.location.search).get('handle') ?? '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30));
+  const [handle, setHandle] = useState(claimed);
+  const [handleEdited, setHandleEdited] = useState(Boolean(claimed));
   const [kind, setKind] = useState('');
   const [templateKey, setTemplateKey] = useState('');
   const [agreed, setAgreed] = useState(false);
@@ -125,6 +128,7 @@ export function ProfileSignupPage() {
   return (
     <AuthSplitShell
       variant="signup"
+      homeHref={PROFILE_PUBLIC_ORIGIN}
       headline="A professional profile in ten minutes. Free."
       tagline="One link that tells clients who you are, how you work and how to reach you. When you're ready, the same account runs your whole practice."
       footer="Free forever for your profile · No card needed"
@@ -152,8 +156,8 @@ export function ProfileSignupPage() {
         </AuthField>
 
         <div>
-          <AuthField label="Password" icon={<Lock size={16} className="text-[var(--desk-text-subtle)]" aria-hidden />}>
-            <input aria-label="Password" type="password" autoComplete="new-password" className={authInputCls} value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <AuthField label="Password" icon={<Lock size={16} className="text-[var(--desk-text-subtle)]" aria-hidden />} trailing={<RevealToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}>
+            <input aria-label="Password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" className={authInputCls} value={password} onChange={(e) => setPassword(e.target.value)} required />
           </AuthField>
           <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1" aria-label="Password rules">
             {PASSWORD_RULES.map((r) => {

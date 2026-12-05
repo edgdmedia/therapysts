@@ -54,6 +54,7 @@ const TEXT_LIMITS = {
   credentialsText: 1000,
   city: 80,
   faithIntegration: 300,
+  otherSpecialties: 300,
   supervisedBy: 120,
   selfReportedClientsBucket: 20,
   feeRangeText: 120,
@@ -181,7 +182,10 @@ export class PractitionerProfileService {
   /** The signed-in user's own profile, drafts included, or null before they have one. */
   async getOwn(userId: bigint) {
     const profile = await this.prisma.practitionerProfile.findUnique({ where: { userId }, include: OWN_PROFILE_INCLUDE });
-    return profile ? { ...profile, socialLinks: readSocialLinks(profile.socialLinks) } : null;
+    if (!profile) return null;
+    // The editor previews the photo; without R2's public address set, there is nothing to show.
+    const photoUrl = profile.photoKey && this.storage.configured('public') ? this.storage.publicUrl(profile.photoKey) : null;
+    return { ...profile, socialLinks: readSocialLinks(profile.socialLinks), photoUrl };
   }
 
   /**

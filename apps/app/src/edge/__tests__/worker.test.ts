@@ -22,6 +22,19 @@ describe('app worker', () => {
     expect(paths).toEqual(expect.arrayContaining(['/', '/pricing', '/profiles', '/_astro/*', '/home/*', '/themes.css']));
   });
 
+  it('keeps the service worker from answering the Desk pages with the app shell', () => {
+    // A returning visitor's service worker answered /profiles with index.html: the app's 404.
+    const config = readFileSync(resolve(__dirname, '../../../wrangler.jsonc'), 'utf8');
+    const pages = (JSON.parse(config.match(/"run_worker_first":\s*(\[[^\]]*\])/)![1]) as string[]).filter(
+      (p) => !p.includes('*') && !p.includes('.'),
+    );
+    const vite = readFileSync(resolve(__dirname, '../../../vite.config.ts'), 'utf8');
+    const denylist = [...vite.match(/navigateFallbackDenylist:\s*\[(.*)\]/)![1].matchAll(/\/(\^[^,]*?\$)\//g)].map(
+      (m) => new RegExp(m[1]),
+    );
+    for (const page of pages) expect(denylist.some((re) => re.test(page)), page).toBe(true);
+  });
+
   it('serves /index.html itself, so the service worker caches the app shell', () => {
     // auto-trailing-slash redirects /index.html to /, which is the Desk home here.
     const config = readFileSync(resolve(__dirname, '../../../wrangler.jsonc'), 'utf8');

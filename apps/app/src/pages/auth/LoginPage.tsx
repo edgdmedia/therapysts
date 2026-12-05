@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Loader2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AuthSplitShell } from '../../components/AuthSplitShell';
-import { AuthField, authInputCls } from '../../components/AuthField';
+import { AuthField, RevealToggle, authInputCls } from '../../components/AuthField';
 import { api } from '../../utils/apiClient';
 import { onboardingDraftKey } from '../../utils/onboardingDraft';
 import { resolveReturnTo } from '../../utils/returnTo';
@@ -117,20 +117,7 @@ export function LoginPage() {
                 Forgot password?
               </Link>
             }
-            trailing={
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="flex-none text-[var(--desk-text-subtle)] hover:text-[var(--desk-text-body)] cursor-pointer"
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-[17px] w-[17px]" strokeWidth={2} />
-                ) : (
-                  <Eye className="h-[17px] w-[17px]" strokeWidth={2} />
-                )}
-              </button>
-            }
+            trailing={<RevealToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
           >
             <input
               type={showPassword ? 'text' : 'password'}

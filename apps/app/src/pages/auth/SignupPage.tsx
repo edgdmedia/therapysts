@@ -5,7 +5,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowRight, Building, Check, Lock, Mail, Sparkles, User, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AuthSplitShell } from '../../components/AuthSplitShell';
-import { AuthField, authInputCls } from '../../components/AuthField';
+import { AuthField, RevealToggle, authInputCls } from '../../components/AuthField';
 import { LEGAL_URLS } from '../../utils/legal';
 import { api } from '../../utils/apiClient';
 
@@ -231,16 +231,7 @@ export function SignupPage() {
         <AuthField
           label="Password"
           icon={<Lock className="h-[17px] w-[17px] text-[var(--desk-text-subtle)] flex-none" strokeWidth={2} />}
-          trailing={
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="flex-none text-[var(--desk-text-subtle)] hover:text-[var(--desk-text-body)] cursor-pointer"
-              aria-label="Toggle password visibility"
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          }
+          trailing={<RevealToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
         >
           <input
             type={showPassword ? 'text' : 'password'}
@@ -351,6 +342,10 @@ export function SignupPage() {
           Log in
         </Link>
       </div>
+      <p className="mt-2 text-[12.5px] text-[var(--desk-text-muted)] text-center">
+        Just want a page clients can find?{' '}
+        <Link to="/signup?intent=profile" className="font-semibold underline">Create a free profile instead</Link>
+      </p>
     </AuthSplitShell>
   );
 }

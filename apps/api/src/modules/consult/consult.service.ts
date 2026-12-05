@@ -1,3 +1,5 @@
+import { logoUrlFor } from '../../common/logo-url';
+import { clientPractices } from '../auth/practice-choice';
 import { offeringByService, offeringTherapists, offers, setOfferingTherapists } from './service-therapists';
 import { TAKEN, busyElsewhere, clashes, holdDiary, personProfiles } from './across-practices';
 import { ConsentService, type GivenConsent } from '../consent/consent.service';
@@ -2283,6 +2285,34 @@ export class ConsultService {
       endsAt: updated.availability.endsAt.toISOString(),
       status: updated.status,
     };
+  }
+
+  /**
+   * One login can be a client at several practices. This lists each, with
+   * only the times of upcoming sessions: notes, recaps and payment details
+   * stay inside that practice's own portal.
+   */
+  async getClientPortalEverywhere(userId: bigint, currentProfileId: bigint | null) {
+    const profiles = clientPractices(
+      await this.prisma.profile.findMany({ where: { userId, role: 'CLIENT' }, include: { tenant: { select: { id: true, name: true, slug: true, logoUrl: true, isActive: true } } } }),
+    );
+    return Promise.all(
+      profiles.map(async (p) => ({
+        profileId: p.id.toString(),
+        name: p.tenant.name,
+        slug: p.tenant.slug,
+        logoUrl: logoUrlFor(p.tenant),
+        current: currentProfileId !== null && p.id === currentProfileId,
+        upcoming: (await this.getClientPortal(p.tenantId, p.id)).upcoming.map((b) => ({
+          id: b.id,
+          serviceTitle: b.serviceTitle,
+          therapistName: b.therapistName,
+          startsAt: b.startsAt,
+          endsAt: b.endsAt,
+          status: b.status,
+        })),
+      })),
+    );
   }
 
   async getClientPortal(tenantId: bigint, profileId: bigint) {

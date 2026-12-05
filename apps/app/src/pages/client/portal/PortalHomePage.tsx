@@ -12,6 +12,7 @@ import { usePortalData, type PortalSession } from './PortalDataContext';
 import { formatDay, formatTimeRange } from './portalFormat';
 import { DateTile } from './DateTile';
 import { BookSessionButton } from './BookSessionButton';
+import { AllPracticesCard } from './AllPracticesCard';
 
 /** POR-03: the portal's front page — greeting, tiles, next session, what is due. */
 export function PortalHomePage() {
@@ -40,6 +41,7 @@ export function PortalHomePage() {
         header={<PageHeader eyebrow={brand.name} title={`Hello, ${firstName}`} actions={<BookSessionButton />} />}
         aside={
           <>
+            <AllPracticesCard />
             {comingUp.length ? (
               <Card padding="p-5" className="space-y-2">
                 <span className="text-[9px] font-black tracking-[0.22em] uppercase text-[var(--desk-text-subtle)] block">COMING UP</span>

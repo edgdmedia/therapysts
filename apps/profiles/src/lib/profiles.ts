@@ -29,6 +29,8 @@ export interface PublicProfile {
   offersInPerson: boolean;
   acceptingClients: boolean;
   faithIntegration: string | null;
+  /** Typed by the therapist; absent from older API responses. */
+  otherSpecialties?: string[];
   yearsInPractice: number | null;
   feeRangeText: string | null;
   bookingMode: 'NONE' | 'DESK' | 'EXTERNAL';
@@ -60,6 +62,17 @@ export type ProfileLookup =
   | { kind: 'missing' };
 
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+
+/** Whether `value` has the shape of a profile address (§6.2); the API decides if it is free. */
+export function isHandle(value: string): boolean {
+  return HANDLE.test(value);
+}
+
+/** Profile-first signup (§6.8), carrying ?handle= only when it has the shape of an address. */
+export function joinUrl(appOrigin: string, handle: string | null): string {
+  const claim = handle?.toLowerCase() ?? '';
+  return `${appOrigin}/signup?intent=profile${isHandle(claim) ? `&handle=${claim}` : ''}`;
+}
 
 /**
  * Read one profile from the public API. No cookies, no Authorization, no

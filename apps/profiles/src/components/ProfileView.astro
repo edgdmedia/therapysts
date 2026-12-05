@@ -18,6 +18,7 @@ import { initialsOf, layoutOf } from '../lib/layout';
 import wordmark from '@therapysts/ui/src/brand/therapysts/logos/therapysts-wordmark.min.svg?url';
 import wordmarkOnDark from '@therapysts/ui/src/brand/therapysts/logos/therapysts-wordmark-on-dark.min.svg?url';
 import { profileTheme } from '@therapysts/ui/src/brand/profileThemes';
+import SocialIcon from './SocialIcon.astro';
 import { PRACTICE_LOCAL_ATTR, type PracticeReviews } from '../lib/practice-host';
 
 interface Props {
@@ -55,6 +56,7 @@ const years = (y: { startYear: number | null; endYear: number | null }) =>
   y.startYear ? `${y.startYear}–${y.endYear ?? 'now'}` : y.endYear ? String(y.endYear) : '';
 const primary = p.specialties.filter((t) => t.primary);
 const others = p.specialties.filter((t) => !t.primary);
+const typed = p.otherSpecialties ?? [];
 const hasFacts = p.populations.length > 0 || p.faithIntegration || p.languages.length > 0 || p.yearsInPractice !== null;
 // §6.9 per-place consent: show each place and whether it takes online bookings.
 // Only shown in DESK mode, since places are only relevant for desk booking.
@@ -130,11 +132,11 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
           </section>
         )}
 
-        {p.specialties.length > 0 && (
+        {(p.specialties.length > 0 || typed.length > 0) && (
           <section aria-labelledby="specialties">
             <h2 id="specialties">Specialties</h2>
             {primary.length > 0 && <ul class="chips">{primary.map((t) => <li class="primary">{t.label}</li>)}</ul>}
-            {others.length > 0 && <ul class="chips">{others.map((t) => <li>{t.label}</li>)}</ul>}
+            {(others.length > 0 || typed.length > 0) && <ul class="chips">{others.map((t) => <li>{t.label}</li>)}{typed.map((t) => <li>{t}</li>)}</ul>}
           </section>
         )}
 
@@ -214,7 +216,7 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
               <h2 id="contact">Contact</h2>
               <ul class="links">
                 {p.contactEmail && <li><a href={`mailto:${p.contactEmail}`}>{p.contactEmail}</a></li>}
-                {social.map((l) => <li><a href={l.url} rel="noopener nofollow me" data-platform={l.platform}>{l.label}</a></li>)}
+                {social.map((l) => <li><a class="link-with-icon" href={l.url} rel="noopener nofollow me" data-platform={l.platform}><SocialIcon platform={l.platform} /><span>{l.label}</span></a></li>)}
               </ul>
             </section>
           )}

@@ -37,6 +37,7 @@ function setup() {
     put: vi.fn(),
     remove: vi.fn(),
     get: vi.fn().mockResolvedValue(null),
+    publicUrl: vi.fn((key: string) => `https://media.test/${key}`),
   };
   const entitlements: any = { assertProfile: vi.fn().mockResolvedValue(undefined), forProfile: vi.fn() };
   return {
@@ -436,6 +437,12 @@ describe('PractitionerProfileService', () => {
       expect(key).toMatch(/^profiles\/1\/photo-[0-9a-f]{16}\.png$/);
       expect(prisma.practitionerProfile.update).toHaveBeenCalledWith({ where: { userId: ME }, data: { photoKey: key } });
       expect(storage.remove).toHaveBeenCalledWith('public', 'profiles/1/photo-old.png');
+    });
+
+    it("gives the editor the photo's public address to preview", async () => {
+      const { service, prisma } = setup();
+      ownProfile(prisma, { photoKey: 'profiles/1/photo-a.png' });
+      expect((await service.getOwn(ME))?.photoUrl).toBe('https://media.test/profiles/1/photo-a.png');
     });
 
     it('refuses something that is not a real image', async () => {

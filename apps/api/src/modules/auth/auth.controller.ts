@@ -316,6 +316,18 @@ export class AuthController {
   }
 
   @Permissions('any.authenticated')
+  @Post('switch/client')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: "Move to my portal at another practice where I'm a client, without signing in again" })
+  async switchClientPractice(@Req() req: any, @Body() dto: { profileId?: unknown }, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.switchClientPractice(BigInt(req.user.userId), dto?.profileId, req.user.sessionId, deviceOf(req));
+    const csrfToken = this.setSessionCookies(res, result.accessToken, result.refreshToken);
+    return { profile: result.profile, csrfToken };
+  }
+
+  @Permissions('any.authenticated')
   @Get('sessions')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('access-token')

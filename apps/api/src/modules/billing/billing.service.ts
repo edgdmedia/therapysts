@@ -24,6 +24,7 @@ import { appOrigin } from '../../common/origins';
 import {
   canHoldStaff,
   effectiveTier,
+  onFreePlan,
   PLAN_SELECT,
   PRACTICE_ENTITLEMENTS,
   platformFeeKobo,
@@ -33,6 +34,9 @@ import {
 import { SubscriptionLapseService } from './subscription-lapse.service';
 import { complimentaryPrefix } from '../invites/complimentary-emails';
 import { countMonthlyBookings } from '../consult/booking-limits';
+
+/** How long the Starter trial runs. */
+export const TRIAL_DAYS = 14;
 
 @Injectable()
 export class BillingService {
@@ -102,6 +106,9 @@ export class BillingService {
       subscriptionStatus: tenant.subscriptionStatus ?? 'unpaid',
       // Set while the plan comes from an invite code; it ends on this date.
       complimentaryUntil: tenant.complimentaryUntil?.toISOString() ?? null,
+      onTrial: tenant.complimentaryReason === 'TRIAL' && Boolean(tenant.complimentaryUntil),
+      // The Starter trial is offered on the free plan, once per practice.
+      trialAvailable: onFreePlan(tenant) && !tenant.trialStartedAt,
       nextChargeAmount: plan ? formatNaira(plan.amountKobo) : '₦0',
       nextBillingDate: tenant.subscriptionRenewsAt
         ? new Intl.DateTimeFormat('en-GB', {
@@ -111,6 +118,30 @@ export class BillingService {
           }).format(tenant.subscriptionRenewsAt)
         : null,
     };
+  }
+
+  /**
+   * Feedback #23: Starter for 14 days, no card. It is a complimentary plan,
+   * so entitlements, the reminder emails and the move back to Free when it
+   * ends (expireComplimentary) are the ones invite codes already use. The
+   * free profile keeps working afterwards. Once per practice, and once per
+   * owner, so a new practice does not mean a new trial.
+   */
+  async startTrial(tenantId: bigint, userId: bigint, now = new Date()) {
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { ...PLAN_SELECT, trialStartedAt: true } });
+    if (!tenant) throw new NotFoundException('Practice tenant not found');
+    if (!onFreePlan(tenant, now)) throw new BadRequestException('Your practice is already on a paid plan.');
+    const used =
+      tenant.trialStartedAt ||
+      (await this.prisma.tenant.count({ where: { trialStartedAt: { not: null }, profiles: { some: { userId, role: 'OWNER' } } } }));
+    if (used) throw new BadRequestException('The free Starter trial has already been used. Subscribe to keep Starter.');
+
+    const until = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+    await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: { subscriptionTier: 'STARTER', complimentaryReason: 'TRIAL', complimentaryUntil: until, trialStartedAt: now, subscriptionLapsedAt: null, downgradeAt: null },
+    });
+    return { subscriptionTier: 'STARTER' as const, complimentaryUntil: until.toISOString() };
   }
 
   async getBillingSummary(tenantId: bigint) {

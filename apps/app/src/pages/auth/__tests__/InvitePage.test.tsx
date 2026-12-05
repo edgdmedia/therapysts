@@ -15,6 +15,7 @@ const claimInvite = vi.fn();
 const apiGet = vi.fn();
 
 vi.mock('../../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { get: (...args: unknown[]) => apiGet(...args) },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
 }));

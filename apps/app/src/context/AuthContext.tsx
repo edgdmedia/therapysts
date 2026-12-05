@@ -66,6 +66,8 @@ interface AuthContextValue {
   switchToPractice: () => Promise<AuthProfile>;
   /** One of my practices → another of them (the practice switcher). */
   switchPractice: (profileId: string) => Promise<AuthProfile>;
+  /** Into this login's client record at another practice. */
+  switchClientPractice: (profileId: string) => Promise<AuthProfile>;
 }
 
 export interface RegisterResult {
@@ -239,6 +241,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.profile;
   }, []);
 
+  const switchClientPractice = useCallback(async (profileId: string) => {
+    const res = await api.post<{ profile: AuthProfile }>('/v1/auth/switch/client', { profileId });
+    setProfile(res.profile);
+    cacheProfile(res.profile);
+    return res.profile;
+  }, []);
+
   const refreshProfile = useCallback(async () => {
     const p = await api.get<AuthProfile>('/v1/auth/status');
     setProfile(p);
@@ -269,6 +278,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         switchToAdmin,
         switchToPractice,
         switchPractice,
+        switchClientPractice,
       }}
     >
       {children}

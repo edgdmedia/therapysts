@@ -5,6 +5,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../test/r
 const post = vi.fn();
 const del = vi.fn();
 vi.mock('../../utils/apiClient', () => ({
+  getSubdomainTenantSlug: () => null,
   api: { post: (...a: unknown[]) => post(...a), delete: (...a: unknown[]) => del(...a) },
 }));
 const { ComplimentaryPlanForm, describePlan } = await import('../admin/ComplimentaryPlanForm');

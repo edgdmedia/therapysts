@@ -167,6 +167,12 @@ h1,h2,p{margin:0}
 .wrap>.card{margin-top:24px}
 .notice-page{display:flex;flex-direction:column;gap:14px}
 .notice-page h1{font-size:28px}
+.link-with-icon{display:inline-flex;align-items:center;gap:8px}
+.link-with-icon svg{flex-shrink:0;color:var(--accent)}
+.notice-options{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:6px}
+.notice-options section{border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:8px}
+.notice-options h2{font-size:18px;margin:0}
+.notice-options p{margin:0}
 .report.card{margin-top:24px}
 
 /* Home pages (ProfilesHome, DeskHome): the design system's landing pattern
@@ -258,12 +264,81 @@ h1,h2,p{margin:0}
 .mock-card{width:320px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:0 24px 60px rgba(15,27,51,.10);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-bottom:24px}
 .mock-band{display:block;width:100%;height:8px;background:var(--accent)}
 .mock-photo{display:block;width:96px;height:96px;object-fit:cover;border-radius:999px;background:var(--soft);margin-top:20px}
+.mock-avatar{display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:999px;background:var(--soft);color:var(--accent);font-weight:800;font-size:32px;letter-spacing:-.02em;margin-top:20px}
 .mock-name{font-family:var(--font-head);font-size:20px;font-weight:560;font-variation-settings:'SOFT' 100,'WONK' 0}
 .mock-kind{font-size:14px;color:var(--muted)}
 .mock-line{font-size:15px;line-height:1.5;padding:0 20px}
 .mock-chips{display:flex;gap:6px}
 .mock-chips span{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:var(--soft)}
 .mock-btn{margin-top:6px;width:calc(100% - 40px);height:46px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+
+/* The sample-profile carousel on the home (ITEM 3). Four cards are stacked in
+   one grid cell and a slow CSS animation fades them in turn. Dots and arrows
+   are labels for hidden radio inputs, so a visitor can choose a profile and
+   stop the fade without a script (§4.3). Hovering or focusing the carousel
+   pauses the fade, and prefers-reduced-motion turns it off. */
+.sample-carousel{position:relative;display:grid;width:320px;max-width:100%;margin:0 auto}
+.sample-carousel>.mock-card{grid-area:1/1;opacity:0;visibility:hidden;animation:sample-fade 20s infinite}
+/* Negative delays start every card mid-cycle, so the first is fully shown at load (axe measures contrast then) and each next card fades in as the last fades out. */
+.sample-carousel>.mock-card:nth-of-type(2){animation-delay:-15s}
+.sample-carousel>.mock-card:nth-of-type(3){animation-delay:-10s}
+.sample-carousel>.mock-card:nth-of-type(4){animation-delay:-5s}
+.sample-carousel:hover>.mock-card,
+.sample-carousel:focus-within>.mock-card{animation-play-state:paused}
+/* visibility moves with opacity, so a screen reader reads only the card on show. */
+@keyframes sample-fade{0%,22%{opacity:1;visibility:visible}25%,97%{opacity:0;visibility:hidden}100%{opacity:1;visibility:visible}}
+
+/* The radios stay focusable for the keyboard but are visually out of the way. */
+.carousel-radio{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none;clip-path:inset(50%)}
+
+/* A checked radio stops the fade and shows the card it names. */
+.sample-carousel:has(.carousel-radio:checked)>.mock-card{animation:none;opacity:0;visibility:hidden}
+.sample-carousel:has(#sample-slide-0:checked)>#car-slide-0,
+.sample-carousel:has(#sample-slide-1:checked)>#car-slide-1,
+.sample-carousel:has(#sample-slide-2:checked)>#car-slide-2,
+.sample-carousel:has(#sample-slide-3:checked)>#car-slide-3{opacity:1;visibility:visible}
+
+/* Dots under the card follow the fade; a checked radio pins the active one. */
+.carousel-dots{grid-area:2/1;justify-self:center;display:flex;gap:7px;padding:14px 0 4px}
+.carousel-dot{width:8px;height:8px;border-radius:999px;background:var(--border);cursor:pointer;animation:sample-dot 20s infinite}
+.carousel-dot:nth-child(2){animation-delay:-15s}
+.carousel-dot:nth-child(3){animation-delay:-10s}
+.carousel-dot:nth-child(4){animation-delay:-5s}
+@keyframes sample-dot{0%,22%{background:var(--accent);transform:scale(1.25)}25%,100%{background:var(--border);transform:scale(1)}}
+.sample-carousel:hover .carousel-dot,
+.sample-carousel:focus-within .carousel-dot{animation-play-state:paused}
+.sample-carousel:has(.carousel-radio:checked) .carousel-dot{animation:none;background:var(--border);transform:none}
+.sample-carousel:has(#sample-slide-0:checked) .carousel-dot:nth-child(1),
+.sample-carousel:has(#sample-slide-1:checked) .carousel-dot:nth-child(2),
+.sample-carousel:has(#sample-slide-2:checked) .carousel-dot:nth-child(3),
+.sample-carousel:has(#sample-slide-3:checked) .carousel-dot:nth-child(4){background:var(--accent);transform:scale(1.25)}
+/* The radios are visually hidden; show their focus on the matching dot. */
+#sample-slide-0:focus-visible~.carousel-dots .carousel-dot:nth-child(1),
+#sample-slide-1:focus-visible~.carousel-dots .carousel-dot:nth-child(2),
+#sample-slide-2:focus-visible~.carousel-dots .carousel-dot:nth-child(3),
+#sample-slide-3:focus-visible~.carousel-dots .carousel-dot:nth-child(4){outline:3px solid var(--accent);outline-offset:3px}
+
+/* Prev/next: only the pair for the checked radio shows. Before a choice the
+   fade is moving, so arrows could not know their neighbours; the dots start it.
+   The arrows sit level with the photo, where the card is empty on both sides,
+   so they never cover the bio. */
+.carousel-controls{grid-area:1/1;align-self:start;margin-top:56px;display:grid;z-index:2;pointer-events:none}
+.carousel-controls-state{grid-area:1/1;display:none;justify-content:space-between;width:100%;padding:0 6px}
+.sample-carousel:has(#sample-slide-0:checked) .carousel-controls-state:nth-child(1),
+.sample-carousel:has(#sample-slide-1:checked) .carousel-controls-state:nth-child(2),
+.sample-carousel:has(#sample-slide-2:checked) .carousel-controls-state:nth-child(3),
+.sample-carousel:has(#sample-slide-3:checked) .carousel-controls-state:nth-child(4){display:flex}
+.carousel-arrow{pointer-events:auto;width:36px;height:36px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(15,27,51,.12);cursor:pointer}
+.carousel-arrow:hover{background:var(--soft)}
+
+@media (prefers-reduced-motion:reduce){
+  .sample-carousel>.mock-card,
+  .carousel-dot{animation:none}
+  /* Show the first card and its dot until a radio is chosen. */
+  .sample-carousel:not(:has(.carousel-radio:checked))>#car-slide-0{opacity:1;visibility:visible}
+  .sample-carousel:not(:has(.carousel-radio:checked)) .carousel-dot:nth-child(1){background:var(--accent);transform:scale(1.25)}
+}
+
 .hero-dash{flex:1;display:flex;color:var(--text);border-radius:24px;overflow:hidden;border:1px solid var(--border);box-shadow:0 24px 60px rgba(15,27,51,.12);background:var(--ds-bg-alt,#F7FAFE)}
 .hero-dash-side{width:84px;flex-shrink:0;background:#16264A;padding:16px 10px;display:flex;flex-direction:column;gap:10px;color:#8FB6EC;align-items:stretch}
 .hero-dash-side svg{align-self:center}

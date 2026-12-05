@@ -68,6 +68,8 @@ export interface OwnProfile {
   displayName: string;
   pronouns: string | null;
   photoKey: string | null;
+  /** Where the photo is served (R2's public address); null with no photo. */
+  photoUrl?: string | null;
   headline: string | null;
   about: string | null;
   approach: string | null;
@@ -78,6 +80,9 @@ export interface OwnProfile {
   offersInPerson: boolean;
   acceptingClients: boolean;
   faithIntegration: string | null;
+  bookingMode?: 'NONE' | 'DESK' | 'EXTERNAL';
+  /** Comma-separated specialties the therapist typed. */
+  otherSpecialties?: string | null;
   supervisedBy: string | null;
   showPlatformExperience: boolean;
   selfReportedYears: number | null;

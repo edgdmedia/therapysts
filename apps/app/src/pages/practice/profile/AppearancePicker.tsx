@@ -314,8 +314,9 @@ function ProfilePreview({
   const line = headline || 'Your headline appears here.';
 
   return (
-    <div className="mx-auto w-[240px] overflow-hidden rounded-[26px] border-[6px] border-[var(--desk-text)]" style={{ background: c.background, color: c.text }}>
-      <div className="h-[330px] overflow-hidden">
+    // Fills the device width it is shown at (ScaledPreview); a centred column on wide screens, as the public page.
+    <div className="min-h-full w-full" style={{ background: c.background, color: c.text }}>
+      <div className="mx-auto max-w-[560px]">
         {layout === 'classic' && (
           <div className="flex flex-col items-center gap-1.5 px-4 py-5 text-center" style={{ background: c.surface }}>
             <span className="h-[64px] w-[64px] rounded-full" style={{ background: c.soft }} />
@@ -445,7 +446,8 @@ export function AppearancePicker({
       </div>
       <ScaledPreview
         width={1180}
-        minHeight={400}
+        minHeight={460}
+        initialDevice="phone"
         showDeviceSwitch={true}
         showFullScreen={true}
         fullScreenLabel="View full profile"

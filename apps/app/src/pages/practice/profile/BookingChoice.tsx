@@ -28,10 +28,10 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Somet
  * is recommended; it can only be chosen once the practice can take bookings,
  * and until then offers the set-up instead.
  */
-export function BookingChoice() {
+export function BookingChoice({ saveFirst }: { saveFirst?: () => Promise<boolean> } = {}) {
   const toast = useToast();
   const name = useId();
-  const { start, busy: starting } = useStartBookingSetup();
+  const { start, busy: starting } = useStartBookingSetup(saveFirst);
   const [info, setInfo] = useState<BookingInfo | null>(null);
   const [mode, setMode] = useState<BookingMode>('DESK');
   const [link, setLink] = useState('');

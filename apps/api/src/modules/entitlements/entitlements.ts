@@ -156,6 +156,11 @@ export function complimentaryActive(tenant: Omit<PlanFields, 'subscriptionTier' 
  * (active, or lapsing through the §5.4a timeline) or a complimentary plan in
  * force; otherwise it is FREE. Empty or unknown → FREE.
  */
+/** On the free plan: no subscription and no complimentary plan in force (where the Starter trial is offered). */
+export function onFreePlan(tenant: PlanFields | null | undefined, now: Date = new Date()): boolean {
+  return effectiveTier(tenant, now) === 'FREE';
+}
+
 export function effectiveTier(tenant: PlanFields | null | undefined, now: Date = new Date()): Tier {
   if (!tenant) return 'FREE';
   const tier = storedTier(tenant);
