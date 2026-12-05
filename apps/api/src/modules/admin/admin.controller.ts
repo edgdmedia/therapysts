@@ -218,10 +218,11 @@ export class AdminController {
 
   @Patch('assessment-instruments/:key')
   @UseGuards(PlatformAdminGuard)
-  @ApiOperation({ summary: "Replace an instrument's definition (new version) or change its status" })
-  async updateInstrument(@Param('key') key: string, @Body() dto: { definition?: unknown; status?: string }) {
+  @ApiOperation({ summary: "Replace an instrument's definition (new version), change its status, or set it Free or Premium" })
+  async updateInstrument(@Param('key') key: string, @Body() dto: { definition?: unknown; status?: string; access?: string }) {
     let result = dto?.definition !== undefined ? await this.instruments.update(key, dto.definition) : null;
     if (dto?.status) result = await this.instruments.setStatus(key, dto.status);
+    if (dto?.access) result = await this.instruments.setAccess(key, dto.access);
     if (!result) throw new NotFoundException('Nothing to change');
     return result;
   }

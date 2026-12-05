@@ -7,7 +7,7 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../test/r
 const post = vi.fn();
 const get = vi.fn(async (..._a: unknown[]) => ({
   tier: 'FREE', tierName: 'Free', upgradeTo: 'STARTER', upgradeToName: 'Starter',
-  entitlements: { monthlyBookingLimit: 10, platformFeeBps: 500, bankTransferPayments: false, customDomain: false, staffInviteRoles: [], assessmentRank: 0, googleCalendarSync: false },
+  entitlements: { monthlyBookingLimit: 10, platformFeeBps: 500, bankTransferPayments: false, customDomain: false, staffInviteRoles: [], desk: true, premiumAssessments: 0, googleCalendarSync: false },
   requiredTiers: {}, usage: { bookingsThisMonth: 0, bookingLimitReached: false },
 }));
 vi.mock('../../utils/apiClient', async (importOriginal) => {

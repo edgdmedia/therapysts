@@ -94,7 +94,7 @@ Professions a profile can be set up for: counsellor, psychotherapist, psychologi
 - Staff can book for a client, book several sessions at once (all or none), and change what was booked (any extra price becomes a balance the client owes).
 - Send a client a payment link; record a balance as paid at the practice, or waive it.
 - Money goes straight to the practice's own bank account (Paystack split payouts; Nigerian bank account name checked automatically).
-- When Free or Starter practices reach their monthly bookings, the booking page says "Fully booked this month", not an error.
+- When a Starter practice reaches its monthly bookings, the booking page says "Fully booked this month", not an error. A practice without Desk says it isn't taking online bookings.
 
 ## 6. Sessions and clinical work
 
@@ -118,8 +118,9 @@ Professions a profile can be set up for: counsellor, psychotherapist, psychologi
 - Submissions to review in one list.
 
 **Assessments (auto-scored questionnaires)**
-- Every plan: PHQ-9 (depression), GAD-7 (anxiety), DAR-5 (anger), RSES (self-esteem).
-- Pro and Clinic: PCL-5 (PTSD), DASS-21 (depression, anxiety and stress), BPAQ (aggression).
+- Each assessment is **Free** or **Premium**, set by Therapysts. Premium is for ones we pay a licence for, or that need extra work behind them.
+- Free assessments, on every plan with Desk: PHQ-9 (depression), GAD-7 (anxiety), PCL-5 (PTSD), DASS-21 (depression, anxiety and stress), BPAQ (aggression), DAR-5 (anger), RSES (self-esteem). All of today's assessments are Free.
+- Premium: Starter may switch on 2; Pro and Clinic have them all. None yet.
 - Practices can build their own questionnaires and check the scoring before using them.
 - Send an assessment to a client by email; scores are kept over time.
 
@@ -192,28 +193,31 @@ Clients get an account when they book, or when the practice invites them.
 - See and sign out signed-in devices; sign out everywhere.
 - Email verification and password reset.
 - Clients give consent for their health information to be recorded, and where it is stored, when they book.
-- A practice can close its account; its records are kept for the required period, then erased.
+- A therapist can delete their account from Account settings. Their profile and sign-in go; a practice they own closes with it (subscription cancelled, records kept for 30 days, then erased).
 
 ## 10. Plans and prices (monthly, in naira)
 
 | | **Free** | **Starter** | **Pro** | **Clinic** |
 |---|---|---|---|---|
 | Price | ₦0 | ₦5,000 | ₦15,000 | ₦45,000 |
-| Public profile | ✓ | ✓ | ✓ | ✓ |
-| Bookings a month | 10 | 30 | Unlimited | Unlimited |
-| Fee on online payments | 5% | None | None | None |
-| Card payments (Paystack) | ✓ | ✓ | ✓ | ✓ |
+| Public profile, contact and booking links | ✓ | ✓ | ✓ | ✓ |
+| Desk (bookings, clients, calendar, notes) | — | ✓ | ✓ | ✓ |
+| Bookings a month | — | 20 | Unlimited | Unlimited |
+| Fee on online payments | — | None | None | None |
+| Card payments (Paystack) | — | ✓ | ✓ | ✓ |
 | Bank-transfer payments | — | ✓ | ✓ | ✓ |
-| Video sessions in the browser | ✓ | ✓ | ✓ | ✓ |
+| Video sessions in the browser | — | ✓ | ✓ | ✓ |
 | Google Calendar sync and Meet links | — | ✓ | ✓ | ✓ |
 | Custom domain | — | — | ✓ | ✓ |
 | Team | Owner only | Owner only | + admins, receptionists | + therapists |
-| Assessments | PHQ-9, GAD-7, DAR-5, RSES | Same as Free | + PCL-5, DASS-21, BPAQ | Same as Pro |
+| Assessments | — | All Free ones + 2 Premium | All | All |
 | Profile PDF, intro video, own brand colour | — | ✓ | ✓ | ✓ |
 | Documents without the "Powered by" footer | — | — | — | ✓ |
 
 **How plans work**
-- Everyone starts on Free. Starter can be tried free for 14 days, once, with no card; afterwards the practice is back on Free unless it subscribes, and its profile keeps working.
+- Free is the profile on its own, for good. Desk starts at Starter.
+- A new practice, or a profile that switches on booking, starts a 14-day Starter trial, once, with no card. Afterwards it is back on Free unless it subscribes: the profile keeps working, and it stops taking bookings.
+- Practices that used Desk on Free before December 2026 keep it there: 10 bookings a month, 5% fee on online payments.
 - Pay monthly by card through Paystack.
 - If a paid plan lapses: 7 days' grace and 14 days' notice with the exact date, then it moves to Free. Staff other than the owner are paused, and return when the plan is paid again.
 - Invite codes can give a paid plan free for a set number of days (for partners, launches and early users).
@@ -221,8 +225,9 @@ Clients get an account when they book, or when the practice invites them.
 ## 11. Copy rules
 
 Say:
-- "Start free"; "Try Starter free for 14 days" for the trial (no card needed). Never "free trial" for Pro or Clinic.
-- "No platform fee on paid plans" (the Free plan takes 5% of online payments).
+- "Your profile is free"; "Try Starter free for 14 days" for the trial (no card needed). Never "free trial" for Pro or Clinic.
+- Never say the free plan takes bookings: Desk is paid.
+- "No platform fee on bookings"
 - "Clinical notes are encrypted at rest" (not "everything is encrypted").
 - "Video in the browser with Daily.co and 8x8" (not "Jitsi" or "Zoom").
 - The roles by name: owner, admin, therapist, receptionist.

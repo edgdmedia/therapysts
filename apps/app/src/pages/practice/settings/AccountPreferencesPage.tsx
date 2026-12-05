@@ -4,6 +4,7 @@ import { Eyebrow, Page, PageHeader, useToast, SkeletonText } from '@therapysts/u
 import { api } from '../../../utils/apiClient';
 import { useAuth } from '../../../context/AuthContext';
 import { PrivacySettingsCard } from '../../../components/settings/PrivacySettingsCard';
+import { TherapistDeleteAccountCard } from './TherapistDeleteAccountCard';
 import { mutate } from 'swr';
 import { PREFERENCES_KEY, formatDate, formatTime, type DateFmt, type TimeFmt } from '../../../utils/displayFormat';
 
@@ -794,6 +795,7 @@ export function AccountPreferencesPage() {
           </div>
         </div>
       </div>
+      <TherapistDeleteAccountCard />
     </Page>
   );
 }
@@ -806,7 +808,6 @@ export function AccountPreferencesPage() {
  *   which was false in a way a clinician could rely on.
  * - Export my data. A real subject-access export is its own piece of work.
  * - Change email. Needs re-verification of the new address before the switch.
- * - Deactivate account. Closing a whole practice is POST /v1/privacy/practice/close
- *   and belongs with the practice settings, not on a personal preferences page;
- *   an individual staff account is deactivated by an owner from Team settings.
+ * - Deactivate a staff account: an owner does that from Team settings. (An
+ *   owner deletes their own account, closing their practice, from the card above.)
  */

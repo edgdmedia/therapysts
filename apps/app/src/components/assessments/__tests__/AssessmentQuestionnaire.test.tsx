@@ -11,7 +11,6 @@ const BASE: AssessmentDefinition = {
   measures: 'Self-esteem',
   instructions: 'Below is a list of statements about how you feel about yourself in general.',
   estimatedMinutes: 3,
-  tier: 'STARTER',
   scale: [
     { value: 3, label: 'Strongly agree' },
     { value: 2, label: 'Agree' },

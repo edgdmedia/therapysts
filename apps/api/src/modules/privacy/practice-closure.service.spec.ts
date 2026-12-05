@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import { PracticeClosureService, CLOSURE_GRACE_DAYS } from './practice-closure.service';
+import { PaystackService } from '../billing/paystack.service';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -54,7 +56,7 @@ describe('PracticeClosureService.requestClosure', () => {
 
   beforeEach(() => {
     ({ prisma, tx } = makePrisma());
-    service = new PracticeClosureService(prisma);
+    service = new PracticeClosureService(prisma, new PaystackService());
     prisma.profile.findFirst.mockResolvedValue({ role: 'OWNER' });
     prisma.tenant.findUnique.mockResolvedValue({ slug: 'dr-smith', closureRequestedAt: null });
   });
@@ -136,7 +138,7 @@ describe('PracticeClosureService.purgeClosedPractice', () => {
 
   beforeEach(() => {
     ({ prisma, tx, order } = makePrisma());
-    service = new PracticeClosureService(prisma);
+    service = new PracticeClosureService(prisma, new PaystackService());
     prisma.tenant.findUnique.mockResolvedValue({
       slug: 'dr-smith',
       closureRequestedAt: elapsed(),
@@ -224,5 +226,101 @@ describe('PracticeClosureService.purgeClosedPractice', () => {
     const result = await service.purgeClosedPractice(1n, 'dr-smith');
     expect(result.slug).toBe('dr-smith');
     expect(result.deleted).toMatchObject({ tenant: 1, bookings: 1, clinicalNotes: 1 });
+  });
+});
+
+/* Only the network is faked: the real PaystackService runs against a stubbed fetch. */
+function paystackAnswers(ok: boolean) {
+  const fetch = vi.fn(async (_url: string, _init?: RequestInit) => ({ ok, json: async () => (ok ? { data: {} } : { message: 'Subscription not found' }) }));
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+
+describe('closing a paid practice', () => {
+  let prisma: any, tx: any, service: PracticeClosureService;
+
+  beforeEach(() => {
+    ({ prisma, tx } = makePrisma());
+    prisma.tenant.update = vi.fn();
+    service = new PracticeClosureService(prisma, new PaystackService());
+    prisma.profile.findFirst.mockResolvedValue({ role: 'OWNER' });
+    prisma.tenant.findUnique.mockResolvedValue({
+      slug: 'dr-smith',
+      closureRequestedAt: null,
+      paystackSubscriptionCode: 'SUB_1',
+      paystackSubscriptionToken: 'tok',
+      subscriptionStatus: 'active',
+    });
+  });
+
+  it('cancels the Paystack subscription before closing, so the card is never charged again', async () => {
+    const fetch = paystackAnswers(true);
+    await service.requestClosure(1n, 9n, 'dr-smith');
+    expect(fetch.mock.calls[0][0]).toMatch(/\/subscription\/disable$/);
+    expect(JSON.parse((fetch.mock.calls[0][1] as any).body)).toEqual({ code: 'SUB_1', token: 'tok' });
+    expect(prisma.tenant.update).toHaveBeenCalledWith({ where: { id: 1n }, data: { subscriptionStatus: 'cancelled' } });
+    expect(tx.tenant.update).toHaveBeenCalled();
+  });
+
+  it('closes nothing when Paystack cannot cancel it', async () => {
+    paystackAnswers(false);
+    await expect(service.requestClosure(1n, 9n, 'dr-smith')).rejects.toThrow(/couldn't cancel your subscription/);
+    expect(tx.tenant.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('PracticeClosureService.deleteOwnTherapistAccount', () => {
+  let prisma: any, tx: any, service: PracticeClosureService;
+  let slug = 'ada-obi';
+
+  const owns = (intent: 'PROFILE' | 'PRACTICE', s = 'ada-obi', name = 'Ada Obi') => {
+    slug = s;
+    return [{ id: 5n, tenantId: 3n, tenant: { name, slug: s, onboardingIntent: intent } }];
+  };
+
+  beforeEach(async () => {
+    const hash = await bcrypt.hash('right-password', 4);
+    ({ prisma, tx } = makePrisma());
+    prisma.user = { findUnique: vi.fn().mockResolvedValue({ password: hash }) };
+    prisma.profile.findMany = vi.fn().mockResolvedValue(owns('PROFILE'));
+    prisma.profile.findFirst.mockResolvedValue({ role: 'OWNER' });
+    prisma.tenant.findUnique.mockImplementation(async () => ({ slug, closureRequestedAt: null, paystackSubscriptionCode: null, subscriptionStatus: null }));
+    tx.practitionerProfile = { deleteMany: vi.fn() };
+    tx.profile.updateMany = vi.fn();
+    tx.user.update = vi.fn();
+    service = new PracticeClosureService(prisma, new PaystackService());
+  });
+
+  it('needs the right password', async () => {
+    await expect(service.deleteOwnTherapistAccount(42n, 'wrong', [])).rejects.toThrow(ForbiddenException);
+    await expect(service.deleteOwnTherapistAccount(42n, '', [])).rejects.toThrow(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('is not a way for a client to delete their account', async () => {
+    prisma.profile.findMany.mockResolvedValue([]);
+    await expect(service.deleteOwnTherapistAccount(42n, 'right-password', [])).rejects.toThrow(/no therapist account/);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('closes a practice with Desk only when its address is typed to confirm', async () => {
+    prisma.profile.findMany.mockResolvedValue(owns('PRACTICE', 'calm-clinic', 'Calm Clinic'));
+    await expect(service.deleteOwnTherapistAccount(42n, 'right-password', [])).rejects.toThrow(/Type calm-clinic to confirm closing Calm Clinic/);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+
+    await service.deleteOwnTherapistAccount(42n, 'right-password', [' Calm-Clinic ']);
+    expect(tx.tenant.update.mock.calls[0][0]).toMatchObject({ where: { id: 3n }, data: { isActive: false, closureRequestedBy: 5n } });
+    expect(tx.user.update).toHaveBeenCalled();
+  });
+
+  it('deletes a profile-only account: practice closed, profile gone, login unusable', async () => {
+    const result = await service.deleteOwnTherapistAccount(42n, 'right-password', undefined);
+    expect(result.closed).toBe(1);
+    expect(tx.tenant.update.mock.calls[0][0]).toMatchObject({ where: { id: 3n }, data: { isActive: false, closureRequestedBy: 5n } });
+    expect(tx.practitionerProfile.deleteMany).toHaveBeenCalledWith({ where: { userId: 42n } });
+    expect(tx.token.deleteMany).toHaveBeenCalledWith({ where: { userId: 42n } });
+    const data = tx.user.update.mock.calls[0][0].data;
+    expect(data.email).toBe('erased-user-42@erased.invalid');
+    expect(await bcrypt.compare('right-password', data.password)).toBe(false);
   });
 });

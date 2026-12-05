@@ -13,6 +13,7 @@ import { isPlatformHostname, isReservedSlug, normalizeSlug } from './reserved-sl
 import { apiOrigin, appOrigin, customDomainTarget, TENANT_ROOT_DOMAIN, tenantRootOf, tenantWebOrigin } from '../../common/origins';
 import { EmergencyContactInput, emergencyContactData, emergencyContactOf, emergencyContactText } from './emergency-contact';
 import { GRANTABLE, PERMISSIONS } from '../../common/permissions';
+import { ownerHadTrial, startStarterTrial, starterTrialFields } from '../billing/starter-trial';
 import { NEW_PRACTICE_TIER, PLAN_SELECT, PRACTICE_ENTITLEMENTS, practiceEntitlements, requiredTierFor, requiredTierForStaffRole, TIER_NAMES } from '../entitlements/entitlements';
 import { EntitlementError } from '../entitlements/entitlement.error';
 import { PersonFactsService } from '../practitioner-profile/person-facts.service';
@@ -246,6 +247,8 @@ export class TenantService {
         name: dto.name.trim(),
         slug,
         subscriptionTier: NEW_PRACTICE_TIER,
+        // Desk is paid: a practice set up by the platform starts on the Starter trial too.
+        ...starterTrialFields(),
         customDomain: this.validateCustomDomain(dto.customDomain),
         customDomainStatus: 'PENDING',
         logoUrl: cleanLogoUrl(dto.logoUrl) ?? null,
@@ -374,10 +377,27 @@ export class TenantService {
     return { locations, formats };
   }
 
-  /** §6.8: PROFILE-first becomes PRACTICE (the full dashboard). Idempotent. */
-  async switchOnBooking(tenantId: bigint) {
+  /**
+   * §6.8: PROFILE-first becomes PRACTICE (the full dashboard). Idempotent.
+   * Desk is paid, so a profile on the free plan starts the 14-day Starter
+   * trial here; once the trial is used, it needs a plan first.
+   */
+  async switchOnBooking(tenantId: bigint, userId: bigint) {
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { ...PLAN_SELECT, trialStartedAt: true } });
+    if (!tenant) throw new NotFoundException('Practice tenant not found');
+    let trialUntil: string | null = null;
+    if (!practiceEntitlements(tenant).desk) {
+      if (tenant.trialStartedAt || (await ownerHadTrial(this.prisma, userId))) {
+        throw new EntitlementError(
+          'desk',
+          'STARTER',
+          'Your free Starter trial has been used. Choose a plan in Settings → Subscription to take bookings.',
+        );
+      }
+      trialUntil = (await startStarterTrial(this.prisma, tenantId, userId)).complimentaryUntil;
+    }
     await this.prisma.tenant.update({ where: { id: tenantId }, data: { onboardingIntent: 'PRACTICE' } });
-    return { onboardingIntent: 'PRACTICE' as const };
+    return { onboardingIntent: 'PRACTICE' as const, trialUntil };
   }
 
   async updateTenantBrand(tenantId: bigint, dto: {

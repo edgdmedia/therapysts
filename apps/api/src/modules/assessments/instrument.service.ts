@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { BUILTIN_INSTRUMENTS } from './builtin-instruments';
 import { validateDefinition, type InstrumentDefinition } from './engine';
+import { INSTRUMENT_ACCESS, isPremium, type InstrumentAccess } from '../entitlements/entitlements';
 
 export type InstrumentStatus = 'DRAFT' | 'PUBLISHED' | 'RETIRED';
 
@@ -11,6 +12,8 @@ export interface StoredInstrument {
   version: number;
   status: InstrumentStatus;
   builtIn: boolean;
+  /** "FREE" or "PREMIUM"; see entitlements `instrumentAllowed`. */
+  access: InstrumentAccess;
   definition: InstrumentDefinition;
   updatedAt: Date;
 }
@@ -68,10 +71,16 @@ export class InstrumentService implements OnModuleInit {
     version: number;
     status: string;
     builtIn: boolean;
+    access: string;
     definition: Prisma.JsonValue;
     updatedAt: Date;
   }): StoredInstrument {
-    return { ...row, status: row.status as InstrumentStatus, definition: row.definition as unknown as InstrumentDefinition };
+    return {
+      ...row,
+      status: row.status as InstrumentStatus,
+      access: isPremium(row.access) ? 'PREMIUM' : 'FREE',
+      definition: row.definition as unknown as InstrumentDefinition,
+    };
   }
 
   async published(): Promise<StoredInstrument[]> {
@@ -134,6 +143,16 @@ export class InstrumentService implements OnModuleInit {
     const existing = await this.prisma.assessmentInstrument.findUnique({ where: { key } });
     if (!existing) throw new NotFoundException('Instrument not found');
     const row = await this.prisma.assessmentInstrument.update({ where: { key }, data: { status } });
+    return this.toStored(row);
+  }
+
+  /** Free or Premium. Not part of the definition, so it never changes the version or past results. */
+  async setAccess(key: string, access: string): Promise<StoredInstrument> {
+    if (!(INSTRUMENT_ACCESS as string[]).includes(access)) throw new BadRequestException('Choose FREE or PREMIUM.');
+    const existing = await this.prisma.assessmentInstrument.findUnique({ where: { key } });
+    if (!existing) throw new NotFoundException('Instrument not found');
+    const row = await this.prisma.assessmentInstrument.update({ where: { key }, data: { access } });
+    this.logger.log(`Assessment ${key} set to ${access}`);
     return this.toStored(row);
   }
 }

@@ -35,6 +35,16 @@ export class PrivacyController {
     return this.privacyService.deleteOwnClientAccount(BigInt(req.user.userId), dto?.password);
   }
 
+  /** A therapist deleting their own account; the practices they own close with it. Irreversible. */
+  @Permissions('practice.owner')
+  @Post('me/delete-therapist-account')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Delete my therapist account: login, public profile and personal details' })
+  deleteOwnTherapistAccount(@Req() req: any, @Body() dto: { password?: unknown; confirmSlugs?: unknown }) {
+    return this.closureService.deleteOwnTherapistAccount(BigInt(req.user.userId), dto?.password, dto?.confirmSlugs);
+  }
+
   @Permissions('practice.admin')
   @Post('clients/:profileId/erase')
   @Throttle({ default: { limit: 5, ttl: 60000 } })

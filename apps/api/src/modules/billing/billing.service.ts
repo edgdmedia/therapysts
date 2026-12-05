@@ -1,3 +1,5 @@
+import { startStarterTrial } from './starter-trial';
+import { publicPlans } from './public-plans';
 import {
   Injectable,
   BadRequestException,
@@ -36,7 +38,7 @@ import { complimentaryPrefix } from '../invites/complimentary-emails';
 import { countMonthlyBookings } from '../consult/booking-limits';
 
 /** How long the Starter trial runs. */
-export const TRIAL_DAYS = 14;
+export { TRIAL_DAYS } from './starter-trial';
 
 @Injectable()
 export class BillingService {
@@ -128,20 +130,17 @@ export class BillingService {
    * owner, so a new practice does not mean a new trial.
    */
   async startTrial(tenantId: bigint, userId: bigint, now = new Date()) {
-    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { ...PLAN_SELECT, trialStartedAt: true } });
-    if (!tenant) throw new NotFoundException('Practice tenant not found');
-    if (!onFreePlan(tenant, now)) throw new BadRequestException('Your practice is already on a paid plan.');
-    const used =
-      tenant.trialStartedAt ||
-      (await this.prisma.tenant.count({ where: { trialStartedAt: { not: null }, profiles: { some: { userId, role: 'OWNER' } } } }));
-    if (used) throw new BadRequestException('The free Starter trial has already been used. Subscribe to keep Starter.');
+    return startStarterTrial(this.prisma, tenantId, userId, now);
+  }
 
-    const until = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
-    await this.prisma.tenant.update({
-      where: { id: tenantId },
-      data: { subscriptionTier: 'STARTER', complimentaryReason: 'TRIAL', complimentaryUntil: until, trialStartedAt: now, subscriptionLapsedAt: null, downgradeAt: null },
+  /** The pricing page's plans, with the published assessments as they stand. */
+  async publicPlans() {
+    const rows = await this.prisma.assessmentInstrument.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: { createdAt: 'asc' },
+      select: { access: true, definition: true },
     });
-    return { subscriptionTier: 'STARTER' as const, complimentaryUntil: until.toISOString() };
+    return publicPlans(rows.map((r) => ({ access: r.access, shortName: String((r.definition as { shortName?: unknown })?.shortName ?? '') })));
   }
 
   async getBillingSummary(tenantId: bigint) {

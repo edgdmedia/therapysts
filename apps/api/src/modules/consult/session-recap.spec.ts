@@ -50,8 +50,12 @@ function make(over: { booking?: Record<string, any>; enabled?: string[]; assigne
       update: vi.fn().mockResolvedValue({}),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
-    tenant: { findUnique: vi.fn().mockResolvedValue({ name: 'Calm Practice', slug: 'calm', customDomain: null, customDomainStatus: null, subscriptionTier: over.plan ?? 'PRO', subscriptionStatus: 'active' }) },
-    tenantAssessment: { findUnique: vi.fn(async ({ where }: any) => ((over.enabled ?? ['BPAQ', 'DAR_5', 'RSES']).includes(where.tenantId_instrumentKey.instrumentKey) ? { id: 1 } : null)) },
+    tenant: { findUnique: vi.fn().mockResolvedValue({ name: 'Calm Practice', slug: 'calm', customDomain: null, customDomainStatus: null, subscriptionTier: over.plan ?? 'PRO', subscriptionStatus: 'active', complimentaryUntil: null, complimentaryReason: null, legacyFreeDesk: false }) },
+    tenantAssessment: {
+      findUnique: vi.fn(async ({ where }: any) => ((over.enabled ?? ['BPAQ', 'DAR_5', 'RSES']).includes(where.tenantId_instrumentKey.instrumentKey) ? { id: 1 } : null)),
+      // Premium ones switched on, oldest first: this practice already uses 2 others.
+      findMany: vi.fn(async () => [{ instrumentKey: 'PCL_5' }, { instrumentKey: 'DASS_21' }]),
+    },
     assessmentInstrument: {
       findUnique: vi.fn(async ({ where }: any) => stored(where.key)),
       findMany: vi.fn(async ({ where }: any) => where.key.in.map(stored).filter(Boolean)),
@@ -73,7 +77,9 @@ function make(over: { booking?: Record<string, any>; enabled?: string[]; assigne
 
 function stored(key: string) {
   const def = BUILTIN_INSTRUMENTS.find((d) => d.key === key);
-  return def ? { key, version: 1, status: 'PUBLISHED', builtIn: true, definition: def, updatedAt: new Date() } : null;
+  // Marked Premium here, as an admin could; the live library starts all Free.
+  const access = ['PCL_5', 'DASS_21', 'BPAQ'].includes(key) ? 'PREMIUM' : 'FREE';
+  return def ? { key, version: 1, status: 'PUBLISHED', builtIn: true, access, definition: def, updatedAt: new Date() } : null;
 }
 
 describe('attaching assessments to a recap', () => {
@@ -87,7 +93,7 @@ describe('attaching assessments to a recap', () => {
     const off = make({ enabled: ['DAR_5'] });
     await expect(off.service.setAttachments(TENANT, CLINICIAN, 900n, ['BPAQ'])).rejects.toThrow(/Switch Buss–Perry AQ on/);
     const starter = make({ plan: 'STARTER' });
-    await expect(starter.service.setAttachments(TENANT, CLINICIAN, 900n, ['BPAQ'])).rejects.toThrow(/Pro plan/);
+    await expect(starter.service.setAttachments(TENANT, CLINICIAN, 900n, ['BPAQ'])).rejects.toThrow(/premium assessment/);
     expect(off.prisma.consultBooking.update).not.toHaveBeenCalled();
   });
 

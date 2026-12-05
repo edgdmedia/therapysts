@@ -33,6 +33,8 @@ export function useStartBookingSetup(saveFirst?: () => Promise<boolean>) {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not switch on booking');
       setBusy(false);
+      // 402: the trial has been used, so booking needs a plan first.
+      if ((err as { status?: number })?.status === 402) navigate('/dashboard/settings/subscription');
     }
   }
 

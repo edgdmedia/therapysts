@@ -22,6 +22,7 @@ import { DefaultFormsService } from '../intake/default-forms.service';
 import { effectivePermissions } from '../../common/permissions';
 import { appOrigin } from '../../common/origins';
 import { effectiveTier, NEW_PRACTICE_TIER, type PlanFields } from '../entitlements/entitlements';
+import { ownerHadTrial, starterTrialFields } from '../billing/starter-trial';
 import { HANDLE_MESSAGES, handleProblem, normalizeHandle } from '../practitioner-profile/handles';
 import { PRACTITIONER_KINDS } from '../practitioner-profile/kinds';
 import { isReservedSlug } from '../tenant/reserved-slugs';
@@ -150,6 +151,8 @@ export class AuthService {
           slug: `${cleanSlug || 'practice'}-${Date.now().toString().slice(-4)}`,
           subscriptionTier: NEW_PRACTICE_TIER,
           isActive: true,
+          // Desk is paid: a new practice starts on the Starter trial. An invite code brings its own plan below.
+          ...(inviteCode ? {} : starterTrialFields()),
         },
       });
       targetTenantId = newTenant.id;
@@ -211,6 +214,8 @@ export class AuthService {
         invite = await this.invites.redeem(targetTenantId!, inviteCode);
       } catch (err) {
         this.logger.warn(`Invite ${inviteCode} not applied to new tenant ${targetTenantId}: ${(err as Error).message}`);
+        // The trial instead, so the practice is not left without Desk.
+        await this.prisma.tenant.update({ where: { id: targetTenantId! }, data: starterTrialFields() });
       }
     }
 
@@ -1712,9 +1717,11 @@ export class AuthService {
       // Names and address as the person already has them in Desk.
       const latest = await tx.profile.findFirst({ where: { userId }, orderBy: [{ createdAt: 'desc' }] });
       const slug = await this.freeSlug(own.handle);
+      // Desk is paid: the Starter trial, unless this person has had it on another practice.
+      const trial = (await ownerHadTrial(tx, userId)) ? {} : starterTrialFields();
       const tenant = await tx.tenant.create({
         // They asked for booking: start in the full practice view, as "switch on booking" (§6.8) leaves it.
-        data: { name: own.displayName, slug, subscriptionTier: NEW_PRACTICE_TIER, isActive: true, onboardingIntent: 'PRACTICE' },
+        data: { name: own.displayName, slug, subscriptionTier: NEW_PRACTICE_TIER, isActive: true, onboardingIntent: 'PRACTICE', ...trial },
       });
       const profile = await tx.profile.create({
         data: {

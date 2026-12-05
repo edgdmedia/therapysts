@@ -33,11 +33,10 @@ describe('the built-in library', () => {
     expect(def.scale).toHaveLength(points);
   });
 
-  it('puts the common screeners on every plan and the longer ones on Pro', () => {
-    expect(BUILTIN_INSTRUMENTS.map((d) => [d.key, d.tier])).toEqual([
-      ['PHQ_9', 'STARTER'], ['GAD_7', 'STARTER'], ['PCL_5', 'PRO'], ['DASS_21', 'PRO'],
-      ['BPAQ', 'PRO'], ['DAR_5', 'STARTER'], ['RSES', 'STARTER'],
-    ]);
+  it('carries no plan: Free or Premium is set per assessment in the library, not in the definition', () => {
+    expect(BUILTIN_INSTRUMENTS.map((d) => d.key)).toEqual(['PHQ_9', 'GAD_7', 'PCL_5', 'DASS_21', 'BPAQ', 'DAR_5', 'RSES']);
+    for (const d of BUILTIN_INSTRUMENTS) expect(d).not.toHaveProperty('tier');
+    expect(publicDefinition(PHQ_9)).not.toHaveProperty('tier');
   });
 
   it('never sends scoring or rules to the browser', () => {
@@ -169,13 +168,11 @@ describe('checking a definition', () => {
     const broken = {
       ...GAD_7,
       key: 'bad key',
-      tier: 'GOLD',
       scoring: { ...GAD_7.scoring, bands: [{ min: 5, label: 'A', level: 0 }, { min: 1, label: 'B', level: 9 }] },
       rules: [{ key: 'r', when: { item: 'nope', op: '~', value: 1 }, level: 'urgent', clinicianMessage: 'x' }],
     };
     const errors = validateDefinition(broken).join('\n');
     expect(errors).toMatch(/key must be/);
-    expect(errors).toMatch(/tier must be/);
     expect(errors).toMatch(/level must be 0 to 4/);
     expect(errors).toMatch(/go up in order/);
     expect(errors).toMatch(/unknown question nope/);

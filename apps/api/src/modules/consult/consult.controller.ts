@@ -377,12 +377,12 @@ export class ConsultController {
   @ApiOperation({ summary: 'How clients can pay this practice (bank details are only given with a booking), and whether it is fully booked this month' })
   async paymentOptions(@Req() req: TenantRequest) {
     if (!req.tenantId) throw new NotFoundException('Practice not found');
-    const [manual, fullyBookedThisMonth, online] = await Promise.all([
+    const [manual, state, online] = await Promise.all([
       this.manualPayments.available(req.tenantId),
-      this.consultService.publicFullyBooked(req.tenantId),
+      this.consultService.publicBookingState(req.tenantId),
       this.consultService.onlinePaymentsReady(req.tenantId),
     ]);
-    return { online, bankTransfer: manual !== null, fullyBookedThisMonth };
+    return { online, bankTransfer: manual !== null, ...state };
   }
 
   @Post('public/bookings/:bookingId/transfer-sent')

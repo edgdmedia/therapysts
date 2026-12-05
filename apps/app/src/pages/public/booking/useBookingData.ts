@@ -36,6 +36,8 @@ export interface BookingData {
   online: boolean;
   /** The practice has used this month's bookings on its plan: show "Fully booked", not the wizard. */
   fullyBooked: boolean;
+  /** False on the free plan without Desk: the page says so instead of offering times. */
+  takingBookings: boolean;
   /** Fetches the times again, e.g. before moving on from step 2 or before paying. */
   reloadSlots: () => Promise<Slot[]>;
 }
@@ -55,6 +57,7 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
   const [bankTransfer, setBankTransfer] = useState(false);
   const [online, setOnline] = useState(true);
   const [fullyBooked, setFullyBooked] = useState(false);
+  const [takingBookings, setTakingBookings] = useState(true);
 
   const get = useCallback(
     <T,>(path: string) =>
@@ -71,11 +74,12 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
       get<Slot[]>('/v1/consult/public/availability'),
       get<Reviews>('/v1/intake/public/reviews').catch(() => ({ averageRating: null, count: 0 })),
       get<PublicTherapist[]>('/v1/consult/public/therapists').catch(() => [] as PublicTherapist[]),
-      get<{ online?: boolean; bankTransfer?: boolean; fullyBookedThisMonth?: boolean }>('/v1/consult/public/payment-options').catch(() => ({
+      get<{ online?: boolean; bankTransfer?: boolean; fullyBookedThisMonth?: boolean; takingBookings?: boolean }>('/v1/consult/public/payment-options').catch(() => ({
         // Unknown: offer card and let the API refuse if the practice cannot take it.
         online: true,
         bankTransfer: false,
         fullyBookedThisMonth: false,
+        takingBookings: true,
       })),
     ])
       .then(([p, s, a, r, team, options]) => {
@@ -88,6 +92,7 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
         setBankTransfer(Boolean(options?.bankTransfer));
         setOnline(options?.online !== false);
         setFullyBooked(Boolean(options?.fullyBookedThisMonth));
+        setTakingBookings(options?.takingBookings !== false);
         setStatus('ready');
       })
       .catch(() => {
@@ -104,5 +109,5 @@ export function useBookingData(slug: string, previewSlug?: string): BookingData 
     return fresh;
   }, [get]);
 
-  return { status, practice, services, slots, therapists, reviews, bankTransfer, online, fullyBooked, reloadSlots };
+  return { status, practice, services, slots, therapists, reviews, bankTransfer, online, fullyBooked, takingBookings, reloadSlots };
 }

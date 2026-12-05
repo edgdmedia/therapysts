@@ -7,7 +7,7 @@ import { tenantWebOrigin } from '../../common/origins';
 import { NotificationService } from '../notifications/notification.service';
 import { InstrumentService, type StoredInstrument } from './instrument.service';
 import { publicDefinition, score, validateAnswers, type AssessmentResult } from './engine';
-import { instrumentAllowed, PLAN_SELECT, practiceEntitlements, TIER_NAMES, type PracticeEntitlements } from '../entitlements/entitlements';
+import { instrumentAllowed, isPremium, PLAN_SELECT, practiceEntitlements, type PracticeEntitlements } from '../entitlements/entitlements';
 import { EntitlementError } from '../entitlements/entitlement.error';
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -62,30 +62,43 @@ export class AssessmentService {
     return practiceEntitlements(tenant);
   }
 
-  private assertOnPlan(plan: PracticeEntitlements, inst: StoredInstrument) {
-    if (!instrumentAllowed(plan, inst.definition.tier)) {
-      throw new EntitlementError(
-        'assessmentRank',
-        inst.definition.tier,
-        `${inst.definition.shortName} is part of the ${TIER_NAMES[inst.definition.tier]} plan. Upgrade in Settings → Subscription to use it.`,
-      );
-    }
+  /** Premium assessments the practice has switched on, oldest first. */
+  private async premiumInUse(tenantId: bigint): Promise<string[]> {
+    const rows = await this.prisma.tenantAssessment.findMany({
+      where: { tenantId, instrument: { access: { not: 'FREE' } } },
+      orderBy: { enabledAt: 'asc' },
+      select: { instrumentKey: true },
+    });
+    return rows.map((r) => r.instrumentKey);
+  }
+
+  private async assertOnPlan(tenantId: bigint, plan: PracticeEntitlements, inst: StoredInstrument) {
+    if (!isPremium(inst.access) || plan.premiumAssessments === null) return;
+    if (instrumentAllowed(plan, inst.key, inst.access, await this.premiumInUse(tenantId))) return;
+    const included = plan.premiumAssessments === 0 ? 'Your plan has no premium assessments.' : `Your plan includes ${plan.premiumAssessments} premium assessments, and they are in use.`;
+    throw new EntitlementError(
+      'premiumAssessments',
+      'PRO',
+      `${inst.definition.shortName} is a premium assessment. ${included} Pro includes them all: upgrade in Settings → Subscription.`,
+    );
   }
 
   // ── The practice's library ───────────────────────────────────────────
 
   /** Every published instrument, whether this practice uses it, and whether its plan allows it. */
   async library(tenantId: bigint) {
-    const [instruments, enabled, plan] = await Promise.all([
+    const [instruments, enabled, plan, premium] = await Promise.all([
       this.instruments.published(),
       this.prisma.tenantAssessment.findMany({ where: { tenantId } }),
       this.plan(tenantId),
+      this.premiumInUse(tenantId),
     ]);
     const on = new Set(enabled.map((e) => e.instrumentKey));
     return instruments.map((inst) => ({
       ...publicDefinition(inst.definition),
+      access: inst.access,
       enabled: on.has(inst.key),
-      onPlan: instrumentAllowed(plan, inst.definition.tier),
+      onPlan: instrumentAllowed(plan, inst.key, inst.access, premium),
     }));
   }
 
@@ -93,7 +106,7 @@ export class AssessmentService {
     const inst = await this.instruments.find(key);
     if (!inst || inst.status !== 'PUBLISHED') throw new NotFoundException('That assessment is not in the library.');
     if (enabled) {
-      this.assertOnPlan(await this.plan(tenantId), inst);
+      await this.assertOnPlan(tenantId, await this.plan(tenantId), inst);
       await this.prisma.tenantAssessment.upsert({
         where: { tenantId_instrumentKey: { tenantId, instrumentKey: key } },
         create: { tenantId, instrumentKey: key },
@@ -116,7 +129,7 @@ export class AssessmentService {
     });
     if (!isEnabled) throw new BadRequestException(`Switch ${inst.definition.shortName} on in Assessments before sending it.`);
     // Checked again here: the practice may have moved to a lower plan since.
-    this.assertOnPlan(plan ?? (await this.plan(tenantId)), inst);
+    await this.assertOnPlan(tenantId, plan ?? (await this.plan(tenantId)), inst);
     return inst;
   }
 

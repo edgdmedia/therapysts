@@ -3,7 +3,7 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { MembershipEndedService } from '../practitioner-profile/membership-ended.service';
 import { formatLagosDate } from '../../common/lagos-time';
-import { TIER_NAMES, effectiveTier, isPaidTier, PLAN_SELECT, type Tier } from '../entitlements/entitlements';
+import { TIER_NAMES, effectiveTier, freePlanLine, isPaidTier, PLAN_SELECT, type Tier } from '../entitlements/entitlements';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -91,7 +91,7 @@ export class SubscriptionLapseService {
         step: 'notice',
         triggerAt: noticeFrom,
         title: `Your practice moves to the free plan on ${date}`,
-        message: `Unless your ${plan} plan is renewed, your practice moves to the free plan on ${date}. Everyone except you will be paused then, and the free plan takes 10 bookings a month. Check your dashboard for upcoming sessions with staff who will be paused.`,
+        message: `Unless your ${plan} plan is renewed, your practice moves to the free plan on ${date}. Everyone except you will be paused then, and ${freePlanLine(tenant)}. Check your dashboard for upcoming sessions with staff who will be paused.`,
       },
     ]);
     this.logger.log(`Tenant ${tenantId} lapse started; moves to FREE on ${downgradeAt.toISOString()}`);
@@ -214,7 +214,7 @@ export class SubscriptionLapseService {
       type: 'billing.downgraded',
       title: 'Your practice is now on the free plan',
       message:
-        `Your ${TIER_NAMES[from]} plan has ended. Your clients, notes and bookings are all still here; the free plan takes 10 bookings a month.` +
+        `Your ${TIER_NAMES[from]} plan has ended. Your clients, notes and bookings are all still here; ${freePlanLine(tenant)}.` +
         (toPause.length ? ` ${toPause.length} team member${toPause.length === 1 ? ' has' : 's have'} been paused; renewing reactivates them.` : '') +
         (sessions.length
           ? ` ${sessions.length} upcoming session${sessions.length === 1 ? ' is' : 's are'} still booked with paused staff: ${sessions

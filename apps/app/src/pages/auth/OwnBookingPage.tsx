@@ -69,7 +69,7 @@ export function OwnBookingPage() {
         ))}
       </ul>
       <p className="mt-4 text-[13px] text-[var(--desk-text-subtle)] leading-[1.5]">
-        The free plan takes 10 bookings a month. You'll add a service and your open times next.
+        Booking is part of Starter, free for 14 days with no card needed. You'll add a service and your open times next.
       </p>
 
       {error && (

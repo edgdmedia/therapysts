@@ -14,7 +14,7 @@ import { OWN_BOOKING_TOKEN, hashOwnBookingToken } from '../practitioner-profile/
  */
 const RAW = 'a'.repeat(64);
 
-function setup(over: { expiresAt?: Date; ownsActive?: boolean; takenSlugs?: string[]; profile?: boolean; consumedElsewhere?: boolean } = {}) {
+function setup(over: { expiresAt?: Date; ownsActive?: boolean; takenSlugs?: string[]; profile?: boolean; consumedElsewhere?: boolean; hadTrial?: boolean } = {}) {
   const tokens = [{ id: 't1', userId: 1n, type: OWN_BOOKING_TOKEN, tokenHash: hashOwnBookingToken(RAW), expiresAt: over.expiresAt ?? new Date(Date.now() + 86_400_000) }];
   const tenants: any[] = [{ id: 5n, slug: 'calm-clinic', name: 'Calm Clinic', isActive: true, closureRequestedAt: null }];
   for (const slug of over.takenSlugs ?? []) tenants.push({ id: 90n + BigInt(tenants.length), slug, isActive: true });
@@ -47,6 +47,8 @@ function setup(over: { expiresAt?: Date; ownsActive?: boolean; takenSlugs?: stri
     },
     tenant: {
       findUnique: vi.fn(async ({ where }: any) => tenants.find((t) => t.slug === where.slug) ?? null),
+      // Trials this person already had as an owner elsewhere.
+      count: vi.fn(async () => over.hadTrial ? 1 : 0),
       create: vi.fn(async ({ data }: any) => {
         const t = { id: 9n, isActive: true, closureRequestedAt: null, ...data };
         tenants.push(t);
@@ -81,13 +83,13 @@ function setup(over: { expiresAt?: Date; ownsActive?: boolean; takenSlugs?: stri
 }
 
 describe('own booking in one step (§6.14)', () => {
-  it('creates a FREE practice with the therapist as its owner, and signs them in', async () => {
+  it('creates a practice on the Starter trial with the therapist as its owner, and signs them in', async () => {
     const w = setup();
     const out = await w.service.claimOwnBooking({ token: RAW });
 
     const practice = w.tenants.find((t) => t.id === 9n);
     // They asked for booking, so it starts in the full practice view, as "switch on booking" would leave it.
-    expect(practice).toMatchObject({ slug: 'folake', name: 'Folake Adeyemi', subscriptionTier: 'FREE', onboardingIntent: 'PRACTICE' });
+    expect(practice).toMatchObject({ slug: 'folake', name: 'Folake Adeyemi', subscriptionTier: 'STARTER', complimentaryReason: 'TRIAL', onboardingIntent: 'PRACTICE' });
     expect(out.createdPractice).toBe(true);
     const owner = w.memberships.find((m) => m.tenantId === 9n);
     expect(owner).toMatchObject({ userId: 1n, role: 'OWNER', type: 'therapist', status: 'active', emailVerified: true, email: 'folake@example.com', firstName: 'Folake', lastName: 'Adeyemi' });

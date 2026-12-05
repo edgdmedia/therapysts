@@ -82,7 +82,7 @@ function setup(over: Record<string, any> = {}) {
         tenant: { name: 'Smith Therapy', slug: 'dr-smith', customDomain: null, customDomainStatus: null },
       }),
     },
-    tenant: { findUnique: vi.fn().mockResolvedValue({ id: TENANT, subscriptionTier: over.tier ?? 'PRO', subscriptionStatus: 'active', name: 'Smith Therapy', slug: 'dr-smith' }) },
+    tenant: { findUnique: vi.fn().mockResolvedValue({ id: TENANT, subscriptionTier: over.tier ?? 'PRO', subscriptionStatus: 'active', complimentaryUntil: null, complimentaryReason: null, legacyFreeDesk: true, name: 'Smith Therapy', slug: 'dr-smith' }) },
     $transaction: vi.fn(async (fn: any) => fn(tx)),
   };
   // The emails read every booked session at once, after the calendar push.
@@ -207,7 +207,7 @@ describe('what is checked', () => {
 
   it.each([
     ['FREE', 10, 'Starter'],
-    ['STARTER', 30, 'Pro'],
+    ['STARTER', 20, 'Pro'],
   ])('the %s monthly limit (%i) applies and points at the next plan up', async (tier, monthCount, next) => {
     const { service } = setup({ tier, monthCount });
     const err = await service.createForClient(TENANT, OWNER, { ...base, payment: 'NONE' }).catch((e) => e);
@@ -215,8 +215,8 @@ describe('what is checked', () => {
     expect(err.getResponse()).toMatchObject({ code: 'MONTHLY_BOOKING_LIMIT', message: expect.stringContaining(`${next} plan`) });
   });
 
-  it('Starter is not limited at 20 any more', async () => {
-    const { service } = setup({ tier: 'STARTER', monthCount: 20 });
+  it('Starter takes its 20th booking of the month', async () => {
+    const { service } = setup({ tier: 'STARTER', monthCount: 19 });
     await expect(service.createForClient(TENANT, OWNER, { ...base, payment: 'NONE' })).resolves.toBeDefined();
   });
 

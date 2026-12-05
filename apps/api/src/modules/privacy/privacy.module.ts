@@ -7,10 +7,11 @@ import { PlatformAdminGuard } from '../admin/platform-admin.guard';
 import { DataExportService } from './data-export.service';
 import { JournalModule } from '../journal/journal.module';
 import { PractitionerProfileModule } from '../practitioner-profile/practitioner-profile.module';
+import { PaystackService } from '../billing/paystack.service';
 
 @Module({
   imports: [JournalModule, PractitionerProfileModule],
   controllers: [PrivacyController, PlatformPrivacyController],
-  providers: [PrivacyService, DataExportService, PracticeClosureService, PrismaService, PlatformAdminGuard],
+  providers: [PrivacyService, DataExportService, PracticeClosureService, PaystackService, PrismaService, PlatformAdminGuard],
 })
 export class PrivacyModule {}
