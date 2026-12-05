@@ -129,6 +129,8 @@ export interface PlanFields {
   complimentaryUntil: Date | null;
   complimentaryReason: string | null;
   legacyFreeDesk: boolean;
+  /** False once a practice is closed or switched off by an admin: it then takes no bookings. */
+  isActive?: boolean;
 }
 
 /** Spread into a Prisma `select` wherever a plan is worked out. */
@@ -138,6 +140,7 @@ export const PLAN_SELECT = {
   complimentaryUntil: true,
   complimentaryReason: true,
   legacyFreeDesk: true,
+  isActive: true,
 } as const;
 
 /** The plan a brand-new practice is created on. */
@@ -198,6 +201,7 @@ export function newAccountEntitlements(tier: Tier): PracticeEntitlements {
 }
 
 export function practiceEntitlements(tenant: PlanFields | null | undefined, now: Date = new Date()): PracticeEntitlements {
+  if (tenant?.isActive === false) return PROFILE_ONLY_ENTITLEMENTS;
   const tier = effectiveTier(tenant, now);
   if (tier === 'FREE' && !tenant?.legacyFreeDesk) return PROFILE_ONLY_ENTITLEMENTS;
   return PRACTICE_ENTITLEMENTS[tier];
