@@ -1,4 +1,5 @@
 import { startStarterTrial } from './starter-trial';
+import { formatLagosDate } from '../../common/lagos-time';
 import { publicPlans } from './public-plans';
 import {
   Injectable,
@@ -166,7 +167,7 @@ export class BillingService {
         date: tenant.updatedAt.toISOString(),
         title: `${TIER_NAMES[effectiveTier(tenant)]} plan active`,
         detail: tenant.complimentaryUntil
-          ? `${TIER_NAMES[effectiveTier(tenant)]} free until ${tenant.complimentaryUntil.toISOString().slice(0, 10)}.`
+          ? `${TIER_NAMES[effectiveTier(tenant)]} free until ${formatLagosDate(tenant.complimentaryUntil)}.`
           : subscription.nextBillingDate
             ? `Current subscription is ${TIER_NAMES[effectiveTier(tenant)]}. Next charge ${subscription.nextChargeAmount} on ${subscription.nextBillingDate}.`
             : `Current plan is ${TIER_NAMES[effectiveTier(tenant)]}. No payment has been taken yet.`,
