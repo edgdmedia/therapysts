@@ -128,6 +128,13 @@ describe('confirming a transfer', () => {
     expect(prisma.consultBooking.updateMany.mock.calls[0][0].where.client).toEqual({ email: 'someone@else.com' });
   });
 
+  it("takes the signed-in client's word from the portal, for their own booking only", async () => {
+    const { prisma, service } = manualService();
+    prisma.consultBooking.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.clientReportsPaidSignedIn(TENANT, 100n, 55n)).rejects.toThrow(/No booking/);
+    expect(prisma.consultBooking.updateMany.mock.calls[0][0].where).toMatchObject({ id: 100n, tenantId: TENANT, clientProfileId: 55n, status: 'PENDING_PAYMENT' });
+  });
+
   it('gives a reference staff can match', () => {
     expect(transferReference(123n)).toBe('UD-123');
   });

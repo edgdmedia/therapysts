@@ -1911,19 +1911,25 @@ export class ConsultService {
     return this.restartOnlinePayment(tenantId, bookingId, { clientEmail: email });
   }
 
+  /** The same from the signed-in client's portal, which may be on the platform's address rather than the practice's. */
+  async getBookingPaymentUrlSignedIn(tenantId: bigint, bookingId: bigint, profileId: bigint) {
+    return this.restartOnlinePayment(tenantId, bookingId, { clientProfileId: profileId });
+  }
+
   /**
    * BKG-09: pay again. A live hold gets a fresh 35 minutes; a hold the expiry
    * job released is re-claimed if its time is still free. Never shortens a
    * staff link's longer hold. The amount is the one agreed at booking, not
    * today's list price (a discounted booking keeps its discount).
    */
-  async restartOnlinePayment(tenantId: bigint, bookingId: bigint, where: { clientEmail?: string }) {
+  async restartOnlinePayment(tenantId: bigint, bookingId: bigint, where: { clientEmail?: string; clientProfileId?: bigint }) {
     const booking = await this.prisma.consultBooking.findFirst({
       where: {
         id: bookingId,
         tenantId,
         paymentMethod: { not: 'MANUAL' },
         ...(where.clientEmail ? { client: { email: where.clientEmail } } : {}),
+        ...(where.clientProfileId ? { clientProfileId: where.clientProfileId } : {}),
         OR: [{ status: 'PENDING_PAYMENT' }, { status: 'CANCELLED', holdReleasedAt: { not: null } }],
       },
       include: { service: true, client: true, availability: { select: { startsAt: true, endsAt: true, providerProfileId: true, createdForBooking: true } } },

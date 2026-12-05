@@ -79,7 +79,7 @@ export function PortalHomePage() {
               <p className="text-[13px] font-semibold text-[var(--desk-text-body)]">
                 {s.serviceTitle} on {formatDay(s.startsAt)} with {s.therapistName}
               </p>
-              <TransferDetails payment={s.manualPayment!} bookingId={s.id} email={profile?.email ?? ''} color={primary} />
+              <TransferDetails payment={s.manualPayment!} bookingId={s.id} color={primary} signedIn />
             </div>
           ))}
 
@@ -99,7 +99,7 @@ export function PortalHomePage() {
                 const pending = portal.upcoming.find((s) => s.status === 'PENDING_PAYMENT' && !s.manualPayment);
                 if (!pending) return;
                 try {
-                  const res = await api.post<{ paymentUrl: string }>(`/v1/consult/public/bookings/${pending.id}/pay`, { email: profile?.email });
+                  const res = await api.post<{ paymentUrl: string }>(`/v1/consult/portal/bookings/${pending.id}/pay`, {});
                   if (res.paymentUrl) window.location.href = res.paymentUrl;
                 } catch (e) {
                   toast.error(e instanceof Error ? e.message : 'Could not open payment. Please try again.');
