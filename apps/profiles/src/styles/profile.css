@@ -279,13 +279,14 @@ h1,h2,p{margin:0}
    pauses the fade, and prefers-reduced-motion turns it off. */
 .sample-carousel{position:relative;display:grid;width:320px;max-width:100%;margin:0 auto}
 .sample-carousel>.mock-card{grid-area:1/1;opacity:0;visibility:hidden;animation:sample-fade 20s infinite}
-.sample-carousel>.mock-card:nth-of-type(2){animation-delay:5s}
-.sample-carousel>.mock-card:nth-of-type(3){animation-delay:10s}
-.sample-carousel>.mock-card:nth-of-type(4){animation-delay:15s}
+/* Negative delays start every card mid-cycle, so the first is fully shown at load (axe measures contrast then) and each next card fades in as the last fades out. */
+.sample-carousel>.mock-card:nth-of-type(2){animation-delay:-15s}
+.sample-carousel>.mock-card:nth-of-type(3){animation-delay:-10s}
+.sample-carousel>.mock-card:nth-of-type(4){animation-delay:-5s}
 .sample-carousel:hover>.mock-card,
 .sample-carousel:focus-within>.mock-card{animation-play-state:paused}
 /* visibility moves with opacity, so a screen reader reads only the card on show. */
-@keyframes sample-fade{0%{opacity:0;visibility:visible}3%,22%{opacity:1;visibility:visible}25%,100%{opacity:0;visibility:hidden}}
+@keyframes sample-fade{0%,22%{opacity:1;visibility:visible}25%,97%{opacity:0;visibility:hidden}100%{opacity:1;visibility:visible}}
 
 /* The radios stay focusable for the keyboard but are visually out of the way. */
 .carousel-radio{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none;clip-path:inset(50%)}
@@ -300,9 +301,9 @@ h1,h2,p{margin:0}
 /* Dots under the card follow the fade; a checked radio pins the active one. */
 .carousel-dots{grid-area:2/1;justify-self:center;display:flex;gap:7px;padding:14px 0 4px}
 .carousel-dot{width:8px;height:8px;border-radius:999px;background:var(--border);cursor:pointer;animation:sample-dot 20s infinite}
-.carousel-dot:nth-child(2){animation-delay:5s}
-.carousel-dot:nth-child(3){animation-delay:10s}
-.carousel-dot:nth-child(4){animation-delay:15s}
+.carousel-dot:nth-child(2){animation-delay:-15s}
+.carousel-dot:nth-child(3){animation-delay:-10s}
+.carousel-dot:nth-child(4){animation-delay:-5s}
 @keyframes sample-dot{0%,22%{background:var(--accent);transform:scale(1.25)}25%,100%{background:var(--border);transform:scale(1)}}
 .sample-carousel:hover .carousel-dot,
 .sample-carousel:focus-within .carousel-dot{animation-play-state:paused}

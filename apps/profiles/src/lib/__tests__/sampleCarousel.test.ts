@@ -19,14 +19,15 @@ describe('SampleProfileCard carousel', () => {
     expect(component).toContain('aria-label="Sample therapist profiles"');
   });
 
-  it('gives every direction control an aria label', () => {
-    expect(component).toContain('aria-label="Previous profile"');
-    expect(component).toContain('aria-label="Next profile"');
+  it('names every direction control, with text rather than aria-label (not allowed on a <label>)', () => {
+    expect(component).toContain('<span class="sr-only">Previous profile</span>');
+    expect(component).toContain('<span class="sr-only">Next profile</span>');
+    expect(component).not.toMatch(/<label[^>]*aria-label/);
   });
 
   it('labels every dot and radio', () => {
     // The dot label and the radio carry the profile's name and position.
-    expect(component).toMatch(/class="carousel-dot"[^>]*aria-label=\{`Profile \$\{i \+ 1\}: \$\{p\.name\}`\}/);
+    expect(component).toMatch(/class="carousel-dot"[^>]*><span class="sr-only">\{`Profile \$\{i \+ 1\}: \$\{p\.name\}`\}/);
     expect(component).toMatch(/aria-label=\{`Show profile \$\{i \+ 1\}: \$\{p\.name\}`\}/);
   });
 
@@ -67,6 +68,11 @@ describe('sample carousel styles', () => {
     expect(component).not.toMatch(/class="mock-card"[^>]*aria-hidden/);
     expect(css).toMatch(/\.sample-carousel>\.mock-card\{[^}]*visibility:hidden/);
     expect(css).toContain('#car-slide-0{opacity:1;visibility:visible}');
+  });
+
+  it('shows the first card in full at load, so contrast holds before any fade', () => {
+    expect(css).toMatch(/@keyframes sample-fade\{0%,22%\{opacity:1/);
+    expect(css).toContain('.mock-card:nth-of-type(2){animation-delay:-15s}');
   });
 
   it('shows the chosen card when a radio is checked', () => {
