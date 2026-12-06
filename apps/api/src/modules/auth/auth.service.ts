@@ -29,6 +29,7 @@ import { isReservedSlug } from '../tenant/reserved-slugs';
 import { Prisma, type PractitionerKind } from '@prisma/client';
 import { PractitionerProfileService } from '../practitioner-profile/practitioner-profile.service';
 import { joinOpensMinutes } from '../video/join-window';
+import { welcomeEmail } from '../notifications/welcome-emails';
 import { OWN_BOOKING_TOKEN, hashOwnBookingToken } from '../practitioner-profile/own-booking-link';
 
 const BCRYPT_ROUNDS = 12;
@@ -584,11 +585,14 @@ export class AuthService {
     // must succeed even if SMTP is down, so failures are only logged.
     if (!wasVerified) {
       try {
+        const tenant = await this.prisma.tenant.findUnique({
+          where: { id: profile.tenantId },
+          select: { onboardingIntent: true },
+        });
         await this.notifications.sendEmail({
           to: profile.email,
           type: 'auth.welcome',
-          title: 'Welcome to Therapysts',
-          message: `Your email has been verified and your practice workspace is active. You can now sign in and start booking clients, writing SOAP notes, and more. Get started at ${appOrigin().replace(/^https?:\/\//, '')}.`,
+          ...welcomeEmail(profile.role, tenant?.onboardingIntent),
           tenantId: profile.tenantId,
           profileId: profile.id,
         });
@@ -1789,3 +1793,4 @@ export function assertPasswordPolicy(password: unknown): void {
 export function verificationCode(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, '0');
 }
+

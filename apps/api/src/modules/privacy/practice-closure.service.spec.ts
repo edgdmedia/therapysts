@@ -35,7 +35,7 @@ function makePrisma() {
     discountCode: { deleteMany: del('discountCodes') },
     consultPendingInvite: { deleteMany: del('pendingInvites') },
     bankSubaccount: { deleteMany: del('bankSubaccounts') },
-    notificationDispatch: { deleteMany: del('notificationDispatches') },
+    notificationDispatch: { deleteMany: del('notificationDispatches'), updateMany: vi.fn(async () => ({ count: 0 })) },
     notification: { deleteMany: del('notifications') },
     notificationPreference: { deleteMany: del('notificationPreferences') },
     emailLog: { deleteMany: del('emailLogs') },
@@ -108,6 +108,14 @@ describe('PracticeClosureService.requestClosure', () => {
   it('revokes every session in the practice', async () => {
     await service.requestClosure(1n, 9n, 'dr-smith');
     expect(tx.token.deleteMany).toHaveBeenCalledWith({ where: { userId: { in: [42n] } } });
+  });
+
+  it("cancels the practice's pending free-plan reminders", async () => {
+    await service.requestClosure(1n, 9n, 'dr-smith');
+    expect(tx.notificationDispatch.updateMany).toHaveBeenCalledWith({
+      where: { tenantId: 1n, status: 'PENDING', dedupeKey: { startsWith: 'complimentary:1:' } },
+      data: { status: 'CANCELLED' },
+    });
   });
 
   it('deletes nothing — closure is reversible until the purge', async () => {

@@ -1,3 +1,4 @@
+import { deskWelcomeEmail } from '../welcome-emails';
 import { describe, expect, it, vi } from 'vitest';
 import { EmailChannel } from './email.channel';
 import { SenderIdentityService } from '../mail/sender-identity.service';
@@ -99,6 +100,15 @@ describe('EmailChannel', () => {
     const { channel, mail } = make();
     await channel.send({ profileId: null, tenantId: null, email: 'a@x.com' }, { type: 't', title: 'Reset your password', message: 'M' });
     expect(mail.deliver.mock.calls[0][0].from).toEqual({ name: 'Therapysts', address: 'notifications@notify.unclutterdesk.com' });
+  });
+
+  it("lays out the Desk welcome with the Therapysts logo, its steps and a button to finish setting up", async () => {
+    const { channel, mail } = make();
+    const welcome = deskWelcomeEmail('2026-12-20T09:00:00.000Z');
+    await channel.send({ profileId: 3n, tenantId: 7n, email: 'o@x.com' }, { type: 'auth.desk_welcome', ...welcome });
+    const out = html(mail);
+    expect(out).toMatch(/<img src="https:\/\/[^"]+\/icon-192\.png"/);
+    for (const bit of ['Welcome to Therapysts Desk', 'Starter, free until', '1. Services', 'Finish setting up']) expect(out).toContain(bit);
   });
 
   it('marks platform mail with the Therapysts icon and site, and practice mail with neither', async () => {

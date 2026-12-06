@@ -19,7 +19,7 @@ const when = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
 /** How to pay a practice by bank transfer, and a button to say it is done. */
-export function TransferDetails({ payment, bookingId, email, color }: { payment: ManualPayment; bookingId: string; email?: string; color: string }) {
+export function TransferDetails({ payment, bookingId, email, color, signedIn = false }: { payment: ManualPayment; bookingId: string; email?: string; color: string; signedIn?: boolean }) {
   const toast = useToast();
   const [reported, setReported] = useState(Boolean(payment.reportedPaidAt));
   const [sending, setSending] = useState(false);
@@ -42,10 +42,12 @@ export function TransferDetails({ payment, bookingId, email, color }: { payment:
   }
 
   async function report() {
-    if (!email) return;
+    if (!signedIn && !email) return;
     setSending(true);
     try {
-      await api.post(`/v1/consult/public/bookings/${bookingId}/transfer-sent`, { email });
+      // The portal can be on the platform's address, where only the sign-in says which practice it is.
+      if (signedIn) await api.post(`/v1/consult/portal/bookings/${bookingId}/transfer-sent`, {});
+      else await api.post(`/v1/consult/public/bookings/${bookingId}/transfer-sent`, { email });
       setReported(true);
       toast.success('Thanks. The practice will confirm when it arrives.');
     } catch (err) {

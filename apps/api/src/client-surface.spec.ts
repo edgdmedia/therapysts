@@ -59,6 +59,8 @@ const CLIENT_SURFACE = [
   'GET /v1/consult/portal/payments',
   'GET /v1/consult/portal/bookings/:bookingId/reschedule-options',
   'POST /v1/consult/portal/bookings/:bookingId/reschedule',
+  'POST /v1/consult/portal/bookings/:bookingId/pay',
+  'POST /v1/consult/portal/bookings/:bookingId/transfer-sent',
   // §11.2: their own paid sessions with no time yet, and booking one; scoped to their profile id.
   'GET /v1/consult/portal/plan-sessions',
   'GET /v1/consult/portal/plan-sessions/:id/options',

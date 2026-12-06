@@ -113,6 +113,70 @@ describe('BillingService.startSubscriptionCheckout', () => {
   });
 });
 
+describe('BillingService.startSubscriptionCheckout when Paystack refuses', () => {
+  const env = { ...process.env };
+  let service: BillingService, prisma: any, logSpy: any;
+
+  beforeEach(() => {
+    process.env.PAYSTACK_SECRET_KEY = 'sk_test_x';
+    process.env.PAYSTACK_PLAN_PRO = 'PLN_pro123';
+    prisma = {
+      tenant: { findUnique: vi.fn().mockResolvedValue({ id: 1n, publicEmail: 'practice@example.com', subscriptionTier: 'STARTER', subscriptionStatus: 'active' }) },
+      profile: { findFirst: vi.fn().mockResolvedValue({ email: 'owner@example.com' }), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
+      consultBooking: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const paystack = new PaystackService();
+    const calendar: any = { pushBookingToGoogle: vi.fn().mockResolvedValue(undefined) };
+    const settler = new BookingPaymentSettler(prisma, paystack, undefined, calendar);
+    service = new BillingService(prisma, paystack, calendar, undefined, undefined, settler);
+    logSpy = vi.spyOn((service as unknown as { logger: { error: (...a: unknown[]) => unknown } }).logger, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    process.env = { ...env };
+    vi.unstubAllGlobals();
+    logSpy.mockRestore();
+  });
+
+  // Pro upgrades failed on the live site with only "Could not start
+  // subscription payment", leaving no trace of why. The log has to say what
+  // Paystack said, and with which HTTP status.
+  it('logs Paystack’s message and status, and shows the practice the reason', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ status: false, message: 'Invalid email address passed' }) }));
+    const error = await service.startSubscriptionCheckout(1n, 'PRO').catch((e) => e);
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(error.message).toBe('Could not start subscription payment: Invalid email address passed');
+    expect(logSpy.mock.calls[0][0]).toContain('Invalid email address passed');
+    expect(logSpy.mock.calls[0][0]).toContain('(HTTP 400)');
+  });
+
+  it('keeps the generic message when Paystack gave no reason', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ status: false, message: '' }) }));
+    const error = await service.startSubscriptionCheckout(1n, 'PRO').catch((e) => e);
+    expect(error.message).toBe('Could not start subscription payment. Please try again.');
+    expect(logSpy.mock.calls[0][0]).toContain('(HTTP 500)');
+  });
+
+  // A network failure (no response at all) has no Paystack reason to show.
+  it('keeps the generic message when the request itself fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+    const error = await service.startSubscriptionCheckout(1n, 'PRO').catch((e) => e);
+    expect(error.message).toBe('Could not start subscription payment. Please try again.');
+  });
+
+  // Even a Paystack message is only shown when it cannot be a secret: keys,
+  // bearer tokens and response bodies never reach the practice.
+  it('never shows the practice a message that could contain a key', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({ status: false, message: 'Authorization failed for sk_test_abc123' }) }));
+    const error = await service.startSubscriptionCheckout(1n, 'PRO').catch((e) => e);
+    expect(error.message).toBe('Could not start subscription payment. Please try again.');
+    expect(error.message).not.toContain('sk_test');
+    // The log still says why — it is the one place the reason belongs.
+    expect(logSpy.mock.calls[0][0]).toContain('Authorization failed for sk_test_abc123');
+    expect(logSpy.mock.calls[0][0]).toContain('(HTTP 401)');
+  });
+});
+
 describe('BillingService.handleWebhook — subscriptions', () => {
   let service: BillingService, prisma: any;
   const env = { ...process.env };

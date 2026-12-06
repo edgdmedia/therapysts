@@ -7,9 +7,14 @@
  */
 export type ComplimentaryStep = 'granted' | 'reminder14' | 'reminder3';
 
+/** Every key for one practice, whatever the period, starts with this. */
+export function complimentaryTenantPrefix(tenantId: bigint): string {
+  return `complimentary:${tenantId}:`;
+}
+
 /** Every key for one practice's period starts with this. */
 export function complimentaryPrefix(tenantId: bigint, until: Date): string {
-  return `complimentary:${tenantId}:${until.toISOString().slice(0, 10)}:`;
+  return `${complimentaryTenantPrefix(tenantId)}${until.toISOString().slice(0, 10)}:`;
 }
 
 /** One key per practice, period end, step and owner. */

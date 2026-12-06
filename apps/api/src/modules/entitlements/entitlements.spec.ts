@@ -368,3 +368,11 @@ describe('no tier comparisons or subscriptionTier reads outside the entitlements
     expect(PATTERNS.some((p) => p.test(line))).toBe(false);
   });
 });
+
+describe('a practice that is closed or switched off', () => {
+  it('has no Desk, whatever plan it was on', () => {
+    const pro = { subscriptionTier: 'PRO', subscriptionStatus: 'active', complimentaryUntil: null, complimentaryReason: null, legacyFreeDesk: true };
+    expect(practiceEntitlements(pro).desk).toBe(true);
+    expect(practiceEntitlements({ ...pro, isActive: false })).toMatchObject({ desk: false, monthlyBookingLimit: 0 });
+  });
+});

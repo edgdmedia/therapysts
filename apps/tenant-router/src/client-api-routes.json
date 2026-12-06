@@ -50,6 +50,8 @@
     "GET /v1/consult/portal/payments",
     "GET /v1/consult/portal/bookings/:bookingId/reschedule-options",
     "POST /v1/consult/portal/bookings/:bookingId/reschedule",
+    "POST /v1/consult/portal/bookings/:bookingId/pay",
+    "POST /v1/consult/portal/bookings/:bookingId/transfer-sent",
     "GET /v1/consult/portal/plan-sessions",
     "GET /v1/consult/portal/plan-sessions/:id/options",
     "POST /v1/consult/portal/plan-sessions/:id/schedule",

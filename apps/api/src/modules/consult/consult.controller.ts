@@ -777,6 +777,26 @@ export class ConsultController {
   }
 
   @Permissions('any.authenticated')
+  @Post('portal/bookings/:bookingId/pay')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'The signed-in client gets a payment link for their own pending booking' })
+  portalPay(@Req() req: any, @Param('bookingId') bookingId: string) {
+    if (!/^\d+$/.test(bookingId)) throw new NotFoundException('Pending payment booking not found');
+    return this.consultService.getBookingPaymentUrlSignedIn(authenticatedTenantId(req), BigInt(bookingId), authenticatedProfileId(req));
+  }
+
+  @Permissions('any.authenticated')
+  @Post('portal/bookings/:bookingId/transfer-sent')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'The signed-in client says they have sent the bank transfer' })
+  portalTransferSent(@Req() req: any, @Param('bookingId') bookingId: string) {
+    if (!/^\d+$/.test(bookingId)) throw new NotFoundException('Booking not found');
+    return this.manualPayments.clientReportsPaidSignedIn(authenticatedTenantId(req), BigInt(bookingId), authenticatedProfileId(req));
+  }
+
+  @Permissions('any.authenticated')
   @Post('portal/bookings/:bookingId/reschedule')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('access-token')

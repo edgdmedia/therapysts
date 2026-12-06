@@ -6,6 +6,7 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { CloudflareSaasService } from './cloudflare-saas.service';
 import { NotificationService } from '../notifications/notification.service';
+import { deskWelcomeEmail } from '../notifications/welcome-emails';
 import { DefaultFormsService } from '../intake/default-forms.service';
 import { decryptNoteFields } from '../../common/field-encryption';
 import { assertTreatsClient, ClinicalViewer, readableNotes } from '../../common/clinical-access';
@@ -383,7 +384,10 @@ export class TenantService {
    * trial here; once the trial is used, it needs a plan first.
    */
   async switchOnBooking(tenantId: bigint, userId: bigint) {
-    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { ...PLAN_SELECT, trialStartedAt: true } });
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { ...PLAN_SELECT, trialStartedAt: true, onboardingIntent: true },
+    });
     if (!tenant) throw new NotFoundException('Practice tenant not found');
     let trialUntil: string | null = null;
     if (!practiceEntitlements(tenant).desk) {
@@ -397,7 +401,25 @@ export class TenantService {
       trialUntil = (await startStarterTrial(this.prisma, tenantId, userId)).complimentaryUntil;
     }
     await this.prisma.tenant.update({ where: { id: tenantId }, data: { onboardingIntent: 'PRACTICE' } });
+    if (tenant.onboardingIntent !== 'PRACTICE') await this.sendDeskWelcome(tenantId, userId, trialUntil);
     return { onboardingIntent: 'PRACTICE' as const, trialUntil };
+  }
+
+  /** Booking is on: tell the owner what Desk gives them and what to set up. Never fails the switch. */
+  private async sendDeskWelcome(tenantId: bigint, userId: bigint, trialUntil: string | null) {
+    try {
+      const owner = await this.prisma.profile.findFirst({ where: { tenantId, userId }, select: { id: true, email: true } });
+      if (!owner?.email) return;
+      await this.notifications.sendEmail({
+        to: owner.email,
+        type: 'auth.desk_welcome',
+        ...deskWelcomeEmail(trialUntil),
+        tenantId,
+        profileId: owner.id,
+      });
+    } catch (err) {
+      this.logger.warn(`Desk welcome email to tenant ${tenantId} failed: ${(err as Error).message}`);
+    }
   }
 
   async updateTenantBrand(tenantId: bigint, dto: {

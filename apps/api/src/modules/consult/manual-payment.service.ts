@@ -194,13 +194,22 @@ export class ManualPaymentService {
 
   /** The client says they have sent it. Staff are told to check. */
   async clientReportsPaid(tenantId: bigint, bookingId: bigint, email: string) {
+    return this.reportPaid(tenantId, bookingId, { client: { email: String(email ?? '').toLowerCase().trim() } });
+  }
+
+  /** The same, from the signed-in client's portal, which may be on the platform's address rather than the practice's. */
+  async clientReportsPaidSignedIn(tenantId: bigint, bookingId: bigint, profileId: bigint) {
+    return this.reportPaid(tenantId, bookingId, { clientProfileId: profileId });
+  }
+
+  private async reportPaid(tenantId: bigint, bookingId: bigint, whose: { client: { email: string } } | { clientProfileId: bigint }) {
     const updated = await this.prisma.consultBooking.updateMany({
       where: {
         id: bookingId,
         tenantId,
         paymentMethod: 'MANUAL',
         status: 'PENDING_PAYMENT',
-        client: { email: String(email ?? '').toLowerCase().trim() },
+        ...whose,
       },
       data: { clientReportedPaidAt: new Date() },
     });

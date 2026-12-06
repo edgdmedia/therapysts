@@ -8,6 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { complimentaryTenantPrefix } from '../invites/complimentary-emails';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PaystackService } from '../billing/paystack.service';
@@ -94,6 +95,11 @@ export class PracticeClosureService {
       await tx.tenant.update({
         where: { id: tenantId },
         data: { isActive: false, closureRequestedAt, closureRequestedBy: actorProfileId },
+      });
+      // No "your free plan ends" reminders for a practice that has closed.
+      await tx.notificationDispatch.updateMany({
+        where: { tenantId, status: 'PENDING', dedupeKey: { startsWith: complimentaryTenantPrefix(tenantId) } },
+        data: { status: 'CANCELLED' },
       });
 
       // End every session belonging to this practice immediately.

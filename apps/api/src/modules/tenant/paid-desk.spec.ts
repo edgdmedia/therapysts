@@ -14,8 +14,10 @@ function setup(tenant: Record<string, unknown>, ownedTrials = 0) {
       count: vi.fn().mockResolvedValue(ownedTrials),
       update: vi.fn().mockResolvedValue({}),
     },
+    profile: { findFirst: vi.fn().mockResolvedValue({ id: 3n, email: 'tobi@x.com' }) },
   };
-  return { prisma, service: new TenantService(prisma, {} as any) };
+  const notifications: any = { sendEmail: vi.fn().mockResolvedValue({ success: true }) };
+  return { prisma, notifications, service: new TenantService(prisma, notifications) };
 }
 
 describe('switching on booking from a free profile', () => {
@@ -26,6 +28,21 @@ describe('switching on booking from a free profile', () => {
     expect(trial).toMatchObject({ subscriptionTier: 'STARTER', complimentaryReason: 'TRIAL' });
     expect(intent).toEqual({ onboardingIntent: 'PRACTICE' });
     expect(result.trialUntil).toBe(trial.complimentaryUntil.toISOString());
+  });
+
+  it('welcomes the owner to Desk with the trial end and the setup steps', async () => {
+    const { notifications, service } = setup({ ...FREE, onboardingIntent: 'PROFILE' });
+    await service.switchOnBooking(1n, 7n);
+    const mail = notifications.sendEmail.mock.calls[0][0];
+    expect(mail).toMatchObject({ to: 'tobi@x.com', type: 'auth.desk_welcome', title: 'Welcome to Therapysts Desk', link: '/onboarding' });
+    expect(mail.details.map((d: any) => d.label)).toEqual(expect.arrayContaining(['Your plan', 'After the trial', '1. Services']));
+    expect(mail.details[0].value).toMatch(/^Starter, free until \d/);
+  });
+
+  it('sends no second Desk welcome to a practice that was already taking bookings', async () => {
+    const { notifications, service } = setup({ ...FREE, subscriptionTier: 'PRO', subscriptionStatus: 'active', onboardingIntent: 'PRACTICE' });
+    await service.switchOnBooking(1n, 7n);
+    expect(notifications.sendEmail).not.toHaveBeenCalled();
   });
 
   it('asks for a plan once the trial has been used, and changes nothing', async () => {
