@@ -24,10 +24,12 @@ const period = (reason: string, daysLeft: number, legacyFreeDesk = true) => ({
 });
 
 describe('complimentary plan emails (§5.4)', () => {
-  it('only look at running migration, invite-code and trial periods (INTERNAL has no end date and gets none)', async () => {
+  it('only look at running migration, invite-code and trial periods of open practices (INTERNAL has no end date and gets none)', async () => {
     const { service, prisma } = make([]);
     await service.queueComplimentaryEmails(NOW);
     expect(prisma.tenant.findMany.mock.calls[0][0].where).toEqual({
+      isActive: true,
+      closureRequestedAt: null,
       complimentaryUntil: { gt: NOW },
       complimentaryReason: { in: ['MIGRATION', 'INVITE_CODE', 'TRIAL'] },
     });
@@ -82,5 +84,13 @@ describe('the expiry cron', () => {
     const { service, prisma } = make([]);
     await service.expireComplimentary(NOW);
     expect(prisma.tenant.findMany.mock.calls[0][0].where).toEqual({ complimentaryUntil: { lte: NOW } });
+  });
+
+  it('a 14-day Starter trial gets only the 3-day reminder, not a "14 days left" on its first day', async () => {
+    const t = period('TRIAL', 14);
+    const { service, notifications } = make([t]);
+    await service.queueComplimentaryEmails(NOW);
+    const types = notifications.queueReminder.mock.calls.map((c: any) => c[0].type);
+    expect(types).toEqual(['billing.complimentary_reminder3']);
   });
 });

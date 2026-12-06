@@ -294,7 +294,8 @@ export class InviteService {
    */
   async queueComplimentaryEmails(now = new Date()) {
     const running = await this.prisma.tenant.findMany({
-      where: { complimentaryUntil: { gt: now }, complimentaryReason: { in: ['MIGRATION', 'INVITE_CODE', 'TRIAL'] } },
+      // A closed practice (or one switched off) is told nothing about a plan it no longer has.
+      where: { isActive: true, closureRequestedAt: null, complimentaryUntil: { gt: now }, complimentaryReason: { in: ['MIGRATION', 'INVITE_CODE', 'TRIAL'] } },
       select: { id: true, ...PLAN_SELECT },
     });
     let queued = 0;
@@ -302,7 +303,7 @@ export class InviteService {
       const until = t.complimentaryUntil!;
       const plan = TIER_NAMES[effectiveTier(t, now)];
       const date = formatLagosDate(until);
-      const owners = await this.prisma.profile.findMany({ where: { tenantId: t.id, role: 'OWNER' }, select: { id: true } });
+      const owners = await this.prisma.profile.findMany({ where: { tenantId: t.id, role: 'OWNER', status: 'active' }, select: { id: true } });
       const daysLeft = (until.getTime() - now.getTime()) / DAY_MS;
       const steps: Array<{ step: 'granted' | 'reminder14' | 'reminder3'; triggerAt: Date; title: string; message: string }> = [];
       if (t.complimentaryReason === 'MIGRATION') {
@@ -313,8 +314,9 @@ export class InviteService {
           message: `There's no charge for your ${plan} plan until ${date}. After that your practice moves to the free plan unless you subscribe. ${freePlanChanges(t.legacyFreeDesk)}`,
         });
       }
-      // A period too short for the 14-day reminder gets only the 3-day one.
-      if (daysLeft > 3) {
+      // A period no longer than 14 days (the Starter trial) gets only the 3-day
+      // reminder: a "14 days left" sent on its first day says nothing new.
+      if (daysLeft > 14) {
         steps.push({
           step: 'reminder14',
           triggerAt: new Date(Math.max(now.getTime(), until.getTime() - 14 * DAY_MS)),
