@@ -24,13 +24,13 @@ type SignupState = {
 type StepKey = 'details' | 'brand' | 'availability' | 'subscription' | 'payout' | 'link';
 
 const DAY_LABELS = [
-  { short: 'M', full: 'Mon' },
-  { short: 'T', full: 'Tue' },
-  { short: 'W', full: 'Wed' },
-  { short: 'T', full: 'Thu' },
-  { short: 'F', full: 'Fri' },
-  { short: 'S', full: 'Sat' },
-  { short: 'S', full: 'Sun' },
+  { short: 'M', full: 'Monday' },
+  { short: 'T', full: 'Tuesday' },
+  { short: 'W', full: 'Wednesday' },
+  { short: 'T', full: 'Thursday' },
+  { short: 'F', full: 'Friday' },
+  { short: 'S', full: 'Saturday' },
+  { short: 'S', full: 'Sunday' },
 ];
 
 const CANCELLATION_OPTIONS = [12, 24, 48, 72];
@@ -929,6 +929,8 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
                           <button
                             key={i}
                             type="button"
+                            aria-pressed={daysOn[i]}
+                            aria-label={d.full}
                             onClick={() => setDaysOn((prev) => prev.map((on, idx) => (idx === i ? !on : on)))}
                             className={`h-[48px] rounded-[14px] font-bold text-xs flex flex-col items-center justify-center transition-all cursor-pointer border ${
                               daysOn[i]

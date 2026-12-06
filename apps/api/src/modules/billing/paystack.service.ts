@@ -1,6 +1,28 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import * as crypto from 'crypto';
 
+/**
+ * A request Paystack refused. `message` is Paystack's own message (falling
+ * back to the old wording), `paystackStatus` the HTTP status, and `detail`
+ * one line with endpoint, status and message for the server log. The status
+ * used to be dropped, so a live failure could only be guessed at: a plan
+ * code from the wrong mode reads "Plan not found", a bad owner email reads
+ * "Invalid email address passed", and neither reached the log or the user.
+ */
+export class PaystackError extends InternalServerErrorException {
+  readonly paystackMessage: string;
+  readonly paystackStatus: number;
+  readonly detail: string;
+
+  constructor(method: string, endpoint: string, status: number, paystackMessage: string) {
+    const detail = `Paystack ${method} ${endpoint} failed (HTTP ${status})${paystackMessage ? `: ${paystackMessage}` : ''}`;
+    super(paystackMessage || 'Paystack request failed');
+    this.paystackMessage = paystackMessage;
+    this.paystackStatus = status;
+    this.detail = detail;
+  }
+}
+
 @Injectable()
 export class PaystackService {
   private readonly baseUrl = 'https://api.paystack.co';
@@ -27,11 +49,17 @@ export class PaystackService {
     }
 
     const response = await fetch(url, options);
-    const data = await response.json();
+    let data: any;
+    try {
+      data = await response.json();
+    } catch {
+      // A non-JSON body (an HTML error page from a proxy, or Paystack being
+      // down) still has its status to report.
+      throw new PaystackError(method, endpoint, response.status, '');
+    }
 
     if (!response.ok) {
-      console.error(`Paystack ${method} ${endpoint} failed:`, data);
-      throw new InternalServerErrorException(data.message || 'Paystack request failed');
+      throw new PaystackError(method, endpoint, response.status, data?.message || '');
     }
 
     return data.data;

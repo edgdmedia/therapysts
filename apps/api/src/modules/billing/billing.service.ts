@@ -18,7 +18,7 @@ import {
   formatNaira,
   planCodeFor,
 } from './subscription-plans';
-import { PaystackService } from './paystack.service';
+import { PaystackService, PaystackError } from './paystack.service';
 import { BookingPaymentSettler } from './booking-payment-settler.service';
 import { BookingNotifier } from '../notifications/booking-notifier.service';
 import { CalendarService } from '../calendar/calendar.service';
@@ -40,6 +40,27 @@ import { countMonthlyBookings } from '../consult/booking-limits';
 
 /** How long the Starter trial runs. */
 export { TRIAL_DAYS } from './starter-trial';
+
+/**
+ * Paystack's own reason for refusing a call, when it gave one and the reason
+ * cannot itself be a secret: keys, bearer tokens, long dumps and raw bodies
+ * are never quoted back to a user. Paystack's messages ("Invalid email
+ * address passed", "Plan not found") are safe; anything that looks like a
+ * credential or a payload is kept for the log only.
+ */
+function safePaystackReason(error: unknown): string | null {
+  const message = String((error as { paystackMessage?: unknown })?.paystackMessage ?? '').trim();
+  if (!message || message.length > 200) return null;
+  if (/(?:sk|pk)_(?:test|live)_|bearer\s|-----BEGIN|^\s*[{[]/.test(message)) return null;
+  return message;
+}
+
+/** What the server log says about a refused call: endpoint, HTTP status, Paystack's message. */
+function paystackFailureDetail(error: unknown): string {
+  const detail = (error as { detail?: unknown })?.detail;
+  if (typeof detail === 'string' && detail) return detail;
+  return (error as Error)?.message ?? String(error);
+}
 
 @Injectable()
 export class BillingService {
@@ -403,8 +424,21 @@ export class BillingService {
         message: 'Complete payment to activate this plan.',
       };
     } catch (error) {
-      this.logger.error(`Failed to start subscription checkout for tenant ${tenantId}`, error as Error);
-      throw new BadRequestException('Could not start subscription payment. Please try again.');
+      // "Could not start subscription payment" alone left Pro upgrades
+      // undiagnosable. The log carries Paystack's message and HTTP status
+      // (a wrong-mode plan code reads "Plan not found", a malformed owner
+      // email "Invalid email address passed"); the practice sees the reason
+      // only when Paystack gave one that is safe to show.
+      const reason = safePaystackReason(error);
+      this.logger.error(
+        `Failed to start subscription checkout for tenant ${tenantId}: ${paystackFailureDetail(error)}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw new BadRequestException(
+        reason
+          ? `Could not start subscription payment: ${reason}`
+          : 'Could not start subscription payment. Please try again.',
+      );
     }
   }
 
