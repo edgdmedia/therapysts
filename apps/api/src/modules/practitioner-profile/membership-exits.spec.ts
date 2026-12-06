@@ -148,6 +148,7 @@ describe('exit 4: a practice closure', () => {
     const ended = handler();
     const tx: any = {
       tenant: { update: vi.fn() },
+      notificationDispatch: { updateMany: vi.fn(async () => ({ count: 0 })) },
       profile: { findMany: vi.fn().mockResolvedValue([]) },
       token: { deleteMany: vi.fn() },
     };
