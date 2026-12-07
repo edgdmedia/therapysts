@@ -47,7 +47,7 @@ const PLAN_FEATURES: Record<PaidTier, string[]> = {
     '20 bookings a month',
     'No platform fee on bookings',
     'Bank transfer payments',
-    'Google Calendar sync',
+    'Bookings in your Google Calendar',
     'Free assessments, plus 2 premium',
   ],
   PRO: [
@@ -56,7 +56,12 @@ const PLAN_FEATURES: Record<PaidTier, string[]> = {
     'Custom domain for your booking page',
     'Every premium assessment',
   ],
-  CLINIC: ['Everything in Pro', 'More than one therapist', 'Documents without Therapysts branding'],
+  CLINIC: [
+    'Everything in Pro',
+    'Therapist logins, each with their own bookings, hours and calendar',
+    'Admin, reception and therapist roles',
+    "Documents under your practice's name alone",
+  ],
 };
 
 const PLAN_TONE: Record<PaidTier, 'light' | 'dark'> = {

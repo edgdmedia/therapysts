@@ -14,6 +14,8 @@ export interface Plan {
   customDomain: boolean;
   staffRoles: string[];
   googleCalendarSync: boolean;
+  /** Documents under the practice's name alone. Older API answers leave it out. */
+  unbrandedDocuments?: boolean;
   profilePdf: boolean;
   introVideo?: boolean;
   customBrandColor?: boolean;
@@ -58,14 +60,15 @@ export function planFeatures(plan: Plan): string[] {
     plan.monthlyBookingLimit === null ? 'Unlimited bookings' : `Up to ${plan.monthlyBookingLimit} bookings a month`,
     plan.platformFeePercent > 0 ? `Paystack payments (${plan.platformFeePercent}% platform fee)` : '0% platform fee',
     ...(plan.bankTransferPayments ? ['Bank transfer payments'] : []),
-    ...(plan.googleCalendarSync ? ['Google Calendar sync'] : []),
+    ...(plan.googleCalendarSync ? ['Bookings in your Google Calendar'] : []),
     ...(plan.profilePdf && plan.introVideo ? ['Profile PDF and intro video'] : plan.profilePdf ? ['Profile PDF'] : []),
     ...(plan.customBrandColor ? ['Your own brand colour'] : []),
     ...(plan.customDomain ? ['Your own domain'] : []),
     `Notes, intake${plan.assessments?.length ? `, ${join(plan.assessments)}` : ''}`,
     ...(premium ? [premium] : []),
     ...(staff.length ? [`${join(staff.map((r, i) => (i === 0 ? r[0].toUpperCase() + r.slice(1) : r)))} staff`] : []),
-    ...(roles.includes('therapist') ? ['Several therapists'] : []),
+    ...(roles.includes('therapist') ? ['Therapist logins, each with their own bookings, hours and calendar'] : []),
+    ...(plan.unbrandedDocuments ? ["Documents under your practice's name alone"] : []),
   ];
 }
 
@@ -91,7 +94,7 @@ export const PLAN_BLURBS: Record<Plan['tier'], string> = {
   FREE: 'Your profile and your links, free for good.',
   STARTER: 'Desk for one therapist. Free for 14 days.',
   PRO: 'For a full, established practice.',
-  CLINIC: 'For a team of therapists.',
+  CLINIC: 'For a team of therapists, under your own name.',
 };
 
 /* ── The comparison table (design adjustment A4) ─────────────────────────── */
@@ -139,7 +142,7 @@ export function planComparison(plans: Plan[]): CompareRow[] {
     { label: 'Platform fee on payments', cells: plans.map((p) => (!hasDesk(p) ? { kind: 'absent' } : value(`${p.platformFeePercent}%`))) },
     { label: 'Paystack card payments', cells: plans.map((p) => flag(hasDesk(p))) },
     { label: 'Bank transfer payments', cells: plans.map((p) => flag(p.bankTransferPayments)) },
-    { label: 'Google Calendar sync', cells: plans.map((p) => flag(p.googleCalendarSync)) },
+    { label: 'Bookings in your Google Calendar', cells: plans.map((p) => flag(p.googleCalendarSync)) },
     { label: 'Profile PDF', cells: plans.map((p) => flag(p.profilePdf)) },
     { label: 'Staff and roles', cells: plans.map((p) => (p.staffRoles.length ? value(join(p.staffRoles.map(roleLabel))) : { kind: 'absent' })) },
     { label: 'Scored assessments', cells: plans.map((p) => (p.assessments?.length ? value(join(p.assessments)) : { kind: 'absent' })) },
@@ -152,6 +155,7 @@ export function planComparison(plans: Plan[]): CompareRow[] {
   }
   if (declared((p) => p.introVideo)) rows.push({ label: 'Intro video', cells: plans.map((p) => flag(p.introVideo === true)) });
   if (declared((p) => p.customBrandColor)) rows.push({ label: 'Your own brand colour', cells: plans.map((p) => flag(p.customBrandColor === true)) });
+  if (declared((p) => p.unbrandedDocuments)) rows.push({ label: 'Documents without Therapysts branding', cells: plans.map((p) => flag(p.unbrandedDocuments === true)) });
   if (declared((p) => p.customDomain)) rows.push({ label: 'Your own domain', cells: plans.map((p) => flag(p.customDomain)) });
   return rows;
 }

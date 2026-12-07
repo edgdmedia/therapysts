@@ -40,7 +40,8 @@ describe('public plans (pricing page)', () => {
     for (const p of [starter, pro, clinic]) expect(p.assessments).toEqual(['PHQ-9', 'GAD-7']);
     expect(starter).toMatchObject({ desk: true, monthlyBookingLimit: 20, premiumAssessments: 2, premiumAssessmentsAll: false });
     expect(pro).toMatchObject({ premiumAssessments: 3, premiumAssessmentsAll: true });
-    expect(clinic).toMatchObject({ premiumAssessments: 3, premiumAssessmentsAll: true });
+    expect(clinic).toMatchObject({ premiumAssessments: 3, premiumAssessmentsAll: true, unbrandedDocuments: true });
+    expect(pro.unbrandedDocuments).toBe(false);
   });
 
   it('never promises more premium assessments than exist', () => {
