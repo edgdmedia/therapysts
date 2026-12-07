@@ -37,6 +37,8 @@ export function publicPlans(instruments: PlanInstrument[]) {
       customDomain: practice.customDomain,
       staffRoles: practice.staffInviteRoles,
       googleCalendarSync: practice.desk && practice.googleCalendarSync,
+      /** Receipts and PDFs without the Therapysts mark. */
+      unbrandedDocuments: practice.desk && practice.unbrandedDocuments,
       profilePdf: PROFILE_ENTITLEMENTS[tier].downloadablePdf,
       introVideo: PROFILE_ENTITLEMENTS[tier].introVideo,
       customBrandColor: PROFILE_ENTITLEMENTS[tier].customBrandColor,

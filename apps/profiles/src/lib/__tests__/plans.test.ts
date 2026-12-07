@@ -23,7 +23,9 @@ describe('plans', () => {
     const clinic = planFeatures({ ...base, tier: 'CLINIC', monthlyBookingLimit: null, platformFeePercent: 0, bankTransferPayments: true, customDomain: true, staffRoles: ['ADMIN', 'RECEPTIONIST', 'THERAPIST'], googleCalendarSync: true, profilePdf: true });
     expect(clinic).toContain('Unlimited bookings');
     expect(clinic).toContain('0% platform fee');
-    expect(clinic).toContain('Several therapists');
+    expect(clinic).toContain('Therapist logins, each with their own bookings, hours and calendar');
+    expect(clinic).not.toContain("Documents under your practice's name alone");
+    expect(planFeatures({ ...base, tier: 'CLINIC', unbrandedDocuments: true })).toContain("Documents under your practice's name alone");
     expect(clinic).toContain('Admin and reception staff');
   });
 
@@ -100,7 +102,7 @@ describe('planComparison', () => {
 
   it('names what a plan has, and marks what it has not as absent', () => {
     expect(row('Bank transfer payments').cells).toEqual([{ kind: 'absent' }, { kind: 'included' }, { kind: 'included' }]);
-    expect(row('Google Calendar sync').cells[0].kind).toBe('absent');
+    expect(row('Bookings in your Google Calendar').cells[0].kind).toBe('absent');
     expect(row('Staff and roles').cells[0].kind).toBe('absent');
     expect(row('Staff and roles').cells[2]).toEqual({ kind: 'value', text: 'Therapist, Reception and Admin' });
     expect(row('Scored assessments').cells[0]).toEqual({ kind: 'value', text: 'PHQ-9 and GAD-7' });
@@ -118,6 +120,9 @@ describe('planComparison', () => {
     expect(labels).toContain('Your own domain'); // Clinic declares it
     expect(labels).not.toContain('Intro video');
     expect(labels).not.toContain('Your own brand colour');
+    expect(labels).not.toContain('Documents without Therapysts branding');
+    const branded = planComparison([plans[0], { ...plans[2], unbrandedDocuments: true }]);
+    expect(branded.find((r) => r.label === 'Documents without Therapysts branding')!.cells).toEqual([{ kind: 'absent' }, { kind: 'included' }]);
     const withVideo = planComparison([...plans, { ...plans[1], tier: 'PRO', name: 'Pro', introVideo: true, customBrandColor: true }]);
     expect(withVideo.map((r) => r.label)).toEqual(expect.arrayContaining(['Intro video', 'Your own brand colour']));
   });
