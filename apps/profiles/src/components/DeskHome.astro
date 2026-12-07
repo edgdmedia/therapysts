@@ -131,6 +131,18 @@ const trust = DESK_TRUST;
       </div>
     </section>
 
+    <section id="google-calendar" class="band" aria-labelledby="gcal-title">
+      <div class="band-inner">
+        <div class="section-title">
+          <p class="eyebrow">Optional · for therapists</p>
+          <h2 id="gcal-title">How Therapysts Desk uses Google Calendar</h2>
+        </div>
+        <p class="lead">Therapysts Desk is practice software for therapists: clients book and pay for sessions online, and the therapist keeps their schedule, video sessions and client records in one place.</p>
+        <p>A therapist can choose to connect their Google Calendar. Therapysts Desk then asks Google for one permission, to manage calendar events, and uses it only to add each booking made through Therapysts Desk to that therapist's own calendar (with a Google Meet link if they choose Meet), keep it up to date when the booking moves or is cancelled, and remove it when it ends. We never read, store or share any other event, and never use calendar data for advertising or to train AI. The therapist can disconnect at any time in My profile.</p>
+        <p><a href={`${config.publicOrigin}/privacy#google-user-data`}>Read how we handle Google user data in our privacy policy</a></p>
+      </div>
+    </section>
+
     <section id="profile" class="home-profile" aria-labelledby="profile-title">
       <div class="home-profile-art" aria-hidden="true">
         <SampleProfileCard />
