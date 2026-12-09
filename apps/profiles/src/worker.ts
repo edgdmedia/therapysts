@@ -15,10 +15,14 @@
 import { handle } from '@astrojs/cloudflare/handler';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { config } from './lib/env';
-import { forPracticeHost, practiceHostRequest, publicRequest } from './lib/practice-host';
+import { forPracticeHost, practiceHostRequest, publicRequest, wrongDomainRedirect } from './lib/practice-host';
 
 export default {
   fetch(request, env, ctx) {
+    // Practices live on the app's domain: a practice's name typed on this one
+    // lands on the page it meant instead of a blank one.
+    const moved = wrongDomainRedirect(new URL(request.url), config());
+    if (moved) return Response.redirect(moved, 301);
     return handle(publicRequest(request), env, ctx);
   },
 } satisfies ExportedHandler<Env>;

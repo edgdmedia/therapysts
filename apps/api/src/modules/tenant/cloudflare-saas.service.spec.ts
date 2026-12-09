@@ -110,7 +110,19 @@ describe('CloudflareSaasService', () => {
     ]);
   });
 
-  it('reads status back for the poller', async () => {
+  it('reads the live validation_records shape (txt_name/txt_value)', async () => {
+  fetchMock.mockResolvedValue(ok({
+    id: 'cf-id-4', status: 'active',
+    ssl: { status: 'pending_validation', method: 'txt', validation_records: [{ status: 'pending', txt_name: '_acme-challenge.book.acme.ng', txt_value: 'tok-789' }] },
+  }));
+  const service = new CloudflareSaasService();
+  const result = await service.getVerification('cf-id-4');
+  expect(result.verificationRecords).toEqual([
+    { name: '_acme-challenge.book.acme.ng', type: 'TXT', data: 'tok-789', target: undefined },
+  ]);
+});
+
+it('reads status back for the poller', async () => {
     fetchMock.mockResolvedValue(ok({ id: 'cf-id-1', status: 'active', ssl: { status: 'active' } }));
     const service = new CloudflareSaasService();
     await expect(service.getStatus('cf-id-1')).resolves.toEqual({ status: 'active', sslStatus: 'active' });

@@ -7,6 +7,7 @@ import {
   practiceSlug,
   publicRequest,
   srcsetOnProfilesOrigin,
+  wrongDomainRedirect,
 } from '../practice-host';
 import { profilesConfig } from '../config';
 import { practiceTag, purgeTags } from '../purge';
@@ -108,5 +109,24 @@ describe("the practice's reviews", () => {
     expect(practiceTag('ada')).toBe('practice:ada');
     expect(purgeTags({ tags: ['practice:ada', 'profile:ada-obi'] })).toEqual(['practice:ada', 'profile:ada-obi']);
     expect(purgeTags({ tags: ['practice:Ada'] })).toBeNull();
+  });
+});
+
+describe('wrongDomainRedirect', () => {
+  const moved = profilesConfig({ PROFILE_PUBLIC_URL: 'https://profiles.test', APP_URL: 'https://app.test', API_URL: 'https://api.test', MEDIA_URL: 'https://media.test' });
+
+  it('moves a practice name typed on the profile domain to the app domain', () => {
+    expect(wrongDomainRedirect(new URL('https://demo.profiles.test/?x=1'), moved)).toBe('https://demo.app.test/?x=1');
+  });
+
+  it('leaves the hosts this site answers for alone', () => {
+    expect(wrongDomainRedirect(new URL('https://profiles.test/'), moved)).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://www.profiles.test/'), moved)).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://app.test/'), moved)).toBeNull();
+  });
+
+  it('does not touch a lookalike domain or a deeper name', () => {
+    expect(wrongDomainRedirect(new URL('https://demo.profiles.test.evil.test/'), moved)).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://a.b.profiles.test/'), moved)).toBeNull();
   });
 });

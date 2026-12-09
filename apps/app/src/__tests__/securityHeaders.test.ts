@@ -24,12 +24,18 @@ describe('production headers for the session room', () => {
   });
 
   it("lets the security policy load Daily and frame JaaS", () => {
-    const csp = header('Content-Security-Policy-Report-Only');
+    const csp = header('Content-Security-Policy');
     expect(csp).toMatch(/script-src[^;]*https:\/\/c\.daily\.co/);
     expect(csp).toMatch(/connect-src[^;]*https:\/\/\*\.daily\.co[^;]*wss:\/\/\*\.daily\.co/);
     // §4.1b: the API host the app is built for (VITE_API_URL at the move).
     expect(csp).toMatch(/connect-src 'self' https:\/\/api\.therapysts\.app /);
     expect(csp).toMatch(/frame-src[^;]*https:\/\/8x8\.vc/);
+    expect(csp).toMatch(/frame-src[^;]*https:\/\/\*\.daily\.co/);
     expect(csp).toMatch(/media-src[^;]*blob:/);
+  });
+
+  it('is enforced, not report-only', () => {
+    expect(header('Content-Security-Policy')).not.toBe('');
+    expect(header('Content-Security-Policy-Report-Only')).toBe('');
   });
 });

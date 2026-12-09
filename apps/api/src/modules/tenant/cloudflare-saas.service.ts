@@ -108,8 +108,16 @@ export class CloudflareSaasService {
    * without it).
    */
   private mapRecords(result: any): CfVerificationRecord[] {
-    const dcv = (result.ssl?.verification_records || result.ssl?.validate_records || []).map(
-      (r: any) => ({ name: r.name ?? '', type: r.type ?? '', data: r.data ?? '', target: r.target ?? undefined }),
+    // The live API answers with `validation_records` (txt_name/txt_value), not
+    // `verification_records` (name/data). Reading only the latter left every
+    // practice with no DCV record to publish, so no certificate was ever issued.
+    const dcv = (result.ssl?.verification_records || result.ssl?.validate_records || result.ssl?.validation_records || []).map(
+      (r: any) => ({
+        name: r.name ?? r.txt_name ?? '',
+        type: r.type ?? (r.txt_name ? 'TXT' : ''),
+        data: r.data ?? r.txt_value ?? '',
+        target: r.target ?? undefined,
+      }),
     );
     // Older-style answers carry the DCV as plain ssl.txt_name/txt_value with
     // an empty records list — the live zone did exactly that on first issue.
