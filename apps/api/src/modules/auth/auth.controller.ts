@@ -255,6 +255,16 @@ export class AuthController {
     return this.authService.completeTour(BigInt(req.user.profileId || req.user.userId));
   }
 
+  // Practice staff only: What's new is a dashboard page; clients never see it.
+  @Permissions('practice.staff')
+  @Post('me/whats-new-seen')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: "Record the release whose What's new notes this person opened" })
+  async markWhatsNewSeen(@Req() req: any, @Body('version') version: unknown) {
+    return this.authService.markWhatsNewSeen(BigInt(req.user.profileId || req.user.userId), version);
+  }
+
   // A free booking asks the client to prove their email (launch audit 10).
   @Permissions('any.authenticated')
   @Post('booking-code')

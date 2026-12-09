@@ -261,6 +261,9 @@ model Profile {
 
   // ONB-06: when this person took the dashboard walkthrough. Once, any device.
   tourCompletedAt DateTime?
+  // The release whose notes this person last opened on What's new. The menu
+  // marks What's new while this differs from the app's version.
+  whatsNewSeenVersion String? @db.VarChar(20)
 
   // Set when a downgrade to FREE paused this membership (spec §5.4a). Only
   // these are reactivated when the practice pays again; people the owner

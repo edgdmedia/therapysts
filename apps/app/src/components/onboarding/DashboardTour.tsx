@@ -11,7 +11,7 @@ export const DASHBOARD_TOUR_STEPS: TourStep[] = [
   { anchor: 'nav-settings', title: 'Settings', body: 'Availability, services, prices, your own domain — everything you configure lives here. Start with Availability: clients can only book times you’ve opened.' },
   { anchor: 'nav-forms', title: 'Forms', body: 'Your intake and confidentiality forms. Edit the wording to suit your practice.' },
   { anchor: 'nav-payouts', title: 'Payouts', body: 'Where client payments go: Paystack, bank transfer, or both.' },
-  { anchor: 'account-menu', title: 'Your account', body: 'Your profile and settings. You can take this tour again from here.' },
+  { anchor: 'account-menu', title: 'Your account', body: 'Your profile, settings and what is new in Therapysts. You can take this tour again from here.' },
 ];
 
 /**

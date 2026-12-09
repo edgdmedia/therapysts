@@ -31,6 +31,7 @@ const FIELDS = [
   'platformAdmin',
   'permissions',
   'tourCompletedAt',
+  'whatsNewSeenVersion',
 ].sort();
 
 const PROFILE = {

@@ -30,6 +30,8 @@ interface AuthProfile {
   permissions?: string[];
   /** ONB-06: when this person took the dashboard walkthrough; null until they do. */
   tourCompletedAt?: string | null;
+  /** The release whose What's new notes this person last opened; null until they do. */
+  whatsNewSeenVersion?: string | null;
 }
 
 interface AuthContextValue {

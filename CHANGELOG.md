@@ -1,14 +1,22 @@
 # Changelog
 
-What changed in Therapysts, newest first, written for the practices that use it.
-Each release has a version number: the first part changes when something stops
-working the old way, the middle part when something new arrives, the last part
-for fixes.
+What changed in Therapysts, newest first, written for the practices that use
+it. Practices read these notes on the What's new page in their dashboard.
 
-How to release: add notes under **Unreleased** as you work, then run
-`pnpm release patch` (fixes only), `pnpm release minor` (something new) or
-`pnpm release major` (something changes how practices work). Merging that into
-main tags the release on GitHub with these notes.
+## How to add notes and release
+
+Add each note under **Unreleased**, beneath one of these headings:
+
+- `### New`: something practices could not do before
+- `### Improved`: something that works better
+- `### Fixed`: something that was broken
+- `### Security`: something that keeps data safer
+- `### Breaking`: something that stops working the way it did
+
+Then run `pnpm release`. It reads the headings and picks the version itself:
+Breaking makes a major release (2.0.0), New a minor one (1.1.0), and the rest
+a patch (1.0.1). `pnpm release --dry-run` shows what it would do first. When
+the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
@@ -16,27 +24,23 @@ main tags the release on GitHub with these notes.
 
 The first numbered release. It covers everything live today.
 
-### Practices
+### New
 
-- Therapysts Desk: schedule, clients, session notes, payments, forms and
+- **Therapysts Desk**: schedule, clients, session notes, payments, forms and
   assessments in one place, with a 14-day free trial of Starter and no card.
-- A practice's own web address: add a custom domain from Settings and it
-  finishes on its own once the DNS records are in. The page says what it is
-  waiting on at each step.
-- Google Calendar sync, Paystack and manual bank transfer payments, and
-  reminders by email.
+- **Your own web address**: add a custom domain from Settings and it finishes
+  on its own once the DNS records are in. The page says what it is waiting on
+  at each step.
+- **Google Calendar sync**, Paystack and manual bank transfer payments, and
+  email reminders.
+- **Client portal**: clients book, pay and join sessions from your portal,
+  with a code sent by email to confirm who is booking. Clients of several
+  practices see all their sessions and move between portals.
+- **Public profiles** on therapysts.com. A practice address typed with .com
+  instead of .app now goes to the right place.
 - Therapists and clients can delete their own accounts.
-
-### Clients
-
-- Book, pay and join sessions from the practice's portal, with a code sent by
-  email to confirm who is booking.
-- Clients of several practices see all their sessions and move between portals.
-
-### Profiles
-
-- Public therapist profiles on therapysts.com. A practice address typed with
-  .com instead of .app now goes to the right place.
+- **What's new**: this page, from the account menu. A dot there means a
+  release you have not read yet.
 
 ### Security
 
