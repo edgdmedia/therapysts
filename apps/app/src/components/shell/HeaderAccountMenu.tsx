@@ -248,7 +248,7 @@ export function HeaderAccountMenu() {
       )}
 
       {adminSwitchOpen && <AdminSwitchDialog onClose={() => setAdminSwitchOpen(false)} />}
-      {installOpen && <InstallAppDialog appName="Therapysts Desk" onClose={() => setInstallOpen(false)} />}
+      {installOpen && <InstallAppDialog appName="Therapysts Desk" offerDesktop onClose={() => setInstallOpen(false)} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../utils/apiClient';
+import { announceNew } from '../../lib/desktopNotifications';
 
 export interface NotificationItem {
   id: string;
@@ -32,6 +33,7 @@ export function useUnreadNotifications() {
         api.get<number>('/v1/notifications/unread-count'),
       ]);
       setItems(list.items ?? []);
+      announceNew(list.items ?? []);
       setCount(typeof unread === 'number' ? unread : 0);
     } catch {
       // Signed out or offline: the bell simply shows nothing new.
@@ -57,7 +59,10 @@ export function useUnreadNotifications() {
       try {
         const data = JSON.parse((e as MessageEvent).data);
         setCount(data.total ?? 0);
-        if (Array.isArray(data.items)) setItems(data.items.slice(0, 8));
+        if (Array.isArray(data.items)) {
+          setItems(data.items.slice(0, 8));
+          announceNew(data.items);
+        }
       } catch {
         // A malformed event must not break the bell.
       }

@@ -24,13 +24,14 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
-Therapysts now installs as an app on phones and computers, and can send notifications to your devices.
+Therapysts now installs as an app on phones and computers, has a desktop app, and can send notifications to your devices.
 
 ### New
 
 - **Install the app**: install Therapysts Desk from your account menu, on a computer, Android phone or iPhone (with step-by-step help on iPhone). It opens in its own window, with shortcuts to Schedule, Sessions and Clients.
 - **Your practice's own app for clients**: clients can install your booking page and portal as an app with your practice's name, colour, and an icon made from your logo (or your initials). They find it on their portal home and in their account menu.
 - **Notifications on your devices**: turn on "Notifications on this device" in your account settings to get a notice for bookings and session reminders, even when the app is closed. Clients can turn it on from My details. Each device is set on its own, and signing out turns it off on that device.
+- **Desktop app for Mac, Windows and Linux**: Therapysts Desk in its own window, with notifications on your computer that keep coming when the window is closed (it stays in the menu bar or tray). Downloads go to your Downloads folder, other websites open in your browser, and the app updates itself. Download it from Install app in your account menu.
 - **Works when the connection drops**: the app still opens without internet and says clearly that it cannot load or save until you are back online. Nothing private is kept on the device.
 
 ### Improved

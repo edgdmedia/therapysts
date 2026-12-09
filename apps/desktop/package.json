@@ -1,0 +1,16 @@
+{
+  "name": "@therapysts/desktop",
+  "private": true,
+  "description": "Therapysts Desk for Mac, Windows and Linux: a Tauri window on the live Desk.",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "node scripts/icon-source.mjs && tauri icon src-tauri/app-icon.png && rm -rf src-tauri/icons/android src-tauri/icons/ios src-tauri/icons/Square* src-tauri/icons/StoreLogo.png",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
