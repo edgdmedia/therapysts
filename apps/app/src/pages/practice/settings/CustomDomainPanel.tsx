@@ -10,10 +10,12 @@ type DomainRecord = {
   type: string;
   name: string;
   value: string;
-  state: 'verified' | 'missing' | 'unknown';
+  /** 'pending': published, but Cloudflare has not accepted it yet. */
+  state: 'verified' | 'pending' | 'missing' | 'unknown';
   /** Cloudflare's own verdict on the record; null when it reports none. */
   cfState?: string | null;
 };
+type WaitingOn = 'dns' | 'validation' | 'certificate' | 'none';
 type DomainStatus = {
   id: string;
   hostname: string | null;
@@ -22,6 +24,8 @@ type DomainStatus = {
   cnameTarget: string | null;
   records: DomainRecord[];
   cfStatus: { status: string; sslStatus: string } | null;
+  /** Decided by the API; absent on payloads from before it did. */
+  waitingOn?: WaitingOn | null;
 };
 
 const inputCls = 'h-[46px] w-full px-[14px] rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-sm text-[var(--desk-text)] outline-none focus:bg-white focus:border-[var(--desk-border-strong)]';
@@ -95,13 +99,25 @@ export function CustomDomainPanel() {
     }
   }
 
+  // The header says what is actually outstanding. "Waiting on DNS" was wrong
+  // whenever the records were published and Cloudflare simply had not accepted
+  // them yet — the practice went looking for records that were already there.
+  const waitingOn: WaitingOn | null = state?.waitingOn
+    ?? (state?.records.some((r) => r.state === 'missing') ? 'dns'
+      : state?.records.some((r) => r.state === 'pending') ? 'validation'
+        : state?.cfStatus && state.cfStatus.sslStatus !== 'active' ? 'certificate'
+          : null);
   const chip = !state?.hostname
     ? { label: 'No custom domain', cls: 'bg-[var(--desk-surface-muted)] text-[var(--desk-text-muted)]' }
     : state.status === 'ACTIVE'
       ? { label: 'Live', cls: 'bg-[var(--desk-active-bg)] text-[var(--desk-active)]' }
       : state.status === 'FAILED'
         ? { label: 'Needs attention', cls: 'bg-rose-50 text-[var(--desk-danger)]' }
-        : { label: 'Waiting on DNS', cls: 'bg-[var(--desk-pending-bg)] text-[var(--desk-pending)]' };
+        : waitingOn === 'validation'
+          ? { label: 'Waiting on Cloudflare', cls: 'bg-[var(--desk-pending-bg)] text-[var(--desk-pending)]' }
+          : waitingOn === 'certificate'
+            ? { label: 'Issuing certificate', cls: 'bg-[var(--desk-pending-bg)] text-[var(--desk-pending)]' }
+            : { label: 'Waiting on DNS', cls: 'bg-[var(--desk-pending-bg)] text-[var(--desk-pending)]' };
 
   const stateChip = (record: DomainRecord) => {
     // "Set" means Cloudflare has read the record and accepted it. Public DNS
@@ -110,7 +126,7 @@ export function CustomDomainPanel() {
     if (record.state === 'verified' && record.cfState === 'active') {
       return <span className="inline-flex items-center gap-1 h-[24px] px-2.5 rounded-full bg-[var(--desk-active-bg)] text-[var(--desk-active)] text-[11px] font-bold"><Check className="h-3 w-3" strokeWidth={3} /> Set</span>;
     }
-    if (record.state === 'verified' && record.cfState) {
+    if (record.state === 'pending' || (record.state === 'verified' && record.cfState)) {
       return <span className="inline-flex items-center gap-1 h-[24px] px-2.5 rounded-full bg-[var(--desk-pending-bg)] text-[var(--desk-pending)] text-[11px] font-bold"><RefreshCw className="h-3 w-3" /> Published, not checked yet</span>;
     }
     if (record.state === 'verified') {
@@ -218,7 +234,12 @@ export function CustomDomainPanel() {
                   {state.cfStatus.sslStatus === 'active' && state.cfStatus.status === 'active'
                     ? <ShieldCheck className="h-4 w-4 text-[var(--desk-active)]" />
                     : <ShieldAlert className="h-4 w-4 text-[var(--desk-pending)]" />}
-                  Cloudflare — hostname: {state.cfStatus.status} · certificate: {state.cfStatus.sslStatus}. DNS can take up to an hour to spread; everything goes live on its own.
+                  Cloudflare — hostname: {state.cfStatus.status} · certificate: {state.cfStatus.sslStatus}.{' '}
+                  {waitingOn === 'validation'
+                    ? 'Every record is published; Cloudflare has not accepted them yet. Press Verify & go live to ask it to check again.'
+                    : waitingOn === 'certificate'
+                      ? 'Cloudflare has accepted the domain and is issuing the certificate. This finishes on its own.'
+                      : 'DNS can take up to an hour to spread; everything goes live on its own.'}
                 </>
               ) : (
                 <>DNS can take up to an hour to spread; everything goes live on its own.</>
