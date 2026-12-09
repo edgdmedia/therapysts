@@ -13,6 +13,7 @@ function deps() {
   const cf = {
     configured: () => true,
     getStatus: vi.fn(),
+    revalidate: vi.fn().mockResolvedValue(undefined),
     listHostnames: vi.fn().mockResolvedValue([]),
     deleteHostname: vi.fn().mockResolvedValue(undefined),
     removeRoute: vi.fn().mockResolvedValue(undefined),
@@ -53,6 +54,47 @@ describe('CustomDomainCron', () => {
 
     await cron.tick();
     expect(prisma.tenant.update).not.toHaveBeenCalled();
+  });
+
+  it('re-triggers DCV for a stuck certificate and promotes when it clears', async () => {
+    const { prisma, cf, tenantService, cron } = deps();
+    prisma.tenant.findMany
+      .mockResolvedValueOnce([{ id: BigInt(1), customDomain: 'consult.unclutter.com.ng', customHostnameId: 'cf1' }])
+      .mockResolvedValueOnce([]);
+    // hostname accepted, certificate stuck — the state nothing used to escape
+    cf.getStatus
+      .mockResolvedValueOnce({ status: 'active', sslStatus: 'pending_validation' })
+      .mockResolvedValueOnce({ status: 'active', sslStatus: 'active' });
+
+    await cron.tick();
+    expect(cf.revalidate).toHaveBeenCalledWith('cf1');
+    expect(prisma.tenant.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: BigInt(1) }, data: expect.objectContaining({ customDomainStatus: 'ACTIVE' }) }),
+    );
+  });
+
+  it('revalidates a stuck hostname at most once every ten minutes', async () => {
+    const { prisma, cf, tenantService, cron } = deps();
+    prisma.tenant.findMany.mockImplementation((args: any) =>
+      args.where?.customHostnameId
+        ? Promise.resolve([{ id: BigInt(1), customDomain: 'book.acme.ng', customHostnameId: 'cf1' }])
+        : Promise.resolve([]),
+    );
+    cf.getStatus.mockResolvedValue({ status: 'active', sslStatus: 'pending_validation' });
+
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1_000_000);
+    await cron.tick();
+    expect(cf.revalidate).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + 5 * 60 * 1000);
+    await cron.tick();
+    expect(cf.revalidate).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + 11 * 60 * 1000);
+    await cron.tick();
+    expect(cf.revalidate).toHaveBeenCalledTimes(2);
+    now.mockRestore();
   });
 
   it('retries provisioning for a domain that never got a hostname object', async () => {

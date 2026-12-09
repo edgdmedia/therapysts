@@ -10,10 +10,11 @@ import { TenantService } from './tenant.service';
  *
  * Provisioning ends with a hostname that only the practice can complete — by
  * pointing its DNS at us and waiting for Cloudflare to issue the certificate.
- * This cron notices: it promotes verified domains, retries domains whose
- * first provisioning attempt failed (quota blips, a dead token that came
- * back), sweeps hostname objects whose owning tenant has moved on, and puts
- * back any Worker route that has gone missing.
+ * This cron notices: it promotes verified domains, re-triggers Cloudflare's
+ * DCV check for a hostname whose certificate is stuck at pending_validation,
+ * retries domains whose first provisioning attempt failed (quota blips, a dead
+ * token that came back), sweeps hostname objects whose owning tenant has moved
+ * on, and puts back any Worker route that has gone missing.
  *
  * Nothing here can mark a domain ACTIVE without Cloudflare saying both the
  * hostname and its certificate are active — the same rule the verify button
@@ -46,7 +47,17 @@ export class CustomDomainCron {
 
     for (const tenant of waiting) {
       try {
-        const verdict = await this.cf.getStatus(tenant.customHostnameId!);
+        let verdict = await this.cf.getStatus(tenant.customHostnameId!);
+        // A hostname Cloudflare has accepted but whose certificate is still
+        // pending_validation is waiting on DCV, and nothing re-triggers DCV on
+        // its own — the practice pressing Verify was the only thing that did,
+        // so a domain nobody pressed it on sat there forever. Ask Cloudflare to
+        // check again here, at most once every ten minutes per hostname so a
+        // domain whose records were never published is not hammered.
+        if (verdict.status === 'active' && verdict.sslStatus !== 'active' && this.dueForRevalidation(tenant.customHostnameId!)) {
+          await this.cf.revalidate(tenant.customHostnameId!).catch(() => undefined);
+          verdict = await this.cf.getStatus(tenant.customHostnameId!);
+        }
         if (verdict.status === 'active' && verdict.sslStatus === 'active') {
           await this.prisma.tenant.update({
             where: { id: tenant.id },
@@ -58,6 +69,17 @@ export class CustomDomainCron {
         this.logger.warn(`poll ${tenant.customHostnameId} failed: ${(err as Error).message}`);
       }
     }
+  }
+
+  /** Per-hostname throttle for DCV revalidation; in-memory is enough. */
+  private readonly revalidatedAt = new Map<string, number>();
+  private static readonly REVALIDATE_EVERY_MS = 10 * 60 * 1000;
+
+  private dueForRevalidation(id: string): boolean {
+    const last = this.revalidatedAt.get(id) ?? 0;
+    if (Date.now() - last < CustomDomainCron.REVALIDATE_EVERY_MS) return false;
+    this.revalidatedAt.set(id, Date.now());
+    return true;
   }
 
   private async retryUnprovisioned(): Promise<void> {
