@@ -22,15 +22,15 @@
   # needs them delegated. Everything else stays off.
   Permissions-Policy: accelerometer=(), autoplay=(self "https://8x8.vc"), camera=(self "https://8x8.vc"), display-capture=(self "https://8x8.vc"), encrypted-media=(), fullscreen=(self "https://8x8.vc"), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self "https://8x8.vc"), payment=(), usb=()
 
-  # Report-Only first — ON PURPOSE. A CSP that is wrong breaks Paystack
-  # checkout redirects silently and at the worst possible moment. Deploy this,
-  # watch for violations in the browser console for a few real bookings, then
-  # rename the header to `Content-Security-Policy` to enforce it.
+  # Enforced. It ran Report-Only through the launch bookings; the only thing
+  # that had to be added before enforcing was Daily's prebuilt iframe in
+  # frame-src. A CSP that is wrong breaks Paystack checkout silently and at the
+  # worst possible moment, so any new third-party host goes in here first.
   #
   # 'unsafe-inline' is present for style-src only: the built index.html has no
   # inline <style>, but component libraries commonly inject one at runtime.
   # script-src has no 'unsafe-inline' — the build emits only external modules.
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://js.paystack.co https://c.daily.co https://8x8.vc; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://api.therapysts.app https://api.unclutterdesk.com https://api.paystack.co https://*.daily.co wss://*.daily.co; frame-src https://checkout.paystack.com https://8x8.vc; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://js.paystack.co https://c.daily.co https://8x8.vc; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://api.therapysts.app https://api.unclutterdesk.com https://api.paystack.co https://*.daily.co wss://*.daily.co; frame-src https://checkout.paystack.com https://*.daily.co https://8x8.vc; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
 
 # The service worker must not be cached, or clients pin an old bundle.
 /sw.js

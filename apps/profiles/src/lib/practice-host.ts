@@ -22,6 +22,18 @@ export function practiceSlug(value: string | null | undefined): string | null {
 }
 
 /** The public entrypoint: whatever a visitor sends, the page is never in practice-host mode. */
+/**
+ * The .app address for a practice's name typed on .com, or null to serve the
+ * page here. Practices live on .app; the .com apex and www are the only hosts
+ * this site answers for, so any other name is a wrong-domain typo.
+ */
+export function wrongDomainRedirect(url: URL): string | null {
+  const sub = /^([a-z0-9-]+)\.therapysts\.com$/.exec(url.hostname);
+  if (!sub || sub[1] === 'www') return null;
+  url.hostname = `${sub[1]}.therapysts.app`;
+  return url.toString();
+}
+
 export function publicRequest(request: Request): Request {
   if (!request.headers.has(PRACTICE_SLUG_HEADER)) return request;
   const headers = new Headers(request.headers);

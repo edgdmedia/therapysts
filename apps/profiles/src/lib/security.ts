@@ -27,6 +27,9 @@ export function securityHeaders(config: ProfilesConfig, options: { practiceHost?
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'DENY',
+    // therapysts.com is https-only at Cloudflare too; this makes the browser
+    // remember, so the first request of a session never goes over http.
+    'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   };
 }
 

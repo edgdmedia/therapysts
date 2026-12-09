@@ -7,6 +7,7 @@ import {
   practiceSlug,
   publicRequest,
   srcsetOnProfilesOrigin,
+  wrongDomainRedirect,
 } from '../practice-host';
 import { profilesConfig } from '../config';
 import { practiceTag, purgeTags } from '../purge';
@@ -108,5 +109,21 @@ describe("the practice's reviews", () => {
     expect(practiceTag('ada')).toBe('practice:ada');
     expect(purgeTags({ tags: ['practice:ada', 'profile:ada-obi'] })).toEqual(['practice:ada', 'profile:ada-obi']);
     expect(purgeTags({ tags: ['practice:Ada'] })).toBeNull();
+  });
+});
+
+describe('wrongDomainRedirect', () => {
+  it('moves a practice name typed on .com to the same name on .app', () => {
+    expect(wrongDomainRedirect(new URL('https://demo.therapysts.com/?x=1'))).toBe('https://demo.therapysts.app/?x=1');
+  });
+
+  it('leaves the hosts this site answers for alone', () => {
+    expect(wrongDomainRedirect(new URL('https://therapysts.com/'))).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://www.therapysts.com/'))).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://therapysts.app/'))).toBeNull();
+  });
+
+  it('does not touch a lookalike domain', () => {
+    expect(wrongDomainRedirect(new URL('https://demo.therapysts.com.evil.test/'))).toBeNull();
   });
 });
