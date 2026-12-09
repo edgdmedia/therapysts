@@ -1,14 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Share, SquarePlus, X } from 'lucide-react';
+import { Download, Monitor, Share, SquarePlus, X } from 'lucide-react';
 import { Button, useFocusTrap } from '@therapysts/ui';
 import { promptInstall, useInstallState } from '../../lib/install';
+import { DESKTOP_DOWNLOAD_URL, isComputer } from '../../lib/desktop';
 
 /**
  * Explains and performs installing the app on this device. `appName` is what
  * appears on the home screen: "Therapysts Desk" for staff, the practice's
- * name on its portal.
+ * name on its portal. `offerDesktop`: also offer the desktop app (staff only;
+ * it opens the Desk, not a practice's portal).
  */
-export function InstallAppDialog({ appName, onClose }: { appName: string; onClose: () => void }) {
+export function InstallAppDialog({
+  appName,
+  onClose,
+  offerDesktop = false,
+}: {
+  appName: string;
+  onClose: () => void;
+  offerDesktop?: boolean;
+}) {
   const state = useInstallState();
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -109,6 +119,23 @@ export function InstallAppDialog({ appName, onClose }: { appName: string; onClos
             </p>
             <p>Firefox on a computer cannot install apps; open this page in Chrome or Edge instead.</p>
           </div>
+        ) : null}
+
+        {offerDesktop && state !== 'installed' && isComputer() ? (
+          <p className="flex items-start gap-2 pt-3 border-t border-[var(--desk-border-soft)] text-[13px] text-[var(--desk-text-body)]">
+            <Monitor className="h-4 w-4 mt-0.5 shrink-0 text-[var(--desk-text-muted)]" aria-hidden="true" />
+            <span>
+              Prefer a full desktop app? It shows notifications even with the window closed.{' '}
+              <a
+                href={DESKTOP_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[var(--brand-primary)] underline underline-offset-2"
+              >
+                Download for Mac, Windows or Linux
+              </a>
+            </span>
+          </p>
         ) : null}
 
         <Button variant="secondary" fullWidth onClick={onClose}>

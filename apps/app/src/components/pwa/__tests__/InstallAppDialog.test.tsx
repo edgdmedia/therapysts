@@ -63,6 +63,31 @@ describe('InstallAppDialog', () => {
     expect(screen.getByText(/Firefox on a computer cannot install apps/)).toBeTruthy();
   });
 
+  it('staff on a computer are also offered the desktop app; phones and the portal are not', async () => {
+    const { InstallAppDialog } = await load();
+    setUA('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36');
+    const { unmount } = renderWithApp(<InstallAppDialog appName="Therapysts Desk" offerDesktop onClose={() => {}} />);
+    const link = screen.getByRole('link', { name: 'Download for Mac, Windows or Linux' });
+    expect(link.getAttribute('href')).toBe('https://github.com/edgdmedia/therapysts/releases/latest');
+    unmount();
+    renderWithApp(<InstallAppDialog appName="Smith Therapy" onClose={() => {}} />);
+    expect(screen.queryByRole('link', { name: /Download for Mac/ })).toBeNull();
+    cleanup();
+    setUA('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36');
+    renderWithApp(<InstallAppDialog appName="Therapysts Desk" offerDesktop onClose={() => {}} />);
+    expect(screen.queryByRole('link', { name: /Download for Mac/ })).toBeNull();
+  });
+
+  it('inside the desktop app, the Desk counts as installed', async () => {
+    const { installState } = await load();
+    (window as any).__TAURI_INTERNALS__ = {};
+    try {
+      expect(installState()).toBe('installed');
+    } finally {
+      delete (window as any).__TAURI_INTERNALS__;
+    }
+  });
+
   it('after installing, the dialog says it is installed', async () => {
     const { InstallAppDialog } = await load();
     window.dispatchEvent(new Event('appinstalled'));

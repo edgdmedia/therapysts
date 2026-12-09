@@ -42,6 +42,7 @@ jobs:
           pnpm --filter @therapysts/ui test &&
           pnpm --filter @therapysts/app test &&
           pnpm --filter @therapysts/tenant-router test &&
+          pnpm --filter @therapysts/desktop test &&
           pnpm --filter @therapysts/legacy-redirects test &&
           pnpm --filter @therapysts/profiles test
       # §6.16: the tenant router and the built profiles Worker together in
@@ -50,6 +51,20 @@ jobs:
       - name: Solo practice home page in the Workers runtime
         run: pnpm --filter @therapysts/profiles test:workerd
 
+
+  desktop:
+    name: Desktop app (Rust build and tests)
+    timeout-minutes: 30
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: 'apps/desktop/src-tauri -> target'
+      - name: Build and test
+        working-directory: apps/desktop/src-tauri
+        run: cargo test --locked
   accessibility:
     name: Accessibility (Lighthouse ≥ 95, axe no serious/critical)
     runs-on: ubuntu-latest

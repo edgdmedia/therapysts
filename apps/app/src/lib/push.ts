@@ -1,5 +1,6 @@
 import { api, apiRequest } from '../utils/apiClient';
 import { isIOS, isStandalone } from './install';
+import { isDesktopApp } from './desktop';
 
 /**
  * Push notifications on this device. A device is registered for the person
@@ -11,8 +12,9 @@ import { isIOS, isStandalone } from './install';
  * - unavailable: the server has no push keys configured
  * - blocked: the person said no in the browser; only browser settings can undo it
  * - off / on: whether this device is registered
+ * - desktop: the desktop app, which shows notifications itself while it runs
  */
-export type PushState = 'unsupported' | 'needs-install' | 'unavailable' | 'blocked' | 'off' | 'on';
+export type PushState = 'desktop' | 'unsupported' | 'needs-install' | 'unavailable' | 'blocked' | 'off' | 'on';
 
 const supported = () =>
   typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -28,6 +30,7 @@ async function publicKey(): Promise<string | null> {
 }
 
 export async function pushState(): Promise<PushState> {
+  if (isDesktopApp()) return 'desktop';
   if (!supported()) return isIOS() && !isStandalone() ? 'needs-install' : 'unsupported';
   if (!(await publicKey().catch(() => null))) return 'unavailable';
   if (Notification.permission === 'denied') return 'blocked';

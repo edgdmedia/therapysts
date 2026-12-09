@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { disablePush, enablePush, pushState, type PushState } from '../../lib/push';
 
 const NOTE: Record<PushState, string> = {
+  desktop: 'The desktop app shows a notice for bookings and session reminders while it is open or in the menu bar.',
   unsupported: 'This browser cannot show notifications.',
   'needs-install': 'On iPhone and iPad, install the app first (Share, then Add to Home Screen), then turn this on from the app.',
   unavailable: 'Notifications to devices are not available right now.',

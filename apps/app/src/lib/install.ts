@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isDesktopApp } from './desktop';
 
 /**
  * Installing the app (PWA). Chrome, Edge and Android fire `beforeinstallprompt`
@@ -57,7 +58,7 @@ export function isIOS(): boolean {
 }
 
 export function installState(): InstallState {
-  if (installedNow || isStandalone()) return 'installed';
+  if (installedNow || isStandalone() || isDesktopApp()) return 'installed';
   if (deferred) return 'prompt';
   if (isIOS()) return 'ios';
   return 'manual';

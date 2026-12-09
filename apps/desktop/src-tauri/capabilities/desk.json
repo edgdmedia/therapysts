@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/remote-schema.json",
+  "identifier": "desk",
+  "description": "The live Desk may show native notifications, and nothing else. The loader page needs no native features.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://therapysts.app/*"]
+  },
+  "permissions": ["notification:default"]
+}

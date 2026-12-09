@@ -97,6 +97,14 @@ describe('PushDeviceSetting', () => {
     expect(screen.queryByRole('switch')).toBeNull();
   });
 
+  it('the desktop app explains it shows notifications itself', async () => {
+    (window as any).__TAURI_INTERNALS__ = {};
+    render(<PushDeviceSetting />);
+    expect(await screen.findByText(/desktop app shows a notice/)).toBeTruthy();
+    expect(screen.queryByRole('switch')).toBeNull();
+    delete (window as any).__TAURI_INTERNALS__;
+  });
+
   it('a browser without push says it cannot', async () => {
     render(<PushDeviceSetting />);
     expect(await screen.findByText(/cannot show notifications/)).toBeTruthy();
