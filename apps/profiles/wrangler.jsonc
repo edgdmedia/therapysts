@@ -18,11 +18,12 @@
   // profile.purge job. Set with: pnpm exec wrangler secret put PROFILES_PURGE_SECRET
   // Profiles live on their target domain from the start (spec §4.1b), as a
   // Workers Custom Domain on the therapysts.com zone in the new account.
+  // A custom domain, not a route: Cloudflare creates the DNS record itself, and
+  // a hand-made wildcard record is refused ("managed by Workers"). The wildcard
+  // is what lets a practice's name typed on .com redirect to .app (worker.ts).
   "routes": [
     { "pattern": "therapysts.com", "custom_domain": true },
-    // Any other name on .com is redirected to the same name on .app (worker.ts),
-    // so a practice's address typed on the wrong domain still lands right.
-    { "pattern": "*.therapysts.com/*", "zone_name": "therapysts.com" }
+    { "pattern": "*.therapysts.com", "custom_domain": true }
   ],
 
   // "Report this profile" (spec §6.15): at most 5 reports a minute from one
