@@ -51,6 +51,36 @@ describe('the custom domain panel', () => {
     expect(screen.getByText(/certificate: pending_validation/)).toBeTruthy();
   });
 
+  it('says Cloudflare is the one holding it up when every record is published', async () => {
+    // The real stuck case: all records published, Cloudflare still validating.
+    // The header used to read "Waiting on DNS" and send the practice hunting
+    // for records that were already there.
+    domain = {
+      ...PENDING,
+      waitingOn: 'validation',
+      records: [
+        { type: 'CNAME', name: 'book.acme.ng', value: 'customers.unclutterdesk.com', state: 'verified', cfState: null },
+        { type: 'TXT', name: '_acme-challenge.book.acme.ng', value: 'tok', state: 'pending', cfState: 'pending' },
+      ],
+    };
+    renderWithApp(<CustomDomainPanel />);
+    expect(await screen.findByText('Waiting on Cloudflare')).toBeTruthy();
+    expect(screen.queryByText('Waiting on DNS')).toBeNull();
+    expect(screen.queryByText('Not found yet')).toBeNull();
+    expect(screen.getByText(/Cloudflare has not accepted them yet/)).toBeTruthy();
+  });
+
+  it('a published record Cloudflare has not accepted is never shown as Set', async () => {
+    domain = {
+      ...PENDING,
+      waitingOn: 'validation',
+      records: [{ type: 'TXT', name: '_acme-challenge.book.acme.ng', value: 'tok', state: 'pending', cfState: 'pending' }],
+    };
+    renderWithApp(<CustomDomainPanel />);
+    expect(await screen.findByText('Published, not checked yet')).toBeTruthy();
+    expect(screen.queryByText('Set')).toBeNull();
+  });
+
   it('re-checks on demand and verifies on request', async () => {
     apiPost.mockResolvedValue({ customDomainStatus: 'ACTIVE' });
     renderWithApp(<CustomDomainPanel />);

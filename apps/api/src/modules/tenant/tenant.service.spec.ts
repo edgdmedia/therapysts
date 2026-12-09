@@ -435,6 +435,48 @@ describe('TenantService SET-13 custom domain provisioning', () => {
     expect(out.records[0]).toMatchObject({ type: 'CNAME', name: 'consult.unclutter.com.ng', value: 'tag.my.cloudflare.net', state: 'missing' });
     expect(out.records[1]).toMatchObject({ type: 'CNAME', name: 'consult.unclutter.com.ng', value: 'x', state: 'missing' });
     expect(out.records).toHaveLength(2);
+    // a record nobody published is what the practice has to fix
+    expect(out.waitingOn).toBe('dns');
+  });
+
+  test('published records Cloudflare has not accepted read as pending, not set', async () => {
+    const prisma = createPrismaMock();
+    const cf = cfMock();
+    cf.getVerification.mockResolvedValue({
+      id: 'cf1', status: 'pending', sslStatus: 'pending_validation',
+      cnameTarget: 'customers.therapysts.app',
+      verificationRecords: [{ name: '_acme-challenge.consult.unclutter.com.ng', type: 'TXT', data: 'tok', status: 'pending' }],
+    });
+    prisma.tenant.findUnique.mockResolvedValue({
+      id: BigInt(1), customDomain: 'consult.unclutter.com.ng', customDomainStatus: 'PENDING',
+      customHostnameId: 'cf1', customHostnameError: null,
+    });
+
+    const service = serviceWith(prisma, cf);
+    (service as any).checkPublishedRecord = vi.fn().mockResolvedValue('verified');
+    const out = await service.getCustomDomainStatus(BigInt(1));
+
+    // the routing CNAME carries no Cloudflare verdict, so public DNS is all we have
+    expect(out.records[0]).toMatchObject({ type: 'CNAME', state: 'verified', cfState: null });
+    // the TXT is published but Cloudflare still says pending — never "Set"
+    expect(out.records[1]).toMatchObject({ type: 'TXT', state: 'pending', cfState: 'pending' });
+    // nothing is missing, so the wait is Cloudflare's validation, not DNS
+    expect(out.waitingOn).toBe('validation');
+  });
+
+  test('an accepted hostname with an outstanding certificate waits on the certificate', async () => {
+    const prisma = createPrismaMock();
+    const cf = cfMock();
+    cf.getVerification.mockResolvedValue({ id: 'cf1', status: 'active', sslStatus: 'pending_validation', cnameTarget: 'customers.therapysts.app', verificationRecords: [] });
+    prisma.tenant.findUnique.mockResolvedValue({
+      id: BigInt(1), customDomain: 'consult.unclutter.com.ng', customDomainStatus: 'PENDING',
+      customHostnameId: 'cf1', customHostnameError: null,
+    });
+
+    const service = serviceWith(prisma, cf);
+    (service as any).checkPublishedRecord = vi.fn().mockResolvedValue('verified');
+    const out = await service.getCustomDomainStatus(BigInt(1));
+    expect(out.waitingOn).toBe('certificate');
   });
 
   test('verify promotes on Cloudflare verdict without touching public DNS', async () => {

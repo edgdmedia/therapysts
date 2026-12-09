@@ -787,8 +787,9 @@ export class TenantService {
   /**
    * SET-13: everything the Settings editor needs about the practice's own
    * domain — stored state plus, when Cloudflare manages it, the live records
-   * to publish at the registrar, each marked verified / missing / unknown by
-   * checking public DNS for it.
+   * to publish at the registrar, each marked verified / pending / missing /
+   * unknown by checking public DNS for it and Cloudflare's own verdict for it,
+   * plus the single thing still outstanding (`waitingOn`).
    */
   async getCustomDomainStatus(tenantId: bigint) {
     const tenant = await this.prisma.tenant.findUnique({
@@ -813,11 +814,19 @@ export class TenantService {
         type: string;
         name: string;
         value: string;
-        state: 'verified' | 'missing' | 'unknown';
+        state: 'verified' | 'pending' | 'missing' | 'unknown';
         /** Cloudflare's own verdict on this record, when it reports one. */
         cfState: string | null;
       }>;
       cfStatus: { status: string; sslStatus: string } | null;
+      /**
+       * What is actually holding the domain back, decided here so the panel
+       * never has to infer it. 'dns' — a record is not published yet;
+       * 'validation' — records are published and Cloudflare has not accepted
+       * them; 'certificate' — Cloudflare accepted the hostname and the
+       * certificate is outstanding; 'none' — nothing left to wait for.
+       */
+      waitingOn: 'dns' | 'validation' | 'certificate' | 'none' | null;
     } = {
       id: tenant.id.toString(),
       hostname: tenant.customDomain,
@@ -826,6 +835,7 @@ export class TenantService {
       cnameTarget: null,
       records: [],
       cfStatus: null,
+      waitingOn: null,
     };
 
     if (tenant.customHostnameId && this.cf?.configured()) {
@@ -845,8 +855,24 @@ export class TenantService {
           })),
         ];
         payload.records = await Promise.all(
-          expected.map(async (rec) => ({ ...rec, state: await this.checkPublishedRecord(rec) })),
+          expected.map(async (rec) => {
+            const dns = await this.checkPublishedRecord(rec);
+            // SET-13: Cloudflare's verdict decides what "Set" means. Public DNS
+            // only proves the record was published — a record Cloudflare has not
+            // accepted yet is `pending`, otherwise the panel claims the records
+            // are in place while the certificate sits unissued.
+            const state: 'verified' | 'pending' | 'missing' | 'unknown' =
+              dns === 'verified' && rec.cfState && rec.cfState !== 'active' ? 'pending' : dns;
+            return { ...rec, state };
+          }),
         );
+        const missing = payload.records.some((r) => r.state === 'missing');
+        payload.waitingOn =
+          live.status !== 'active'
+            ? (missing ? 'dns' : 'validation')
+            : live.sslStatus !== 'active'
+              ? (missing ? 'dns' : 'certificate')
+              : 'none';
       } catch {
         // The stored state still tells the truth about our side.
       }
