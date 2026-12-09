@@ -3,6 +3,7 @@ import { lazy } from 'react';
 import { Outlet, Route } from 'react-router-dom';
 import { BrandProvider, type TenantBrandConfig } from '@therapysts/ui';
 import { api, getAppType, getSubdomainTenantSlug } from '../utils/apiClient';
+import { applyPracticeAppMeta } from '../lib/appMeta';
 
 const ClientShell = lazy(() => import('../components/shell/ClientShell').then((m) => ({ default: m.ClientShell })));
 const PortalHomePage = lazy(() => import('../pages/client/portal/PortalHomePage').then((m) => ({ default: m.PortalHomePage })));
@@ -35,9 +36,13 @@ export function ClientBrandProvider({ children }: { children: React.ReactNode })
   const [brand, setBrand] = useState<TenantBrandConfig | null>(null);
   useEffect(() => {
     const slug = getSubdomainTenantSlug();
-    api.get<{ name: string; slug: string; logoUrl?: string | null; primaryColor?: string; secondaryColor?: string }>(
+    api.get<{ name: string; slug: string; shortName?: string | null; logoUrl?: string | null; primaryColor?: string; secondaryColor?: string }>(
       slug ? `/v1/tenant/public/info/${slug}` : '/v1/tenant/public/info',
-    ).then((t) => setBrand({
+    ).then((t) => {
+      // Only the practice's own address installs as the practice.
+      if (getAppType() === 'booking') applyPracticeAppMeta(t);
+      return t;
+    }).then((t) => setBrand({
       name: t.name,
       slug: t.slug,
       logoUrl: t.logoUrl ?? null,

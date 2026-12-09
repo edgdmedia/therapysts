@@ -18,6 +18,7 @@ import { apiNotFound, apiRequest, apiUnavailable, clientResponse, isAllowedClien
 import { lookupTenant } from './tenants';
 import { practiceNotFoundResponse } from './not-found';
 import { fetchProfileHome, wantsProfileHome } from './profile-home';
+import { practiceAppApiPath, practiceAppFile } from './practice-app';
 
 export interface Env {
   /** Pages project hostname serving the app bundle. */
@@ -102,6 +103,16 @@ export default {
             const newHost = `${tenant.redirectTo}.${config.apexHost}`;
             newUrl.hostname = newHost;
             return Response.redirect(newUrl.toString(), 301);
+          }
+          // The practice's own installable app: manifest and icons.
+          const appPath = request.method === 'GET' ? practiceAppApiPath(url.pathname, host) : null;
+          if (appPath) {
+            const file = await practiceAppFile(request, env.API_BASE, appPath, caches.default);
+            if (file) return file;
+            // The staff app's manifest would install the dashboard here; better none.
+            if (url.pathname === '/manifest.webmanifest') {
+              return new Response('Not available right now', { status: 503, headers: { 'retry-after': '60' } });
+            }
           }
           // §6.16: a solo practice's `/` is its owner's profile page. Any
           // failure there serves the practice page below instead.
