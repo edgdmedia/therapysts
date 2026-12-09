@@ -596,7 +596,7 @@ export function AvailabilitySettingsPage() {
 
       {moving ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Move session">
-          <Card padding="p-5" className="w-full max-w-[480px] max-h-[80vh] overflow-y-auto space-y-3">
+          <Card padding="p-5" className="w-full max-w-[480px] max-h-[80vh] overflow-hidden space-y-3 flex flex-col">
             <div>
               <Eyebrow>MOVE SESSION</Eyebrow>
               <p className="mt-1 text-[13px] text-[var(--desk-text-body)]">
@@ -606,7 +606,7 @@ export function AvailabilitySettingsPage() {
             {moving.slots.length === 0 ? (
               <p className="text-[13px] text-[var(--desk-text-muted)]">No open times to move to. Add hours in Weekly hours first.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-1">
                 {moving.slots.slice(0, 24).map((slot) => (
                   <button
                     key={slot.id}

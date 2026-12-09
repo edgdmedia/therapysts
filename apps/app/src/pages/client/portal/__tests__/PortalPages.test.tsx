@@ -101,7 +101,22 @@ describe('portal pages', () => {
     expect(screen.getAllByText('CANCELLED').length).toBeGreaterThan(0);
   });
 
-  it('shows neither action on a cancelled row or a past row', async () => {
+  // A cancelled session is not a completed one: it must not wear the green tick.
+it('marks a cancelled past session in the danger colour, not the completed green', async () => {
+  apiGet.mockImplementation((path: string) =>
+    path === '/v1/consult/portal'
+      ? Promise.resolve({ clientName: 'Ada Obi', upcoming: [], past: [PAST, { ...PAST, id: '5', status: 'CANCELLED' }] })
+      : Promise.resolve([]),
+  );
+  renderAt('/portal/sessions?view=past');
+  const cancelled = (await screen.findByText('CANCELLED')).closest('span');
+  expect(cancelled?.className).toContain('--desk-danger');
+  expect(cancelled?.className).not.toContain('--desk-active');
+  const completed = screen.getByText('COMPLETED').closest('span');
+  expect(completed?.className).toContain('--desk-active');
+});
+
+it('shows neither action on a cancelled row or a past row', async () => {
     renderAt('/portal/sessions?view=past');
     await screen.findByText('Couples Session');
     expect(screen.queryByRole('button', { name: /Add to calendar/ })).toBeNull();

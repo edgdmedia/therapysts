@@ -198,7 +198,7 @@ export function Sidebar({
       aria-modal={overlay ? true : undefined}
       aria-label={overlay ? 'Menu' : 'Sidebar'}
       className={`${rail ? 'w-[76px] px-2.5' : 'w-[248px] px-3.5'} py-5 h-screen flex flex-col gap-6 bg-[var(--desk-sidebar)] text-white select-none border-r border-slate-800/50 ${
-        overlay ? 'fixed inset-y-0 left-0 z-50 shadow-2xl' : 'sticky top-0 shrink-0'
+        overlay ? 'fixed inset-y-0 left-0 z-50 shadow-2xl' : 'sticky top-0 shrink-0 self-start'
       }`}
     >
       <div className={`px-2 py-1 ${rail ? 'flex flex-col items-center gap-1.5' : 'flex items-center justify-between'}`}>

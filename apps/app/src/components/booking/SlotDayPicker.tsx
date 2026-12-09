@@ -80,7 +80,7 @@ export function SlotDayPicker({
         })}
       </div>
 
-      <fieldset className="grid grid-cols-3 @min-[420px]:grid-cols-4 gap-2">
+      <fieldset className="grid grid-cols-3 @min-[420px]:grid-cols-4 gap-2 max-h-[220px] overflow-y-auto pr-1">
         <legend className="sr-only">Time</legend>
         {times.map((t) => {
           const on = t.id === value;
