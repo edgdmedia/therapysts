@@ -113,17 +113,20 @@ describe("the practice's reviews", () => {
 });
 
 describe('wrongDomainRedirect', () => {
-  it('moves a practice name typed on .com to the same name on .app', () => {
-    expect(wrongDomainRedirect(new URL('https://demo.therapysts.com/?x=1'))).toBe('https://demo.therapysts.app/?x=1');
+  const moved = profilesConfig({ PROFILE_PUBLIC_URL: 'https://profiles.test', APP_URL: 'https://app.test', API_URL: 'https://api.test', MEDIA_URL: 'https://media.test' });
+
+  it('moves a practice name typed on the profile domain to the app domain', () => {
+    expect(wrongDomainRedirect(new URL('https://demo.profiles.test/?x=1'), moved)).toBe('https://demo.app.test/?x=1');
   });
 
   it('leaves the hosts this site answers for alone', () => {
-    expect(wrongDomainRedirect(new URL('https://therapysts.com/'))).toBeNull();
-    expect(wrongDomainRedirect(new URL('https://www.therapysts.com/'))).toBeNull();
-    expect(wrongDomainRedirect(new URL('https://therapysts.app/'))).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://profiles.test/'), moved)).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://www.profiles.test/'), moved)).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://app.test/'), moved)).toBeNull();
   });
 
-  it('does not touch a lookalike domain', () => {
-    expect(wrongDomainRedirect(new URL('https://demo.therapysts.com.evil.test/'))).toBeNull();
+  it('does not touch a lookalike domain or a deeper name', () => {
+    expect(wrongDomainRedirect(new URL('https://demo.profiles.test.evil.test/'), moved)).toBeNull();
+    expect(wrongDomainRedirect(new URL('https://a.b.profiles.test/'), moved)).toBeNull();
   });
 });

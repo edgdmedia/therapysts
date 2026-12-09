@@ -19,9 +19,9 @@ import { forPracticeHost, practiceHostRequest, publicRequest, wrongDomainRedirec
 
 export default {
   fetch(request, env, ctx) {
-    // Practices live on .app: a practice's name typed on .com lands on the page
-    // it meant instead of a blank one (demo.therapysts.com -> .app).
-    const moved = wrongDomainRedirect(new URL(request.url));
+    // Practices live on the app's domain: a practice's name typed on this one
+    // lands on the page it meant instead of a blank one.
+    const moved = wrongDomainRedirect(new URL(request.url), config());
     if (moved) return Response.redirect(moved, 301);
     return handle(publicRequest(request), env, ctx);
   },

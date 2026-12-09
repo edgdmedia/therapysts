@@ -23,14 +23,17 @@ export function practiceSlug(value: string | null | undefined): string | null {
 
 /** The public entrypoint: whatever a visitor sends, the page is never in practice-host mode. */
 /**
- * The .app address for a practice's name typed on .com, or null to serve the
- * page here. Practices live on .app; the .com apex and www are the only hosts
- * this site answers for, so any other name is a wrong-domain typo.
+ * The other domain's address for a practice's name typed here, or null to
+ * serve the page. Practices live on the app's domain; this site answers for
+ * its own apex and www only, so any other name is a wrong-domain typo.
  */
-export function wrongDomainRedirect(url: URL): string | null {
-  const sub = /^([a-z0-9-]+)\.therapysts\.com$/.exec(url.hostname);
-  if (!sub || sub[1] === 'www') return null;
-  url.hostname = `${sub[1]}.therapysts.app`;
+export function wrongDomainRedirect(url: URL, config: ProfilesConfig): string | null {
+  const here = new URL(config.publicOrigin).hostname;
+  const there = new URL(config.appOrigin).hostname;
+  if (!url.hostname.endsWith(`.${here}`)) return null;
+  const sub = url.hostname.slice(0, -(here.length + 1));
+  if (!sub || sub === 'www' || sub.includes('.')) return null;
+  url.hostname = `${sub}.${there}`;
   return url.toString();
 }
 
