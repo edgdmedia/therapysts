@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Page, PageHeader, SegmentedControl, useBrand } from '@therapysts/ui';
 import { RescheduleDialog } from '../../../components/RescheduleDialog';
 import { usePortalData } from './PortalDataContext';
@@ -53,10 +53,17 @@ export function PortalSessionsPage() {
                   <div className="text-[14px] font-bold text-[var(--desk-text)]">{session.serviceTitle}</div>
                   <div className="text-[12px] text-[var(--desk-text-muted)] font-medium">{formatTimeRange(session.startsAt, session.endsAt)} · with {session.therapistName}</div>
                 </div>
-                <span className="h-[22px] px-2.5 rounded-full bg-[var(--desk-active-bg)] text-[var(--desk-active)] text-[9.5px] font-black tracking-[0.06em] uppercase flex items-center gap-1">
-                  <Check className="h-3 w-3" strokeWidth={3} />
-                  {session.status}
-                </span>
+                {session.status === 'CANCELLED' ? (
+                  <span className="h-[22px] px-2.5 rounded-full bg-[var(--desk-danger-bg)] text-[var(--desk-danger)] text-[9.5px] font-black tracking-[0.06em] uppercase flex items-center gap-1">
+                    <X className="h-3 w-3" strokeWidth={3} />
+                    {session.status}
+                  </span>
+                ) : (
+                  <span className="h-[22px] px-2.5 rounded-full bg-[var(--desk-active-bg)] text-[var(--desk-active)] text-[9.5px] font-black tracking-[0.06em] uppercase flex items-center gap-1">
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                    {session.status}
+                  </span>
+                )}
                 {session.recapSentAt ? <RecapLink id={session.id} /> : null}
               </div>
             ))

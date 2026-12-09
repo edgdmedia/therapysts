@@ -313,6 +313,12 @@ function AppLayout() {
     mutate: mutateSessions,
   } = useSWR<CalendarEvent[]>(bookingsKey, {
     fetcher: fetchBookings,
+    // A client books from the public app; that never touches this cache. Poll
+    // so the therapist's schedule picks it up without a manual refresh, and
+    // revalidate on focus since the default is off globally.
+    refreshInterval: 30_000,
+    revalidateOnFocus: true,
+    revalidateOnReconnect: true,
   });
 
   const {
