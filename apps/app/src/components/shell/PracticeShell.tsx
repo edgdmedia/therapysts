@@ -84,7 +84,7 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
   }, [all, switching, location.pathname]);
   const plan = useEntitlements();
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSED_KEY) === '1');
-  // A section is open when the page you are on is inside it; a click overrides
+// A section is open when the page you are on is inside it; a click overrides
   // that until you go somewhere else. Nothing is remembered between visits.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 

@@ -136,7 +136,7 @@ async revalidate(id: string): Promise<void> {
         type: r.type ?? (r.txt_name ? 'TXT' : ''),
         data: r.data ?? r.txt_value ?? '',
         target: r.target ?? undefined,
-        // Cloudflare's own read of the record. The panel used to call a record
+// Cloudflare's own read of the record. The panel used to call a record
         // "Set" from public DNS alone, so a practice saw every record ticked
         // while Cloudflare still had it pending and no certificate was coming.
         status: typeof r.status === 'string' ? r.status : undefined,
