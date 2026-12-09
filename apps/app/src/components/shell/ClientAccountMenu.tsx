@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, IdCard, LogOut, Loader2 } from 'lucide-react';
+import { ChevronDown, Download, IdCard, LogOut, Loader2 } from 'lucide-react';
 import { useBrand, type SidebarMode } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { initialsOf } from '../../utils/initials';
 import { getAppType } from '../../utils/apiClient';
 import { lastPracticePortal, rememberPractice } from '../../utils/lastPractice';
+import { useInstallState } from '../../lib/install';
+import { InstallAppDialog } from '../pwa/InstallAppDialog';
 
 /** POR-03: the client's account menu — My details and Sign out. */
 export function ClientAccountMenu({ mode }: { mode: SidebarMode }) {
@@ -15,6 +17,11 @@ export function ClientAccountMenu({ mode }: { mode: SidebarMode }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const installState = useInstallState();
+  // Only a practice's own address installs as that practice; the app's own
+  // host would install the staff app.
+  const canOfferInstall = installState !== 'installed' && getAppType() === 'booking';
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -77,6 +84,20 @@ export function ClientAccountMenu({ mode }: { mode: SidebarMode }) {
             <IdCard className="h-4 w-4 shrink-0" />
             <span className="truncate">My details</span>
           </Link>
+          {canOfferInstall ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                setInstallOpen(true);
+              }}
+              className={MENU_ITEM}
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              <span className="truncate">Install app</span>
+            </button>
+          ) : null}
           <div className="h-px bg-white/10 my-1.5" />
           <button type="button" role="menuitem" onClick={() => void handleSignOut()} disabled={loggingOut} className="w-full flex items-center gap-2.5 px-3 h-[38px] rounded-[10px] text-[13px] font-semibold text-[var(--desk-danger)] hover:bg-[var(--desk-danger)]/10 disabled:opacity-50 cursor-pointer">
             {loggingOut ? <Loader2 className="h-4 w-4 animate-spin shrink-0" /> : <LogOut className="h-4 w-4 shrink-0" />}
@@ -84,6 +105,7 @@ export function ClientAccountMenu({ mode }: { mode: SidebarMode }) {
           </button>
         </div>
       ) : null}
+      {installOpen ? <InstallAppDialog appName={brand.name} onClose={() => setInstallOpen(false)} /> : null}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, IdCard, Loader2, LogOut, Settings, ShieldCheck, Sparkles } from 'lucide-react';
+import { ChevronDown, Download, IdCard, Loader2, LogOut, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import { compareVersions } from '../../lib/version';
+import { useInstallState } from '../../lib/install';
+import { InstallAppDialog } from '../pwa/InstallAppDialog';
 import { useAuth } from '../../context/AuthContext';
 import { AdminSwitchDialog } from '../AdminSwitchDialog';
 
@@ -36,6 +38,8 @@ export function HeaderAccountMenu() {
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [adminSwitchOpen, setAdminSwitchOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const installed = useInstallState() === 'installed';
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -192,6 +196,21 @@ export function HeaderAccountMenu() {
             ) : null}
           </Link>
 
+          {installed ? null : (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                setInstallOpen(true);
+              }}
+              className={ITEM}
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Install app
+            </button>
+          )}
+
           {profile?.platformAdmin && (
             <button
               type="button"
@@ -229,6 +248,7 @@ export function HeaderAccountMenu() {
       )}
 
       {adminSwitchOpen && <AdminSwitchDialog onClose={() => setAdminSwitchOpen(false)} />}
+      {installOpen && <InstallAppDialog appName="Therapysts Desk" onClose={() => setInstallOpen(false)} />}
     </div>
   );
 }
