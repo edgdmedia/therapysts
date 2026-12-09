@@ -19,6 +19,12 @@ export interface CfVerificationRecord {
   type: string;
   data: string;
   target?: string;
+  /**
+   * Cloudflare's own verdict on this record: 'pending' until it has read the
+   * record and accepted it, 'active' once it has. Undefined when Cloudflare
+   * reports none (the ownership TXT, older API shapes).
+   */
+  status?: string;
 }
 
 export interface CfHostnameResult {
@@ -89,7 +95,20 @@ export class CloudflareSaasService {
     return { status: String(result.status || 'pending'), sslStatus: String(result.ssl?.status || 'pending') };
   }
 
-  /** Live verification material for the UI, re-read from Cloudflare. */
+  /**
+ * Ask Cloudflare to run DCV again now. A hostname whose TXT records were
+ * published after it was created sits at `pending_validation` until
+ * something re-triggers the check, and nothing else does: the practice sees
+ * "Set" on every record and a certificate that never arrives. Re-sending the
+ * same ssl block is Cloudflare's documented way to force it.
+ */
+async revalidate(id: string): Promise<void> {
+ await this.call(`/zones/${this.zoneId}/custom_hostnames/${id}`, 'PATCH', {
+ ssl: { method: 'txt', type: 'dv' },
+ });
+}
+
+/** Live verification material for the UI, re-read from Cloudflare. */
   async getVerification(id: string): Promise<CfHostnameResult> {
     const result = await this.call(`/zones/${this.zoneId}/custom_hostnames/${id}`, 'GET');
     return {
@@ -117,6 +136,10 @@ export class CloudflareSaasService {
         type: r.type ?? (r.txt_name ? 'TXT' : ''),
         data: r.data ?? r.txt_value ?? '',
         target: r.target ?? undefined,
+// Cloudflare's own read of the record. The panel used to call a record
+        // "Set" from public DNS alone, so a practice saw every record ticked
+        // while Cloudflare still had it pending and no certificate was coming.
+        status: typeof r.status === 'string' ? r.status : undefined,
       }),
     );
     // Older-style answers carry the DCV as plain ssl.txt_name/txt_value with

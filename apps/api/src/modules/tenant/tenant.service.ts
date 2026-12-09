@@ -694,6 +694,15 @@ export class TenantService {
     }
 
     if (tenant.customHostnameId && this.cf?.configured()) {
+      // The practice pressed Verify: ask Cloudflare to check the records again
+      // before reading its verdict. A hostname whose TXT records went in after
+      // it was created sits at pending_validation until something re-triggers
+      // DCV, and nothing else does — the panel shows every record "Set" and
+      // the certificate never arrives.
+      const before = await this.cf.getVerification(tenant.customHostnameId);
+      if (before.status === 'active' && before.sslStatus !== 'active') {
+        await this.cf.revalidate(tenant.customHostnameId).catch(() => undefined);
+      }
       const verdict = await this.cf.getVerification(tenant.customHostnameId);
       if (verdict.status === 'active' && verdict.sslStatus === 'active') {
         const activated = await this.prisma.tenant.update({
@@ -800,7 +809,14 @@ export class TenantService {
       status: string | null;
       error: string | null;
       cnameTarget: string | null;
-      records: Array<{ type: string; name: string; value: string; state: 'verified' | 'missing' | 'unknown' }>;
+      records: Array<{
+        type: string;
+        name: string;
+        value: string;
+        state: 'verified' | 'missing' | 'unknown';
+        /** Cloudflare's own verdict on this record, when it reports one. */
+        cfState: string | null;
+      }>;
       cfStatus: { status: string; sslStatus: string } | null;
     } = {
       id: tenant.id.toString(),
@@ -819,9 +835,14 @@ export class TenantService {
         payload.cfStatus = { status: live.status, sslStatus: live.sslStatus };
         const expected = [
           ...(tenant.customDomain && live.cnameTarget
-            ? [{ type: 'CNAME', name: tenant.customDomain, value: live.cnameTarget }]
+            ? [{ type: 'CNAME', name: tenant.customDomain, value: live.cnameTarget, cfState: null as string | null }]
             : []),
-          ...live.verificationRecords.map((r) => ({ type: r.type, name: r.name, value: r.data })),
+          ...live.verificationRecords.map((r) => ({
+            type: r.type,
+            name: r.name,
+            value: r.data,
+            cfState: r.status ?? null,
+          })),
         ];
         payload.records = await Promise.all(
           expected.map(async (rec) => ({ ...rec, state: await this.checkPublishedRecord(rec) })),
