@@ -1,3 +1,4 @@
+import { APP_ICON_SIZES, practiceManifest, renderAppIcon, type AppIconSize } from './app-manifest';
 import { Controller, Get, Post, Patch, Delete, Body, Param, Req, Res, UseGuards, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
@@ -36,6 +37,33 @@ export class TenantController {
   @ApiOperation({ summary: 'Get public brand config & logo for client portal styling' })
   getPublicInfo(@Param('slugOrDomain') slugOrDomain: string) {
     return this.tenantService.getPublicTenantInfo(slugOrDomain);
+  }
+
+  @Get('public/app-manifest/:host')
+  @ApiOperation({ summary: "The practice's installable app manifest (served by the tenant router at /manifest.webmanifest)" })
+  async appManifest(@Param('host') host: string, @Res({ passthrough: true }) res: Response) {
+    const practice = await this.tenantService.getPracticeApp(host);
+    if (!practice) throw new NotFoundException('Practice not found');
+    // Short: a renamed practice or new colour shows on the next install.
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    return practiceManifest(practice);
+  }
+
+  @Get('public/app-icon/:host/:size')
+  @ApiOperation({ summary: "The practice's app icon (180, 192 or 512 px PNG)" })
+  async appIcon(@Param('host') host: string, @Param('size') size: string, @Res() res: Response) {
+    const px = Number(size);
+    if (!(APP_ICON_SIZES as readonly number[]).includes(px)) throw new NotFoundException('No such icon size');
+    const practice = await this.tenantService.getPracticeApp(host);
+    if (!practice) throw new NotFoundException('Practice not found');
+    const png = await renderAppIcon(practice, px as AppIconSize);
+    res.setHeader('Content-Type', 'image/png');
+    // The manifest links icons with ?v=<look>, so a changed logo is a new address;
+    // a day keeps the unversioned /apple-touch-icon.png reasonably fresh.
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(png);
   }
 
   @Get('public/exists/:slugOrDomain')

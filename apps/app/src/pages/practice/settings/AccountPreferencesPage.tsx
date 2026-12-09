@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { PushDeviceSetting } from '../../../components/pwa/PushDeviceSetting';
 import { AlertCircle, Check, Info, Loader2, Monitor, Save } from 'lucide-react';
 import { Eyebrow, Page, PageHeader, useToast, SkeletonText } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
@@ -782,6 +783,9 @@ export function AccountPreferencesPage() {
                   />
                 </div>
               ))}
+            </div>
+            <div className="mt-3.5 pt-3.5 border-t border-[var(--desk-border-soft)]">
+              <PushDeviceSetting />
             </div>
             {channelError ? (
               <p role="alert" className="mt-3 text-[11.5px] font-medium text-[var(--desk-danger)]">

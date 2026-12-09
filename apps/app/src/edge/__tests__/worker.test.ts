@@ -28,8 +28,8 @@ describe('app worker', () => {
     const pages = (JSON.parse(config.match(/"run_worker_first":\s*(\[[^\]]*\])/)![1]) as string[]).filter(
       (p) => !p.includes('*') && !p.includes('.'),
     );
-    const vite = readFileSync(resolve(__dirname, '../../../vite.config.ts'), 'utf8');
-    const denylist = [...vite.match(/navigateFallbackDenylist:\s*\[(.*)\]/)![1].matchAll(/\/(\^[^,]*?\$)\//g)].map(
+    const sw = readFileSync(resolve(__dirname, '../../../src/sw.ts'), 'utf8');
+    const denylist = [...sw.match(/NAVIGATION_DENYLIST = \[(.*)\]/)![1].matchAll(/\/(\^[^,]*?\$)\//g)].map(
       (m) => new RegExp(m[1]),
     );
     for (const page of pages) expect(denylist.some((re) => re.test(page)), page).toBe(true);

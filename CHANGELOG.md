@@ -5,7 +5,11 @@ it. Practices read these notes on the What's new page in their dashboard.
 
 ## How to add notes and release
 
-Add each note under **Unreleased**, beneath one of these headings:
+Notes are written as each piece of work finishes. In Claude Code, type
+`/release-notes`: it reads everything since the last release
+(`pnpm release changes`) and writes the notes below for you.
+
+Each note goes under **Unreleased**, beneath one of these headings:
 
 - `### New`: something practices could not do before
 - `### Improved`: something that works better
@@ -19,6 +23,19 @@ a patch (1.0.1). `pnpm release --dry-run` shows what it would do first. When
 the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
+
+Therapysts now installs as an app on phones and computers, and can send notifications to your devices.
+
+### New
+
+- **Install the app**: install Therapysts Desk from your account menu, on a computer, Android phone or iPhone (with step-by-step help on iPhone). It opens in its own window, with shortcuts to Schedule, Sessions and Clients.
+- **Your practice's own app for clients**: clients can install your booking page and portal as an app with your practice's name, colour, and an icon made from your logo (or your initials). They find it on their portal home and in their account menu.
+- **Notifications on your devices**: turn on "Notifications on this device" in your account settings to get a notice for bookings and session reminders, even when the app is closed. Clients can turn it on from My details. Each device is set on its own, and signing out turns it off on that device.
+- **Works when the connection drops**: the app still opens without internet and says clearly that it cannot load or save until you are back online. Nothing private is kept on the device.
+
+### Improved
+
+- **Updates**: a new version no longer reloads your open pages by itself, so nothing you are typing is lost. A notice says when it is ready, and you choose when to reload.
 
 ## [1.0.0] - 2026-12-09
 

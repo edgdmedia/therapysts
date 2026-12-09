@@ -11,37 +11,50 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      workbox: {
-        // On a practice's custom domain the client API is served at /api by
-        // the tenant router (spec §6.16). A link that opens an /api address
-        // (an iCal download, say) must reach it, not the app's index.html.
-        // On the app's own host, /, /pricing and /profiles are the Desk site (src/edge/worker.ts,
-        // wrangler.jsonc run_worker_first), not the app shell, so they always come from the network.
-        // Keep this list in step with run_worker_first's page paths.
-        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/((pricing|profiles)\/?)?$/],
-        // Otherwise the precache answers / with index.html before the denylist is checked.
-        directoryIndex: null,
-        // New cache name: browsers that stored the Desk home as index.html
-        // (before wrangler.jsonc's html_handling fix) would keep it, since
-        // index.html's own revision hash did not change.
-        cacheId: 'therapysts-shell-v2',
+      // Our own worker (src/sw.ts): no API caching, an offline page, and
+      // updates that wait for the person to reload (UpdatePrompt).
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      registerType: 'prompt',
+      // UpdatePrompt registers the worker; no separate registerSW.js.
+      injectRegister: false,
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
       },
-      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'offline.html'],
+      // On a practice's address the tenant router answers /manifest.webmanifest
+      // with that practice's own (name, colours, icon), so clients install
+      // the practice, not Therapysts. This one is the staff app's.
       manifest: {
-        name: 'Therapysts',
+        id: '/dashboard',
+        name: 'Therapysts Desk',
         short_name: 'Therapysts',
-        description: 'Mental health practice management platform',
+        description: 'Run your therapy practice: schedule, clients, sessions, notes and payments.',
+        lang: 'en',
+        dir: 'ltr',
+        start_url: '/dashboard',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'any',
         theme_color: '#2A56A8',
         background_color: '#F8FAFC',
-        display: 'standalone',
+        categories: ['medical', 'productivity', 'business'],
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' },
-        ]
-      }
-    })
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
+        shortcuts: [
+          { name: 'Schedule', url: '/dashboard/schedule', icons: [{ src: '/maskable-192.png', sizes: '192x192' }] },
+          { name: 'Sessions', url: '/dashboard/sessions', icons: [{ src: '/maskable-192.png', sizes: '192x192' }] },
+          { name: 'Clients', url: '/dashboard/clients', icons: [{ src: '/maskable-192.png', sizes: '192x192' }] },
+        ],
+      },
+      devOptions: { enabled: false },
+    }),
   ],
   server: {
     port: 5173,

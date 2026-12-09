@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KINDS, bump, classify, cut, groups, notesFor, plan } from './release.mjs';
+import { KINDS, bump, changesSince, classify, cut, groups, notesFor, plan } from './release.mjs';
 
 const log = (pending) => `# Changelog\n\n## Unreleased\n\n${pending}\n\n## [1.0.0] - 2026-12-09\n\n### New\n\n- First\n`;
 
@@ -53,4 +53,9 @@ test('the repo changelog: notes for the current version, every release filed und
   const pending = real.split(/^## /m).find((s) => s.startsWith('Unreleased'));
   groups(pending.replace(/^Unreleased.*\n/, '')); // throws on a misfiled note
   assert.deepEqual(Object.keys(KINDS), ['Breaking', 'New', 'Improved', 'Fixed', 'Security']);
+});
+
+test('changesSince lists commits after a tag, and names a missing tag', () => {
+  assert.deepEqual(changesSince('HEAD'), []);
+  assert.throws(() => changesSince('v999.0.0'), /No v999\.0\.0 tag yet/);
 });

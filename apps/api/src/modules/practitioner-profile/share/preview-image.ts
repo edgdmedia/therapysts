@@ -42,7 +42,7 @@ const el = (type: string, style: Record<string, unknown>, children?: unknown, ex
 // Therapysts design system: Figtree for text, Fraunces (soft) for the name and
 // the editorial pull quote. Static faces, because satori can't read variable fonts.
 let fonts: { name: string; data: Buffer; weight: 400 | 500 | 600 | 700 | 800; style: 'normal' | 'italic' }[] | null = null;
-function loadFonts() {
+export function loadFonts() {
   if (fonts) return fonts;
   const dir = (pkg: string) => join(dirname(require.resolve(`${pkg}/package.json`)), 'files');
   const figtree = (w: number) => readFileSync(join(dir('@fontsource/figtree'), `figtree-latin-${w}-normal.woff2`));

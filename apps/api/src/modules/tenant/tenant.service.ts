@@ -1,3 +1,4 @@
+import type { PracticeAppInput } from './app-manifest';
 import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Optional } from '@nestjs/common';
 import { PracticeHomePage, Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
@@ -365,6 +366,20 @@ export class TenantService {
       ...(await this.publicExtras(tenant.id)),
       ...(await this.withSoloProfile(tenant.id, tenant)),
     };
+  }
+
+  /**
+   * The installable app of the practice at this address (subdomain or verified
+   * custom domain), or null when there is no such practice. A deactivated
+   * practice keeps its app, so installed clients still reach its notice.
+   */
+  async getPracticeApp(host: string): Promise<PracticeAppInput | null> {
+    const key = practiceKeyFromHost(host);
+    const tenant = await this.prisma.tenant.findFirst({
+      where: { OR: [{ slug: key }, { customDomain: key, customDomainStatus: 'ACTIVE' }] },
+      select: { name: true, shortName: true, tagline: true, primaryColor: true, logoUrl: true },
+    });
+    return tenant ?? null;
   }
 
   /** BKG-07: what the booking page header can honestly say about this practice. */

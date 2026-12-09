@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react';
 import { Card, Eyebrow, Page, PageHeader, useBrand } from '@therapysts/ui';
 import { useAuth } from '../../../context/AuthContext';
 import { DeleteAccountCard } from './DeleteAccountCard';
+import { PushDeviceSetting } from '../../../components/pwa/PushDeviceSetting';
 
 /** POR-03: who you are signed in as, platform preferences, sign out, and deleting the account. */
 export function PortalDetailsPage() {
@@ -22,6 +23,11 @@ export function PortalDetailsPage() {
         <Eyebrow>ACCOUNT</Eyebrow>
         <div className="text-[14px] font-bold text-[var(--desk-text)]">{profile ? `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim() || profile.email : '—'}</div>
         <div className="text-[13px] text-[var(--desk-text-muted)] font-medium">{profile?.email ?? '—'}</div>
+      </Card>
+
+      <Card padding="p-5" className="space-y-3">
+        <Eyebrow>NOTIFICATIONS</Eyebrow>
+        <PushDeviceSetting />
       </Card>
 
       <Card padding="p-5" className="space-y-4">

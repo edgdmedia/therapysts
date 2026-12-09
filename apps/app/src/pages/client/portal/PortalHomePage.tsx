@@ -13,6 +13,7 @@ import { formatDay, formatTimeRange } from './portalFormat';
 import { DateTile } from './DateTile';
 import { BookSessionButton } from './BookSessionButton';
 import { AllPracticesCard } from './AllPracticesCard';
+import { InstallAppCard } from '../../../components/pwa/InstallAppCard';
 
 /** POR-03: the portal's front page — greeting, tiles, next session, what is due. */
 export function PortalHomePage() {
@@ -42,6 +43,7 @@ export function PortalHomePage() {
         aside={
           <>
             <AllPracticesCard />
+            <InstallAppCard appName={brand.name} />
             {comingUp.length ? (
               <Card padding="p-5" className="space-y-2">
                 <span className="text-[9px] font-black tracking-[0.22em] uppercase text-[var(--desk-text-subtle)] block">COMING UP</span>

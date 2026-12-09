@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { assertPushSubscription } from './channels/push.channel';
 import type { RichDoc } from '../../common/rich-text';
 import { logoUrlFor } from '../../common/logo-url';
 import { Prisma } from '@prisma/client';
@@ -626,6 +627,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     profileId: bigint,
     dto: { endpoint: string; p256dh: string; auth: string },
   ) {
+    assertPushSubscription(dto);
     const sub = await this.prisma.webPushSubscription.upsert({
       where: { endpoint: dto.endpoint },
       update: { p256dh: dto.p256dh, auth: dto.auth, tenantId, profileId, isActive: true, lastError: null },
@@ -641,6 +643,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
   }
 
   async unsubscribePush(profileId: bigint, endpoint: string) {
+    if (typeof endpoint !== 'string' || !endpoint) throw new BadRequestException('endpoint is required');
     const res = await this.prisma.webPushSubscription.updateMany({
       where: { profileId, endpoint },
       data: { isActive: false },
@@ -648,3 +651,4 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     return { updated: res.count };
   }
 }
+

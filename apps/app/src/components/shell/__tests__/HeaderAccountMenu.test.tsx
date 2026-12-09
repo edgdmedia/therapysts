@@ -72,6 +72,28 @@ describe("HeaderAccountMenu: What's new", () => {
   });
 });
 
+describe('HeaderAccountMenu: Install app', () => {
+  it('offers Install app, which explains installing Therapysts Desk', async () => {
+    renderWithApp(<HeaderAccountMenu />);
+    fireEvent.click(screen.getByRole('button', { name: /Account menu:/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Install app' }));
+    expect(screen.getByRole('dialog', { name: 'Install Therapysts Desk' })).toBeTruthy();
+  });
+
+  it('is not offered inside the installed app', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(display-mode: standalone)', media: q, addEventListener() {}, removeEventListener() {} })) as any;
+    try {
+      renderWithApp(<HeaderAccountMenu />);
+      fireEvent.click(screen.getByRole('button', { name: /Account menu:/ }));
+      await screen.findByRole('menuitem', { name: /Log out/ });
+      expect(screen.queryByRole('menuitem', { name: 'Install app' })).toBeNull();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+});
+
 describe('HeaderAccountMenu (B1)', () => {
   it('the trigger has aria-haspopup and starts with aria-expanded=false', () => {
     renderWithApp(<HeaderAccountMenu />);
@@ -130,7 +152,8 @@ describe('HeaderAccountMenu (B1)', () => {
     expect(document.activeElement).toBe(items[1]);
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(items[3]); // Log out (last, no admin switch)
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[4]); // Log out (last, no admin switch)
     // Wrap to first
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items[0]);

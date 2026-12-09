@@ -286,6 +286,18 @@ importers:
       vitest:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@24.13.3)(jsdom@26.1.0)(lightningcss@1.33.0)(terser@5.49.2)
+      workbox-core:
+        specifier: 7.4.1
+        version: 7.4.1
+      workbox-precaching:
+        specifier: 7.4.1
+        version: 7.4.1
+      workbox-routing:
+        specifier: 7.4.1
+        version: 7.4.1
+      workbox-window:
+        specifier: 7.4.1
+        version: 7.4.1
 
   apps/legacy-redirects:
     devDependencies:
