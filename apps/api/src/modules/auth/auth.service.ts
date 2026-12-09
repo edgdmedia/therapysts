@@ -1166,6 +1166,19 @@ export class AuthService {
     return { tourCompletedAt: profile?.tourCompletedAt ?? stamp };
   }
 
+  /**
+   * Record that this person opened What's new for a release, on their own
+   * profile. The app sends its own version: during a deploy the app and API
+   * can briefly differ, and the mark in the menu compares with the app's.
+   */
+  async markWhatsNewSeen(profileId: bigint, version: unknown) {
+    if (typeof version !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)) {
+      throw new BadRequestException('version must look like 1.2.3');
+    }
+    await this.prisma.profile.update({ where: { id: profileId }, data: { whatsNewSeenVersion: version } });
+    return { whatsNewSeenVersion: version };
+  }
+
   /** The live sessions of the signed-in account, newest use first. */
   listSessions(userId: bigint, currentSessionId?: string) {
     return this.sessions.listForUser(userId, currentSessionId);
@@ -1335,6 +1348,7 @@ export class AuthService {
     permissions?: string[] | null;
     avatarUrl: string | null;
     tourCompletedAt?: Date | null;
+    whatsNewSeenVersion?: string | null;
     // Required, not optional: a caller that forgets the include would otherwise
     // hand back tenantSlug: null, which is worse than the inconsistency this
     // replaces — silently wrong instead of visibly absent.
@@ -1371,6 +1385,8 @@ export class AuthService {
       permissions: [...effectivePermissions(profile.role, profile.permissions ?? [])],
       // ONB-06: whether this person has had the dashboard walkthrough yet.
       tourCompletedAt: profile.tourCompletedAt ? profile.tourCompletedAt.toISOString() : null,
+      // The release whose What's new notes this person last opened.
+      whatsNewSeenVersion: profile.whatsNewSeenVersion ?? null,
     };
   }
 

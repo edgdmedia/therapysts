@@ -2,6 +2,7 @@ import { Controller, Get, Logger, ServiceUnavailableException } from '@nestjs/co
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { PrismaService } from './prisma/prisma.service';
+import { APP_VERSION } from './version';
 
 /**
  * Liveness is not the same as usefulness: the process can be listening while the
@@ -26,6 +27,7 @@ export class HealthController {
       await this.prisma.$queryRaw`SELECT 1`;
       return {
         status: 'ok',
+        version: APP_VERSION,
         database: 'up',
         latencyMs: Date.now() - startedAt,
         uptimeSeconds: Math.floor(process.uptime()),

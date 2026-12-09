@@ -55,6 +55,7 @@ const NotificationsPage = lazy(() => import('./pages/practice/NotificationsPage'
 const SubmissionsPage = lazy(() => import('./pages/practice/SubmissionsPage').then((m) => ({ default: m.SubmissionsPage })));
 const AvailabilitySettingsPage = lazy(() => import('./pages/practice/settings/AvailabilitySettingsPage').then((m) => ({ default: m.AvailabilitySettingsPage })));
 const TakeBookingsPage = lazy(() => import('./pages/practice/TakeBookingsPage').then((m) => ({ default: m.TakeBookingsPage })));
+const WhatsNewPage = lazy(() => import('./pages/practice/WhatsNewPage').then((m) => ({ default: m.WhatsNewPage })));
 const ProfilePage = lazy(() => import('./pages/practice/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const AccountPreferencesPage = lazy(() => import('./pages/practice/settings/AccountPreferencesPage').then((m) => ({ default: m.AccountPreferencesPage })));
 const PracticeProfilePage = lazy(() => import('./pages/practice/settings/PracticeProfilePage').then((m) => ({ default: m.PracticeProfilePage })));
@@ -530,6 +531,7 @@ function AppLayout() {
                 <Route path="*" element={<SettingsIndex />} />
               </Route>
               <Route path="/dashboard/profile" element={<ProfilePage />} />
+              <Route path="/dashboard/whats-new" element={<WhatsNewPage />} />
               <Route path="/dashboard/take-bookings" element={<TakeBookingsPage />} />
               {/* Every other route tree has these; signed-in staff got a 404. */}
               <Route path="/privacy" element={<ExternalRedirect to={LEGAL_URLS.privacy} />} />

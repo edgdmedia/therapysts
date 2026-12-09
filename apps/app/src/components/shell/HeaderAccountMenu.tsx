@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, IdCard, Loader2, LogOut, Settings, ShieldCheck } from 'lucide-react';
+import { ChevronDown, IdCard, Loader2, LogOut, Settings, ShieldCheck, Sparkles } from 'lucide-react';
+import { compareVersions } from '../../lib/version';
 import { useAuth } from '../../context/AuthContext';
 import { AdminSwitchDialog } from '../AdminSwitchDialog';
 
@@ -96,6 +97,8 @@ export function HeaderAccountMenu() {
   const firstName = profile?.firstName ?? '';
   const lastName = (profile as { lastName?: string } | null)?.lastName ?? '';
   const displayName = [firstName, lastName].filter(Boolean).join(' ') || profile?.email || 'Account';
+  // A release this person has not opened the notes for yet.
+  const unread = profile != null && compareVersions(profile.whatsNewSeenVersion, __APP_VERSION__) < 0;
   const initials = displayName.split(' ').slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
 
   return (
@@ -106,9 +109,9 @@ export function HeaderAccountMenu() {
         data-tour="account-menu"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Account menu: ${displayName}`}
+        aria-label={`Account menu: ${displayName}${unread ? ', new release notes' : ''}`}
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 px-2 py-1.5 rounded-[10px] cursor-pointer hover:bg-[var(--desk-pine-100)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--desk-pine-600)]"
+        className="relative flex items-center gap-2 px-2 py-1.5 rounded-[10px] cursor-pointer hover:bg-[var(--desk-pine-100)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--desk-pine-600)]"
       >
         {profile?.avatarUrl ? (
           <img
@@ -125,6 +128,13 @@ export function HeaderAccountMenu() {
         <span className="hidden sm:block max-w-[120px] truncate text-[13px] font-semibold text-[var(--desk-text)] leading-none">
           {displayName}
         </span>
+        {unread ? (
+          <span
+            data-testid="whats-new-dot"
+            aria-hidden="true"
+            className="absolute left-[30px] top-[4px] h-2.5 w-2.5 rounded-full bg-[var(--desk-danger)] ring-2 ring-[var(--desk-card)]"
+          />
+        ) : null}
         <ChevronDown
           aria-hidden="true"
           className={`hidden sm:block h-3.5 w-3.5 text-[var(--desk-text-muted)] shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
@@ -167,6 +177,21 @@ export function HeaderAccountMenu() {
             Settings
           </Link>
 
+          <Link
+            to="/dashboard/whats-new"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className={ITEM}
+          >
+            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+            What's new
+            {unread ? (
+              <span className="ml-auto rounded-full bg-[var(--desk-pine-600)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-white">
+                New
+              </span>
+            ) : null}
+          </Link>
+
           {profile?.platformAdmin && (
             <button
               type="button"
@@ -198,6 +223,8 @@ export function HeaderAccountMenu() {
             )}
             Log out
           </button>
+
+          <p className="px-3 pt-1 text-[11px] text-[var(--desk-text-muted)]">Version {__APP_VERSION__}</p>
         </div>
       )}
 

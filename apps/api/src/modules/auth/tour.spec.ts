@@ -66,3 +66,25 @@ describe('completeTour', () => {
     expect(result.tourCompletedAt).toEqual(first);
   });
 });
+
+describe("What's new: the release this person last opened", () => {
+  it('travels with the signed-in profile, null until first opened', async () => {
+    expect((await make().service.getSessionStatus(5n)).whatsNewSeenVersion).toBeNull();
+    const seen = make({ whatsNewSeenVersion: '1.0.0' });
+    expect((await seen.service.getSessionStatus(5n)).whatsNewSeenVersion).toBe('1.0.0');
+  });
+
+  it("markWhatsNewSeen stores the version on the caller's own profile", async () => {
+    const { prisma, service } = make();
+    expect(await service.markWhatsNewSeen(5n, '1.2.0')).toEqual({ whatsNewSeenVersion: '1.2.0' });
+    expect(prisma.profile.update).toHaveBeenCalledWith({ where: { id: 5n }, data: { whatsNewSeenVersion: '1.2.0' } });
+  });
+
+  it('refuses anything that is not a plain version', async () => {
+    const { prisma, service } = make();
+    for (const bad of [undefined, 3, '', '1.2', 'v1.2.3', '1.2.3-beta', '1.2.3; drop']) {
+      await expect(service.markWhatsNewSeen(5n, bad)).rejects.toThrow('version must look like 1.2.3');
+    }
+    expect(prisma.profile.update).not.toHaveBeenCalled();
+  });
+});

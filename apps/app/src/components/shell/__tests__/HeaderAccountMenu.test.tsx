@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../../test/renderWithApp';
 
 const logout = vi.fn().mockResolvedValue(undefined);
+// The release this person last read on What's new; the app runs 1.0.0 in tests.
+const seen = vi.hoisted(() => ({ version: '1.0.0' as string | null }));
 const navigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
   const orig = await importOriginal<typeof import('react-router-dom')>();
@@ -16,6 +18,7 @@ vi.mock('../../../context/AuthContext', () => ({
       practiceName: 'Ada Clinic',
       platformAdmin: false,
       avatarUrl: null,
+      whatsNewSeenVersion: seen.version,
     },
     logout,
   }),
@@ -25,6 +28,7 @@ const { HeaderAccountMenu } = await import('../HeaderAccountMenu');
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  seen.version = '1.0.0';
 });
 
 // Re-mock platformAdmin for the admin-switch test.
@@ -43,6 +47,30 @@ function renderWithPlatformAdmin() {
     }),
   }));
 }
+
+describe("HeaderAccountMenu: What's new", () => {
+  it('links to What\'s new, with no mark once this release has been read', async () => {
+    renderWithApp(<HeaderAccountMenu />);
+    expect(screen.queryByTestId('whats-new-dot')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu: Ada Okafor' }));
+    const item = await screen.findByRole('menuitem', { name: "What's new" });
+    expect(item.getAttribute('href')).toBe('/dashboard/whats-new');
+  });
+
+  it('marks the menu while a newer release is unread, and says so to screen readers', async () => {
+    seen.version = '0.9.0';
+    renderWithApp(<HeaderAccountMenu />);
+    expect(screen.getByTestId('whats-new-dot')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu: Ada Okafor, new release notes' }));
+    expect(await screen.findByRole('menuitem', { name: "What's new New" })).toBeTruthy();
+  });
+
+  it('marks it for someone who has never opened What\'s new', () => {
+    seen.version = null;
+    renderWithApp(<HeaderAccountMenu />);
+    expect(screen.getByTestId('whats-new-dot')).toBeTruthy();
+  });
+});
 
 describe('HeaderAccountMenu (B1)', () => {
   it('the trigger has aria-haspopup and starts with aria-expanded=false', () => {
@@ -66,6 +94,8 @@ describe('HeaderAccountMenu (B1)', () => {
     expect(screen.getByRole('menuitem', { name: /Settings/ })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: /Log out/ })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: /Switch to admin/ })).toBeNull();
+    // The version is shown as text, not a menu item, so keyboard order is unchanged.
+    expect(screen.getByText('Version 1.0.0')).toBeTruthy();
   });
 
   it('displays the user name and practice as a non-menu-item header', async () => {
@@ -99,7 +129,8 @@ describe('HeaderAccountMenu (B1)', () => {
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items[1]);
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(items[2]); // Log out (last, no admin switch)
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[3]); // Log out (last, no admin switch)
     // Wrap to first
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items[0]);
