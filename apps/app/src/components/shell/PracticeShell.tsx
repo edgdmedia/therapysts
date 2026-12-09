@@ -89,7 +89,7 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => ({
     forms: readFlag(sectionOpenKey('forms')) !== '0',
     booking: readFlag(sectionOpenKey('booking')) !== '0',
-    settings: readFlag(sectionOpenKey('settings')) !== '0',
+    settings: readFlag(sectionOpenKey('settings')) === '1',
   }));
 
   const sections = useMemo(() => practiceSections(profile, plan, all), [profile, plan, all]);

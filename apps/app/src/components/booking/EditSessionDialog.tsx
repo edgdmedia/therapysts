@@ -37,7 +37,7 @@ export function EditSessionDialog({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--desk-sidebar)]/60 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-session-title">
-      <div className="w-full max-w-[520px] max-h-[90vh] overflow-y-auto rounded-[20px] bg-white p-6 shadow-2xl space-y-5">
+      <div className="w-full max-w-[520px] max-h-[90vh] overflow-hidden rounded-[20px] bg-white p-6 shadow-2xl space-y-5 flex flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <PencilLine className="h-5 w-5 text-[var(--desk-pine-600)]" />
@@ -67,7 +67,7 @@ export function EditSessionDialog({
           </div>
         ) : null}
 
-        <div role="tabpanel">
+        <div role="tabpanel" className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
           {part === 'when' ? (
             <MoveSessionPanel
               session={session}
