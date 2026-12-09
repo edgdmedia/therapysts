@@ -37,6 +37,7 @@ jobs:
         run: pnpm --recursive run typecheck
       - name: Test
         run: >-
+          node --test scripts/release.test.mjs &&
           pnpm --filter @therapysts/api test &&
           pnpm --filter @therapysts/ui test &&
           pnpm --filter @therapysts/app test &&

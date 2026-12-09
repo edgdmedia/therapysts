@@ -66,6 +66,8 @@ describe('HeaderAccountMenu (B1)', () => {
     expect(screen.getByRole('menuitem', { name: /Settings/ })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: /Log out/ })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: /Switch to admin/ })).toBeNull();
+    // The version is shown as text, not a menu item, so keyboard order is unchanged.
+    expect(screen.getByText('Version test')).toBeTruthy();
   });
 
   it('displays the user name and practice as a non-menu-item header', async () => {

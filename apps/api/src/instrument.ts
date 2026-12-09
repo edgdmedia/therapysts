@@ -16,6 +16,7 @@
  * SOAP note that triggered it is not.
  */
 import * as Sentry from '@sentry/nestjs';
+import { APP_VERSION } from './common/version';
 
 const dsn = process.env.SENTRY_DSN?.trim();
 
@@ -23,8 +24,8 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: process.env.NODE_ENV || 'development',
-    // Set by the deploy so an event can be traced to a commit.
-    release: process.env.SENTRY_RELEASE || undefined,
+    // SENTRY_RELEASE (a commit) if the deploy sets one, else the product version.
+    release: process.env.SENTRY_RELEASE || `therapysts@${APP_VERSION}`,
 
     // Never attach IPs, cookies or user data automatically.
     sendDefaultPii: false,

@@ -198,6 +198,8 @@ export function HeaderAccountMenu() {
             )}
             Log out
           </button>
+
+          <p className="px-3 pt-1 text-[11px] text-[var(--desk-text-muted)]">Version {__APP_VERSION__}</p>
         </div>
       )}
 
