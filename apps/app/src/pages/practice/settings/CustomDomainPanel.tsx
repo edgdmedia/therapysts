@@ -6,7 +6,14 @@ import { useEntitlements } from '../../../utils/entitlements';
 import { Link } from 'react-router-dom';
 import { TENANT_ROOT_DOMAIN } from '../../../config/domains';
 
-type DomainRecord = { type: string; name: string; value: string; state: 'verified' | 'missing' | 'unknown' };
+type DomainRecord = {
+  type: string;
+  name: string;
+  value: string;
+  state: 'verified' | 'missing' | 'unknown';
+  /** Cloudflare's own verdict on the record; null when it reports none. */
+  cfState?: string | null;
+};
 type DomainStatus = {
   id: string;
   hostname: string | null;
@@ -97,6 +104,15 @@ export function CustomDomainPanel() {
         : { label: 'Waiting on DNS', cls: 'bg-[var(--desk-pending-bg)] text-[var(--desk-pending)]' };
 
   const stateChip = (record: DomainRecord) => {
+    // "Set" means Cloudflare has read the record and accepted it. Public DNS
+    // alone is not enough: a record can be published and still be pending at
+    // Cloudflare, and the certificate does not arrive until Cloudflare agrees.
+    if (record.state === 'verified' && record.cfState === 'active') {
+      return <span className="inline-flex items-center gap-1 h-[24px] px-2.5 rounded-full bg-[var(--desk-active-bg)] text-[var(--desk-active)] text-[11px] font-bold"><Check className="h-3 w-3" strokeWidth={3} /> Set</span>;
+    }
+    if (record.state === 'verified' && record.cfState) {
+      return <span className="inline-flex items-center gap-1 h-[24px] px-2.5 rounded-full bg-[var(--desk-pending-bg)] text-[var(--desk-pending)] text-[11px] font-bold"><RefreshCw className="h-3 w-3" /> Published, not checked yet</span>;
+    }
     if (record.state === 'verified') {
       return <span className="inline-flex items-center gap-1 h-[24px] px-2.5 rounded-full bg-[var(--desk-active-bg)] text-[var(--desk-active)] text-[11px] font-bold"><Check className="h-3 w-3" strokeWidth={3} /> Set</span>;
     }

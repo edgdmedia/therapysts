@@ -13,8 +13,6 @@ import { PracticeBrand } from './PracticeBrand';
 import { DisplayPrefsSync } from '../DisplayPrefsSync';
 
 const COLLAPSED_KEY = 'unclutter_sidebar_collapsed';
-// Each collapsible section remembers whether it was left open: forms, booking, …
-const sectionOpenKey = (key: string) => `unclutter_sidebar_${key}_open`;
 
 // Storage can be unavailable (private windows, blocked site data); the shell must still work.
 function readFlag(key: string): string | null {
@@ -86,11 +84,9 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
   }, [all, switching, location.pathname]);
   const plan = useEntitlements();
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSED_KEY) === '1');
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => ({
-    forms: readFlag(sectionOpenKey('forms')) !== '0',
-    booking: readFlag(sectionOpenKey('booking')) !== '0',
-    settings: readFlag(sectionOpenKey('settings')) === '1',
-  }));
+  // A section is open when the page you are on is inside it; a click overrides
+  // that until you go somewhere else. Nothing is remembered between visits.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   const sections = useMemo(() => practiceSections(profile, plan, all), [profile, plan, all]);
   const hrefs = useMemo(
@@ -98,6 +94,18 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
     [sections, profile, all],
   );
   const activeKey = activeNavKey(location.pathname, hrefs);
+  const openSections = useMemo(() => {
+    const out: Record<string, boolean> = {};
+    for (const s of sections) {
+      if (!s.collapsible) continue;
+      out[s.key] = toggled[s.key] ?? s.groups.some((g) => g.items.some((i) => i.href === activeKey));
+    }
+    return out;
+  }, [sections, activeKey, toggled]);
+  // A click only overrides the section you are in; going elsewhere decides again.
+  useEffect(() => {
+    setToggled({});
+  }, [location.pathname]);
 
   return (
     <AppShell
@@ -108,10 +116,7 @@ export function PracticeShell({ banner, children }: { banner?: ReactNode; childr
         brand: (mode) => <PracticeBrand mode={mode} />,
         // B1: the account menu moved to the header bar — no sidebar footer account.
         openSections,
-        onSectionToggle: (key, open) => {
-          setOpenSections((prev) => ({ ...prev, [key]: open }));
-          writeFlag(sectionOpenKey(key), open ? '1' : '0');
-        },
+        onSectionToggle: (key, open) => setToggled((prev) => ({ ...prev, [key]: open })),
       }}
       collapsed={collapsed}
       onCollapsedChange={(next) => {

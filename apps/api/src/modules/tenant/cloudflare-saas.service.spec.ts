@@ -118,7 +118,9 @@ describe('CloudflareSaasService', () => {
   const service = new CloudflareSaasService();
   const result = await service.getVerification('cf-id-4');
   expect(result.verificationRecords).toEqual([
-    { name: '_acme-challenge.book.acme.ng', type: 'TXT', data: 'tok-789', target: undefined },
+    // Cloudflare's own verdict travels with the record, so the panel can tell
+    // "published" from "published and accepted".
+    { name: '_acme-challenge.book.acme.ng', type: 'TXT', data: 'tok-789', target: undefined, status: 'pending' },
   ]);
 });
 
