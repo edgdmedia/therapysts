@@ -107,8 +107,9 @@ export class NotificationController {
   @Permissions('any.authenticated')
   @Get('push/key')
   @ApiOperation({ summary: 'VAPID public key for push registration (null when push is not wired)' })
-  pushKey() {
-    return this.notifications.pushPublicKey();
+  async pushKey() {
+    // An object, not a bare string: a bare string goes out as text, not JSON.
+    return { key: await this.notifications.pushPublicKey() };
   }
 
   @Permissions('any.authenticated')

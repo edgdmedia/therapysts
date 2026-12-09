@@ -11,6 +11,7 @@
 import { setCacheNameDetails } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute, setCatchHandler } from 'workbox-routing';
+import { sameOriginPath } from './lib/notificationUrl';
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -48,4 +49,51 @@ setCatchHandler(async ({ request }) => {
 // chooses to reload, so nothing they are typing is lost to a deploy.
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') void self.skipWaiting();
+});
+
+/** What the push channel sends (apps/api push.channel.ts). */
+interface PushPayload {
+  title?: string;
+  message?: string;
+  link?: string | null;
+  data?: Record<string, unknown>;
+}
+
+self.addEventListener('push', (event) => {
+  let payload: PushPayload = {};
+  try {
+    payload = event.data?.json() ?? {};
+  } catch {
+    payload = { title: event.data?.text() };
+  }
+  const url = sameOriginPath(payload.link, self.location.origin);
+  event.waitUntil(
+    self.registration.showNotification(payload.title || 'New notification', {
+      body: payload.message || '',
+      // On a practice's address the router answers this with the practice's icon.
+      icon: '/apple-touch-icon.png',
+      badge: '/badge-96.png',
+      // One notice per thing: a second push about the same page replaces the first.
+      tag: url,
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data as { url?: string } | null)?.url || '/';
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      // Reuse an open window of the app rather than stacking new ones.
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        await open.focus();
+        if ('navigate' in open) await open.navigate(url).catch(() => undefined);
+        return;
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
 });

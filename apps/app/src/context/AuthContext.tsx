@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { forgetPractices } from '../components/shell/practiceList';
 import { api, setSessionExpiredHandler } from '../utils/apiClient';
+import { disablePush } from '../lib/push';
 
 interface AuthProfile {
   id: string;
@@ -257,6 +258,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // While still signed in: this device stops getting this person's notifications.
+    await disablePush();
     setProfile(null);
     cacheProfile(null);
     forgetPractices();
