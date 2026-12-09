@@ -5,7 +5,11 @@ it. Practices read these notes on the What's new page in their dashboard.
 
 ## How to add notes and release
 
-Add each note under **Unreleased**, beneath one of these headings:
+Notes are written as each piece of work finishes. In Claude Code, type
+`/release-notes`: it reads everything since the last release
+(`pnpm release changes`) and writes the notes below for you.
+
+Each note goes under **Unreleased**, beneath one of these headings:
 
 - `### New`: something practices could not do before
 - `### Improved`: something that works better

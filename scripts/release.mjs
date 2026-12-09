@@ -6,6 +6,9 @@
 //   pnpm release minor      or say it yourself (patch, minor, major)
 //   pnpm release --dry-run  show what it would do and change nothing
 //   pnpm release notes [v]  print one release's notes (the GitHub release)
+//   pnpm release changes    every commit since the last release, for writing
+//                           the Unreleased notes (/release-notes uses it)
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -100,6 +103,29 @@ export function plan(log, version, part) {
   return { part: chosen, next: bump(version, chosen) };
 }
 
+const git = (...args) => execFileSync('git', args, { cwd: fileURLToPath(root), encoding: 'utf8' });
+
+/**
+ * The commits since the last released version's tag, oldest first, each with
+ * its message and the files it touched. Merge commits are left out: their
+ * content is in the commits they bring in.
+ */
+export function changesSince(tag) {
+  try {
+    git('fetch', '--tags', '--quiet');
+  } catch {
+    // offline: use the tags already here
+  }
+  try {
+    git('rev-parse', '--verify', '--quiet', `${tag}^{commit}`);
+  } catch {
+    throw new Error(`No ${tag} tag yet: it is made when the release reaches main`);
+  }
+  const SEP = '\u001e';
+  const out = git('log', '--reverse', '--no-merges', `--format=${SEP}%h %ad%n%B`, '--date=short', '--name-only', `${tag}..HEAD`);
+  return out.split(SEP).map((c) => c.trim()).filter(Boolean);
+}
+
 function main(args) {
   const dry = args.includes('--dry-run');
   const [cmd, arg] = args.filter((a) => a !== '--dry-run');
@@ -109,6 +135,11 @@ function main(args) {
     const notes = notesFor(log, arg || pkg.version);
     if (!notes) throw new Error(`CHANGELOG.md has no notes for ${arg || pkg.version}`);
     console.log(notes);
+    return;
+  }
+  if (cmd === 'changes') {
+    const commits = changesSince(`v${pkg.version}`);
+    console.log(commits.length ? `${commits.length} commits since v${pkg.version}:\n\n${commits.join('\n\n---\n\n')}` : `Nothing since v${pkg.version}`);
     return;
   }
   const { part, next } = plan(log, pkg.version, cmd);
