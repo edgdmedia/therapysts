@@ -24,6 +24,8 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+## [1.1.0] - 2026-12-10
+
 Therapysts now installs as an app on phones and computers, has a desktop app, and can send notifications to your devices.
 
 ### New
