@@ -38,6 +38,8 @@ const DEPLOYMENT_FILES = [
   'apps/app/public/_headers', // static CSP connect-src
   '.github/workflows/deploy-app.yml', // builds the app for both domains until the swap
   /^deploy\/nginx\//, // server_name and certificate paths
+  // The separately shipped Tauri binary cannot read web app domain settings.
+  /^apps\/desktop\//,
 ];
 
 /** Not shipped code: records, examples and fixtures. */

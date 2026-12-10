@@ -23,11 +23,17 @@ pub fn route(url: &Url, dev: bool) -> Route {
     match url.scheme() {
         // The bundled loader page: tauri://localhost on macOS and Linux,
         // http(s)://tauri.localhost on Windows.
-        "tauri" => Route::Stay,
-        "about" | "blob" | "data" => Route::Stay,
+        "tauri" if url.host_str() == Some("localhost") && url.port().is_none() => Route::Stay,
+        // Blank and inline frames carry no address of their own.
+        "about" if matches!(url.path(), "blank" | "srcdoc") => Route::Stay,
+        // A file the Desk itself made (an export, a preview): blob:https://therapysts.app/<id>.
+        "blob" => match Url::parse(url.path()) {
+            Ok(inner) if route(&inner, dev) == Route::Stay && inner.scheme() == "https" => Route::Stay,
+            _ => Route::Block,
+        },
         "http" | "https" => {
             let host = url.host_str().unwrap_or_default();
-            if host == "tauri.localhost" {
+            if host == "tauri.localhost" && url.port().is_none() {
                 return Route::Stay;
             }
             if dev && (host == "localhost" || host == "127.0.0.1") {
@@ -67,6 +73,8 @@ mod tests {
         assert_eq!(r("https://checkout.paystack.com/abc"), Route::Browser);
         assert_eq!(r("https://smith.therapysts.app/book"), Route::Browser);
         assert_eq!(r("https://therapysts.com/dr-smith"), Route::Browser);
+        assert_eq!(r("https://therapysts.app@evil.example/"), Route::Browser);
+        assert_eq!(r("https://api.therapysts.app.evil.example/"), Route::Browser);
         assert_eq!(r("mailto:help@example.com"), Route::Browser);
     }
 
@@ -76,6 +84,14 @@ mod tests {
         assert_eq!(r("https://therapysts.app:8443/"), Route::Browser);
         assert_eq!(r("https://therapysts.app.evil.example/"), Route::Browser);
         assert_eq!(r("https://evil-therapysts.app/"), Route::Browser);
+        assert_eq!(r("https://THERAPYSTS.APP/dashboard"), Route::Stay);
+    }
+
+    #[test]
+    fn blank_frames_and_the_desks_own_files_stay() {
+        assert_eq!(r("about:blank"), Route::Stay);
+        assert_eq!(r("about:srcdoc"), Route::Stay);
+        assert_eq!(r("blob:https://therapysts.app/0b6c7a2e-1f0d-4c55-9a1e-2f8d6d1e9c3b"), Route::Stay);
     }
 
     #[test]
@@ -88,5 +104,11 @@ mod tests {
     fn other_schemes_are_refused() {
         assert_eq!(r("file:///etc/passwd"), Route::Block);
         assert_eq!(r("javascript:alert(1)"), Route::Block);
+        assert_eq!(r("data:text/html,<script>alert(1)</script>"), Route::Block);
+        assert_eq!(r("blob:https://evil.example/id"), Route::Block);
+        assert_eq!(r("about:config"), Route::Block);
+        assert_eq!(r("tauri://attacker.example/"), Route::Block);
+        assert_eq!(r("tauri://localhost:1234/"), Route::Block);
+        assert_eq!(r("http://tauri.localhost:1234/"), Route::Browser);
     }
 }

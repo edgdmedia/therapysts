@@ -88,7 +88,7 @@ jobs:
         with:
           workspaces: 'apps/desktop/src-tauri -> target'
       - run: pnpm install --frozen-lockfile --filter @therapysts/desktop...
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Signs the update files; installed copies refuse updates without it.
@@ -107,5 +107,5 @@ jobs:
           tauriScript: pnpm tauri
           tagName: v${{ needs.release.outputs.version }}
           releaseName: v${{ needs.release.outputs.version }}
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
           args: ${{ matrix.args }}
