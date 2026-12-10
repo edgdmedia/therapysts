@@ -171,3 +171,25 @@ describe('opening a page at another practice (decision 5)', () => {
     expect(screen.queryByText('Session page')).toBeNull();
   });
 });
+
+describe('the Settings menu in the sidebar', () => {
+  // docs/issues: "The settings menu open by default after login or page refresh."
+  // It used to remember being opened in this browser; now the page decides.
+  const settingsToggle = async () =>
+    (await screen.findAllByRole('button')).find((b) => b.textContent?.trim() === 'Settings' && b.hasAttribute('aria-expanded'))!;
+
+  it('starts closed on Today, after a sign-in or a refresh, even if it was opened before', async () => {
+    localStorage.setItem('therapysts:all-practices', '0');
+    localStorage.setItem('unclutter_sidebar_settings_open', '1'); // the old remembered state
+    get.mockResolvedValue([]);
+    renderWithApp(<PracticeShell><p>Today</p></PracticeShell>, { route: '/dashboard' });
+    expect((await settingsToggle()).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('starts open on one of its own pages', async () => {
+    localStorage.setItem('therapysts:all-practices', '0');
+    get.mockResolvedValue([]);
+    renderWithApp(<PracticeShell><p>Account</p></PracticeShell>, { route: '/dashboard/settings/account' });
+    expect((await settingsToggle()).getAttribute('aria-expanded')).toBe('true');
+  });
+});
