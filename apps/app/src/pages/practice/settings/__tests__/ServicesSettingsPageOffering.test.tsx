@@ -73,7 +73,8 @@ describe('who offers a service', () => {
   it('saves the ids of the therapists ticked', async () => {
     render(null);
     fireEvent.click(await screen.findByRole('radio', { name: /chosen therapists/i }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Jane Doe/i }));
+    // The therapist list arrives after the choice; on a busy machine, later.
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Jane Doe/i }));
     expect(screen.getByText('One therapist: clients go straight to their times.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
     await waitFor(() =>
@@ -95,7 +96,8 @@ describe('who offers a service', () => {
   it('explains what the choice means for the client', async () => {
     render(null);
     fireEvent.click(await screen.findByRole('radio', { name: /chosen therapists/i }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Jane Doe/i }));
+    // The therapist list arrives after the choice; on a busy machine, later.
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Jane Doe/i }));
     expect(screen.getByText('One therapist: clients go straight to their times.')).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: /Ada Brown/i }));
     expect(screen.getByText('2 therapists: clients choose one when they book.')).toBeTruthy();
@@ -106,7 +108,7 @@ describe('who offers a service', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /chosen therapists/i }));
     expect(screen.getByText('Choose at least one therapist, or offer it to everyone.')).toBeTruthy();
     expect((screen.getByRole('button', { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: /Jane Doe/i }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Jane Doe/i }));
     expect((screen.getByRole('button', { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -120,7 +122,7 @@ describe('who offers a service', () => {
   it('lists the practice’s therapists, not its admins or pending invites', async () => {
     render(['11']);
     await screen.findByRole('radio', { name: /chosen therapists/i });
-    expect(screen.getByRole('checkbox', { name: /Jane Doe/i })).toBeTruthy();
+    expect(await screen.findByRole('checkbox', { name: /Jane Doe/i })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: /Ada Brown/i })).toBeTruthy();
     expect(within(screen.getByRole('group', { name: 'Therapists in your practice' })).getAllByRole('checkbox')).toHaveLength(2);
   });
@@ -140,7 +142,8 @@ describe('who offers a service', () => {
     put.mockRejectedValue(new Error('Choose therapists from your practice.'));
     render(null);
     fireEvent.click(await screen.findByRole('radio', { name: /chosen therapists/i }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Jane Doe/i }));
+    // The therapist list arrives after the choice; on a busy machine, later.
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Jane Doe/i }));
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
     const alerts = await screen.findAllByText('Choose therapists from your practice.');
     expect(alerts.length).toBeGreaterThan(0);
