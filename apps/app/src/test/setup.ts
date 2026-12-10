@@ -13,5 +13,5 @@ if (typeof Range !== 'undefined') {
   Range.prototype.getClientRects ??= noRects;
   Range.prototype.getBoundingClientRect ??= zeroRect;
 }
-if (typeof Element !== 'undefined') Element.prototype.getClientRects ??= noRects;
+if (typeof Element !== 'undefined') { Element.prototype.getClientRects ??= noRects; Element.prototype.scrollIntoView ??= () => {}; }
 if (typeof Text !== 'undefined') (Text.prototype as any).getClientRects ??= noRects;
