@@ -62,29 +62,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Onboarding: how clients pay', () => {
-  it('says Paystack processes payments and quotes the free plan fee truthfully', async () => {
+  it('says Paystack processes payments without repeating the platform-fee notice', async () => {
     network({ onPlan: false });
     renderStep();
     expect(await screen.findByRole('heading', { name: 'How clients pay' })).toBeTruthy();
     expect(screen.getByText(/processed securely by Paystack/i)).toBeTruthy();
-    expect(await screen.findByText(/On the Free plan, a 5% platform fee/i)).toBeTruthy();
-    expect(screen.queryByText(/0%/)).toBeNull();
+    expect(screen.queryByText(/platform fee/i)).toBeNull();
     expect(screen.queryByText(/telehealth/i)).toBeNull();
     expect(screen.getByText(/bank transfer is part of the Starter plan and above/i)).toBeTruthy();
     expect(screen.queryByLabelText('Let clients pay by bank transfer')).toBeNull();
   });
 
-  it('tells Pro and Clinic practices there is no platform fee', async () => {
-    network({ onPlan: true });
-    renderStep();
-    expect(await screen.findByText(/no platform fee on your plan/i)).toBeTruthy();
-    expect(screen.queryByText(/5% platform fee/i)).toBeNull();
-  });
-
-  it('tells Starter practices there is no platform fee, and offers bank transfer', async () => {
+  it('does not repeat a platform-fee notice for Starter practices, and offers bank transfer', async () => {
     network({ onPlan: true, tier: 'STARTER' });
     renderStep();
-    expect(await screen.findByText(/no platform fee on your plan/i)).toBeTruthy();
+    expect(await screen.findByText(/processed securely by Paystack/i)).toBeTruthy();
+    expect(screen.queryByText(/platform fee/i)).toBeNull();
     expect(screen.queryByText(/bank transfer is part of/i)).toBeNull();
   });
 

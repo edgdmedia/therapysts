@@ -21,6 +21,14 @@ describe('ClientAuthPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(screen.queryByLabelText('First name')).toBeNull();
   });
+  it('submits the form when the button is clicked, not only on Enter', () => {
+    // The UI Button hardcodes type="button", so a <Button type="submit"> never
+    // submitted: the account could not be created by clicking. This is the guard.
+    renderWithApp(<ClientAuthPanel onDone={() => {}} />);
+    const go = screen.getByRole('button', { name: 'Create account and continue' });
+    expect(go.getAttribute('type')).toBe('submit');
+    expect(go.closest('form')).not.toBeNull();
+  });
   it('creates the account and reports done', async () => {
     const onDone = vi.fn();
     renderWithApp(<ClientAuthPanel onDone={onDone} />);

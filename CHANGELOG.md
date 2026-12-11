@@ -24,11 +24,14 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
-## Unreleased
+### New
+
+- **Richer email signatures**: your signature now includes your credentials, specialties and public contact email from your profile when those are filled in. The QR section also says plainly that the QR is generated at download from your current profile link.
 
 ### Fixed
 
 - **Several buttons now do what they say**: "Delete my account for good" (therapist and client), "Create account and continue" on the booking page, "Confirm and book" after entering an email code, and "Add location" in Locations settings all did nothing when clicked. Each now submits its form.
+- **The sidebar no longer opens everything on sign-in**: collapsible menu sections now start closed, while the section containing the current page still opens.
 
 ## [1.2.0] - 2026-12-11
 
