@@ -113,9 +113,14 @@ export function LocationsSettingsPage() {
           <Field label="City" value={draft.city} onChange={(v) => setDraft((d) => ({ ...d, city: v }))} placeholder="Lagos" />
           <Field label="Directions for clients (optional)" value={draft.directions} onChange={(v) => setDraft((d) => ({ ...d, directions: v }))} placeholder="Gate 2, second floor" />
           <div className="min-[760px]:col-span-2">
-            <Button type="submit" disabled={saving || !draft.name || !draft.address || !draft.city}>
+            {/* A plain button: the UI Button hardcodes type="button", which never submits the form. */}
+            <button
+              type="submit"
+              disabled={saving || !draft.name || !draft.address || !draft.city}
+              className="h-[44px] px-5 rounded-[14px] bg-[var(--desk-pine-600)] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
               <Plus className="h-4 w-4" aria-hidden="true" /> Add location
-            </Button>
+            </button>
           </div>
         </form>
       </Card>

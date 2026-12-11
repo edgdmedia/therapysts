@@ -86,9 +86,14 @@ export function ClientAuthPanel({ onDone, initialMode = 'create' }: { onDone: ()
         <input className={field} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'create' ? 'new-password' : 'current-password'} />
       </label>
       {error ? <p role="alert" className="text-[12.5px] font-medium text-[var(--desk-danger)]">{error}</p> : null}
-      <Button type="submit" variant="primary" size="xl" fullWidth disabled={busy}>
+      {/* A plain button: the UI Button hardcodes type="button", which never submits the form. */}
+      <button
+        type="submit"
+        disabled={busy}
+        className="w-full h-[54px] rounded-[20px] bg-[var(--desk-pine-600)] text-white text-[15px] font-bold inline-flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      >
         {busy ? 'One moment…' : mode === 'create' ? 'Create account and continue' : 'Sign in and continue'}
-      </Button>
+      </button>
       {mode === 'signin' ? (
         <p className="text-[12.5px] text-[var(--desk-text-muted)]">
           Forgotten it? <a href="/forgot-password" className="font-bold underline">Reset your password</a>

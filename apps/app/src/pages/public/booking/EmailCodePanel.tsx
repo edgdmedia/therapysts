@@ -66,9 +66,14 @@ export function EmailCodePanel({ email, onVerified }: { email?: string | null; o
       </label>
       {error ? <p role="alert" className="text-[13px] text-[var(--desk-danger)]">{error}</p> : null}
       {note && !error ? <p className="text-[13px] text-[var(--desk-text-body)]">{note}</p> : null}
-      <Button type="submit" variant="primary" size="cta" disabled={busy || code.length !== 6}>
+      {/* A plain button: the UI Button hardcodes type="button", which never submits the form. */}
+      <button
+        type="submit"
+        disabled={busy || code.length !== 6}
+        className="h-[52px] px-6 rounded-[18px] bg-[var(--desk-pine-600)] text-white text-[15px] font-bold inline-flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      >
         {busy ? 'One moment…' : 'Confirm and book'}
-      </Button>
+      </button>
       <button type="button" onClick={() => void send(true)} className="self-start text-[13px] font-bold underline cursor-pointer text-[var(--desk-text-body)]">
         Send a new code
       </button>

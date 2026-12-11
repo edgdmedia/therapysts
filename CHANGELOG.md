@@ -28,7 +28,7 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ### Fixed
 
-- **Deleting your account now works**: "Delete my account for good" did nothing when clicked, for both a therapist and a client. It now deletes the account as it says it will.
+- **Several buttons now do what they say**: "Delete my account for good" (therapist and client), "Create account and continue" on the booking page, "Confirm and book" after entering an email code, and "Add location" in Locations settings all did nothing when clicked. Each now submits its form.
 
 ## [1.2.0] - 2026-12-11
 
