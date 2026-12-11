@@ -68,6 +68,26 @@ describe('the homepage card', () => {
     expect((patch.mock.calls[0][1] as Record<string, unknown>).showReviewsOnHome).toBe(true);
   });
 
+  it('saves the hero photo the practice types, and clears it when emptied', async () => {
+    renderWithApp(<PracticeProfilePage />);
+    await waitFor(() => expect(classic().getAttribute('aria-checked')).toBe('true'));
+
+    const hero = screen.getByLabelText('Hero photo') as HTMLInputElement;
+    expect(hero.value).toBe('');
+    fireEvent.change(hero, { target: { value: 'https://cdn.example.com/hero.jpg' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect((patch.mock.calls[0][1] as Record<string, unknown>).homeHeroImageUrl).toBe(
+      'https://cdn.example.com/hero.jpg',
+    );
+
+    patch.mockClear();
+    fireEvent.change(hero, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect((patch.mock.calls[0][1] as Record<string, unknown>).homeHeroImageUrl).toBe('');
+  });
+
   it('shows a practice already on another template where it left off', async () => {
     brand = { name: 'Calm Clinic', solo: false, homeLayoutKey: 'story', showReviewsOnHome: true };
     renderWithApp(<PracticeProfilePage />);

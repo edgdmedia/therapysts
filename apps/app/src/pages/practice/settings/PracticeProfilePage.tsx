@@ -29,6 +29,8 @@ type PracticeProfile = {
  homeLayoutKey?: string | null;
  /** Reviews appear on the homepage only when the practice switches them on. Off by default. */
  showReviewsOnHome?: boolean;
+ /** The photo behind the Story template's headline; empty means the brand colour shows instead. */
+ homeHeroImageUrl?: string | null;
 };
 
 /** The owner's public profile look, shown read-only while a solo practice uses its profile. */
@@ -334,6 +336,20 @@ export function PracticeProfilePage() {
  </p>
  </div>
  </div>
+  <div className="mt-4 border-t border-[var(--desk-border)] pt-4">
+  <label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5" htmlFor="home-hero-image">Hero photo</label>
+  <input
+  id="home-hero-image"
+  type="url"
+  className={inputCls}
+  value={profile.homeHeroImageUrl || ''}
+  placeholder="https://…"
+  onChange={(e) => setProfile((p) => ({ ...p, homeHeroImageUrl: e.target.value }))}
+  />
+  <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-1">
+  The photo behind the headline on the Story template. Leave it empty and the headline sits on your brand colour.
+  </p>
+  </div>
  </div>
 
  <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[24px_26px]">
