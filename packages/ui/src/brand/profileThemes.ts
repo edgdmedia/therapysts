@@ -103,6 +103,37 @@ export const PROFILE_LAYOUTS: readonly ProfileLayout[] = [
 
 export const DEFAULT_PROFILE_LAYOUT: ProfileLayoutKey = 'classic';
 
+/**
+ * Practice homepage templates: the layout a practice's own homepage
+ * (`/`) uses, for solo and clinic practices alike. Separate from the
+ * therapist-profile layouts above. This register is the extension point:
+ * the Settings picker and the homepage both read it, so a fifth layout is
+ * a register entry here plus one layout component in apps/app. Keys must
+ * match HOME_LAYOUT_KEYS in apps/api/src/modules/tenant/home-layout.ts.
+ */
+export type PracticeHomeLayoutKey = 'classic' | 'welcome' | 'team' | 'menu' | 'story';
+
+export interface PracticeHomeLayout {
+key: PracticeHomeLayoutKey;
+label: string;
+description: string;
+}
+
+export const PRACTICE_HOME_LAYOUTS: readonly PracticeHomeLayout[] = [
+{ key: 'classic', label: 'Classic', description: "Today's page: portrait hero, about, upcoming times." },
+{ key: 'welcome', label: 'Welcome', description: 'Centred hero, services, therapists and a closing invitation.' },
+{ key: 'team', label: 'Team first', description: 'Who you can book, with their next available time up front.' },
+{ key: 'menu', label: 'Menu', description: 'A coloured header and a simple list of sessions and fees.' },
+{ key: 'story', label: 'Story', description: 'A photo hero and the founder’s story, services as columns.' },
+];
+
+export const DEFAULT_PRACTICE_HOME_LAYOUT: PracticeHomeLayoutKey = 'classic';
+
+/** A stored practice homepage layout key, or 'classic' when missing/unknown (mirrors layoutOf). */
+export function practiceHomeLayoutOf(key: string | null | undefined): PracticeHomeLayoutKey {
+return (PRACTICE_HOME_LAYOUTS.find((l) => l.key === key) ?? PRACTICE_HOME_LAYOUTS[0]).key;
+}
+
 export function profileLayout(key: string | null | undefined): ProfileLayout {
   return PROFILE_LAYOUTS.find((l) => l.key === key) ?? PROFILE_LAYOUTS[0];
 }

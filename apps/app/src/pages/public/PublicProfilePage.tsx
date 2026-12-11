@@ -6,7 +6,7 @@ import type { PublicService } from './booking/useBookingData';
 import { PracticeLogo } from '../../components/public/PracticeLogo';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Star } from 'lucide-react';
-import { useBrand } from '@therapysts/ui';
+import { useBrand, practiceHomeLayoutOf } from '@therapysts/ui';
 import { api, getSubdomainTenantSlug } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { PublicProfilePreview, type PublicProfilePreviewProps } from './PublicProfilePreview';
@@ -29,6 +29,13 @@ type PublicTenantInfo = {
   logoUrl?: string | null;
   locations?: Array<{ name: string; city: string }>;
   formats?: Array<'ONLINE' | 'IN_PERSON'>;
+ currency?: string | null;
+ /** The practice's chosen homepage template (classic/welcome/team/menu/story). */
+ homeLayoutKey?: string | null;
+ /** Reviews appear on the homepage only when the practice switches them on. */
+ showReviewsOnHome?: boolean;
+ /** Hosted photo for the Story template's hero. */
+ homeHeroImageUrl?: string | null;
 };
 
 type PublicTherapist = {
@@ -47,7 +54,7 @@ type PublicTherapist = {
 };
 
 type PublicAvailability = { id: string; startsAt: string; endsAt: string };
-type PublicReviewsPayload = { averageRating: number | null; count: number };
+type PublicReviewsPayload = { averageRating: number | null; count: number; reviews?: Array<{ id?: string; rating?: number | null; testimonial?: string | null; displayName?: string | null }> };
 
 function formatSlotDate(value: string) {
   return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(value));
@@ -130,9 +137,12 @@ export function PublicProfilePage() {
         setPreviewProps({
           tenant: tenantInfo,
           therapist,
-          slots: availability.slice(0, 3),
+          // Every open time: Classic shows the first three, Team first finds each therapist's next.
+          slots: availability,
           reviews: reviewPayload,
           hasAbout,
+          team: (therapists ?? []) as unknown as TeamTherapist[],
+          services: services ?? [],
         });
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load practice profile');
@@ -161,7 +171,10 @@ export function PublicProfilePage() {
   return (
     <div className="min-h-screen bg-[var(--desk-surface)] flex flex-col font-sans">
       <PublicProfilePreview {...previewProps!} interactive={true} signedIn={signedIn} />
-      <TeamSection therapists={team.therapists} services={team.services} />
+      {/* Classic keeps today's "Our therapists" band; the other templates show the team in the page itself. */}
+      {practiceHomeLayoutOf(previewProps?.tenant?.homeLayoutKey) === 'classic' ? (
+       <TeamSection therapists={team.therapists} services={team.services} />
+      ) : null}
     </div>
   );
 }

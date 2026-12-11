@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Save, Info } from 'lucide-react';
-import { Eyebrow, Page, PageHeader, PROFILE_THEMES, Toggle, useToast } from '@therapysts/ui';
+import { Eyebrow, Page, PageHeader, PRACTICE_HOME_LAYOUTS, PROFILE_THEMES, Toggle, practiceHomeLayoutOf, useToast, type PracticeHomeLayoutKey } from '@therapysts/ui';
 import { PaletteSwatches } from '../../practice/profile/AppearancePicker';
 import { api } from '../../../utils/apiClient';
 
@@ -25,6 +25,10 @@ type PracticeProfile = {
   primaryColor?: string;
   /** §6.16: what the practice address shows at / while solo. Null means the owner's profile. Saved on its own. */
   homePage?: 'PROFILE' | 'PRACTICE' | null;
+ /** The homepage template (classic/welcome/team/menu/story); Classic is today's page and the default. */
+ homeLayoutKey?: string | null;
+ /** Reviews appear on the homepage only when the practice switches them on. Off by default. */
+ showReviewsOnHome?: boolean;
 };
 
 /** The owner's public profile look, shown read-only while a solo practice uses its profile. */
@@ -46,6 +50,52 @@ function accentFromLook(look: ProfileLook): string | undefined {
 }
 
 const inputCls = 'h-[46px] w-full px-[14px] rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-sm text-[var(--desk-text)] outline-none focus:bg-white focus:border-[var(--desk-border-strong)]';
+
+/** A small structural sketch of each homepage template, in neutral greys (as the profile layout thumbs). */
+function HomeThumb({ layout }: { layout: PracticeHomeLayoutKey }) {
+ const bar = (w: string, h = 5, bg: string = 'var(--desk-pine-200)'): React.CSSProperties => ({ width: w, height: h, borderRadius: 999, background: bg });
+ return (
+ <span aria-hidden className="h-[64px] rounded-[10px] bg-[var(--desk-surface-muted)] overflow-hidden flex flex-col p-1.5 gap-1">
+ {layout === 'classic' && (
+ <span className="flex gap-1 h-full">
+ <span className="flex-1 flex flex-col gap-1 justify-center"><span style={bar('70%', 6, 'var(--desk-text-muted)')} /><span style={bar('90%')} /><span style={bar('60%', 7, 'var(--desk-text-subtle)')} /></span>
+ <span className="w-[38%] rounded-[5px] bg-[var(--desk-surface)]" />
+ </span>
+ )}
+ {layout === 'welcome' && (
+ <span className="flex flex-col items-center gap-1 pt-1">
+ <span style={bar('55%', 6, 'var(--desk-text-muted)')} />
+ <span style={bar('75%')} />
+ <span style={bar('40%', 7, 'var(--desk-text-subtle)')} />
+ <span className="flex gap-1 w-full pt-0.5"><span className="flex-1 h-[10px] rounded-[3px] bg-[var(--desk-surface)]" /><span className="flex-1 h-[10px] rounded-[3px] bg-[var(--desk-surface)]" /></span>
+ </span>
+ )}
+ {layout === 'team' && (
+ <>
+ <span style={bar('60%', 6, 'var(--desk-text-muted)')} />
+ <span className="flex items-center gap-1"><span className="h-[12px] w-[12px] rounded-full bg-[var(--desk-text-subtle)]" /><span style={bar('50%')} /></span>
+ <span className="flex items-center gap-1"><span className="h-[12px] w-[12px] rounded-full bg-[var(--desk-text-subtle)]" /><span style={bar('45%')} /></span>
+ <span className="flex items-center gap-1"><span className="h-[12px] w-[12px] rounded-full bg-[var(--desk-text-subtle)]" /><span style={bar('55%')} /></span>
+ </>
+ )}
+ {layout === 'menu' && (
+ <>
+ <span className="h-[18px] -mx-1.5 -mt-1.5 bg-[var(--desk-text-subtle)]" />
+ <span className="flex justify-between items-center"><span style={bar('45%', 5, 'var(--desk-text-muted)')} /><span style={bar('18%')} /></span>
+ <span className="flex justify-between items-center"><span style={bar('55%', 5, 'var(--desk-text-muted)')} /><span style={bar('18%')} /></span>
+ <span className="flex justify-between items-center"><span style={bar('40%', 5, 'var(--desk-text-muted)')} /><span style={bar('18%')} /></span>
+ </>
+ )}
+ {layout === 'story' && (
+ <>
+ <span className="h-[24px] -mx-1.5 -mt-1.5 bg-[var(--desk-text-subtle)]" />
+ <span className="flex flex-col items-center gap-1 pt-0.5"><span style={bar('70%', 5, 'var(--desk-text-muted)')} /><span style={bar('50%')} /></span>
+ <span className="flex gap-1 w-full"><span className="flex-1 h-[8px] rounded-[3px] bg-[var(--desk-surface)]" /><span className="flex-1 h-[8px] rounded-[3px] bg-[var(--desk-surface)]" /><span className="flex-1 h-[8px] rounded-[3px] bg-[var(--desk-surface)]" /></span>
+ </>
+ )}
+ </span>
+ );
+}
 
 /** While a solo practice uses its owner's profile, an empty field shows what will appear instead. */
 function fromProfileHint(p: PracticeProfile, field: 'welcomeMessage' | 'tagline'): string | null {
@@ -244,6 +294,49 @@ export function PracticeProfilePage() {
               </div>
 
               <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[24px_26px]">
+ <Eyebrow className="mb-1">HOMEPAGE</Eyebrow>
+ <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-1">
+ The page clients see at your practice address. Every template shows the same details — your words, sessions, therapists and times — arranged differently.
+ </p>
+ <span className="mt-3 block text-[9px] font-black tracking-[0.22em] uppercase text-[var(--desk-text-subtle)]" id="home-layout-label">Template</span>
+ <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="home-layout-label">
+ {PRACTICE_HOME_LAYOUTS.map((l) => {
+ const chosen = practiceHomeLayoutOf(profile.homeLayoutKey) === l.key;
+ return (
+ <button
+ key={l.key}
+ type="button"
+ role="radio"
+ aria-checked={chosen}
+ onClick={() => setProfile((p) => ({ ...p, homeLayoutKey: l.key }))}
+ className={`flex flex-col gap-1.5 p-2 rounded-[14px] border bg-[var(--desk-surface)] cursor-pointer text-left ${
+ chosen ? 'border-[var(--desk-text)] ring-2 ring-[var(--desk-text)]/20' : 'border-[var(--desk-border)]'
+ }`}
+ >
+ <HomeThumb layout={l.key} />
+ <span className="text-[13px] font-bold text-[var(--desk-text)]">{l.key === 'classic' ? 'Classic (current)' : l.label}</span>
+ <span className="text-[11.5px] leading-snug text-[var(--desk-text-muted)]">{l.description}</span>
+ </button>
+ );
+ })}
+ </div>
+ <div className="mt-4 flex items-start gap-4 border-t border-[var(--desk-border)] pt-4">
+ <Toggle
+ width={48}
+ checked={profile.showReviewsOnHome === true}
+ onChange={(next: boolean) => setProfile((p) => ({ ...p, showReviewsOnHome: next }))}
+ aria-label="Show reviews on your homepage"
+ />
+ <div>
+ <p className="text-[14px] font-bold text-[var(--desk-text)]">Show reviews on your homepage</p>
+ <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-0.5">
+ Published client reviews appear on your homepage. Off by default, and reviews you haven't published never appear.
+ </p>
+ </div>
+ </div>
+ </div>
+
+ <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[24px_26px]">
                 <Eyebrow className="mb-1">PRACTICE IDENTITY</Eyebrow>
                 <div className="grid grid-cols-2 gap-4 mt-4">
                   <div><label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Practice name</label><input className={inputCls} value={profile.name || ''} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} /></div>

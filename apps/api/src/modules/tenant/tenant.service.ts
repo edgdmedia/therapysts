@@ -22,6 +22,7 @@ import { PersonFactsService } from '../practitioner-profile/person-facts.service
 import { themePalette } from '../practitioner-profile/themes';
 import { labelledAnswers } from '../intake/form-answers';
 import { JOIN_OPENS_CHOICES } from '../video/join-window';
+import { isHomeLayoutKey } from './home-layout';
 
 const RESERVED_SLUG_MESSAGE = 'That booking handle is reserved. Try another one.';
 
@@ -87,6 +88,9 @@ export const PUBLIC_TENANT_SELECT = {
   city: true,
   address: true,
   category: true,
+homeLayoutKey: true,
+showReviewsOnHome: true,
+homeHeroImageUrl: true,
 } as const;
 
 /** Copies only the public fields off a full Tenant row, with the id as a string. */
@@ -457,6 +461,9 @@ export class TenantService {
     category?: string;
     useProfileForPractice?: boolean;
     joinOpensMinutesBefore?: number;
+homeLayoutKey?: string;
+showReviewsOnHome?: boolean;
+homeHeroImageUrl?: string | null;
   }) {
     if (dto.joinOpensMinutesBefore !== undefined && !(JOIN_OPENS_CHOICES as readonly number[]).includes(dto.joinOpensMinutesBefore as number)) {
       throw new BadRequestException('Choose 0, 5, 10 or 15 minutes');
@@ -464,6 +471,12 @@ export class TenantService {
     if (dto.useProfileForPractice !== undefined && typeof dto.useProfileForPractice !== 'boolean') {
       throw new BadRequestException('useProfileForPractice must be true or false');
     }
+if (dto.homeLayoutKey !== undefined && !isHomeLayoutKey(dto.homeLayoutKey)) {
+throw new BadRequestException('Choose a homepage layout: classic, welcome, team, menu or story.');
+}
+if (dto.showReviewsOnHome !== undefined && typeof dto.showReviewsOnHome !== 'boolean') {
+throw new BadRequestException('showReviewsOnHome must be true or false');
+}
     let previousDomain: { customDomain: string | null; customHostnameId: string | null } | null = null;
     if (dto.customDomain !== undefined) {
       const tenant = await this.prisma.tenant.findUnique({
@@ -517,6 +530,9 @@ export class TenantService {
       ...(dto.category !== undefined ? { category: dto.category?.trim() || null } : {}),
       ...(dto.useProfileForPractice !== undefined ? { useProfileForPractice: dto.useProfileForPractice } : {}),
       ...(dto.joinOpensMinutesBefore !== undefined ? { joinOpensMinutesBefore: dto.joinOpensMinutesBefore } : {}),
+...(dto.homeLayoutKey !== undefined ? { homeLayoutKey: dto.homeLayoutKey } : {}),
+...(dto.showReviewsOnHome !== undefined ? { showReviewsOnHome: dto.showReviewsOnHome } : {}),
+...(dto.homeHeroImageUrl !== undefined ? { homeHeroImageUrl: cleanImageUrl(dto.homeHeroImageUrl, 'photo') } : {}),
     };
 
     try {
@@ -626,6 +642,9 @@ export class TenantService {
         address: true,
         category: true,
         useProfileForPractice: true,
+homeLayoutKey: true,
+showReviewsOnHome: true,
+homeHeroImageUrl: true,
         joinOpensMinutesBefore: true,
         // §6.16: what `/` shows while the practice is solo (null means the profile, once published).
         homePage: true,
