@@ -1,5 +1,5 @@
 import type { PracticeAppInput } from './app-manifest';
-import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Optional } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { PracticeHomePage, Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import { promises as dns } from 'dns';
@@ -23,6 +23,8 @@ import { themePalette } from '../practitioner-profile/themes';
 import { labelledAnswers } from '../intake/form-answers';
 import { JOIN_OPENS_CHOICES } from '../video/join-window';
 import { isHomeLayoutKey } from './home-layout';
+import { StorageService } from '../storage/storage.service';
+import { decodeImageDataUrl } from '../storage/images';
 
 const RESERVED_SLUG_MESSAGE = 'That booking handle is reserved. Try another one.';
 
@@ -149,6 +151,7 @@ export class TenantService {
     @Optional() private readonly defaultForms?: DefaultFormsService,
     @Optional() private readonly cf?: CloudflareSaasService,
     @Optional() private readonly personFacts?: PersonFactsService,
+    @Optional() private readonly storage?: StorageService,
   ) {}
 
   /**
@@ -554,6 +557,52 @@ throw new BadRequestException('showReviewsOnHome must be true or false');
         throw new ConflictException('That booking handle is already taken. Try another one.');
       }
       throw err;
+    }
+  }
+
+  /**
+   * The Story template's hero photo, uploaded from the app as a data URL. The
+   * bytes must really be a JPEG, PNG or WebP. Each upload gets a new key, so
+   * the previous file is removed after the switch.
+   */
+  async setHomeHeroPhoto(tenantId: bigint, image: unknown) {
+    if (typeof image !== 'string') throw new BadRequestException('Choose a photo');
+    const decoded = decodeImageDataUrl(image);
+    if ('problem' in decoded) {
+      throw new BadRequestException(
+        decoded.problem === 'size' ? 'That photo is too large. Choose one under 2 MB.' : 'Choose a JPEG, PNG or WebP photo.',
+      );
+    }
+    if (!this.storage?.configured('public')) throw new ServiceUnavailableException('Photo upload is not available yet.');
+
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { homeHeroImageUrl: true } });
+    const key = `tenants/${tenantId}/hero-${randomBytes(8).toString('hex')}.${decoded.extension}`;
+    await this.storage.put('public', key, decoded.bytes, { contentType: decoded.contentType });
+    await this.prisma.tenant.update({ where: { id: tenantId }, data: { homeHeroImageUrl: this.storage.publicUrl(key) } });
+    await this.removeHeroQuietly(tenantId, tenant?.homeHeroImageUrl ?? null);
+    return this.getTenantBrand(tenantId);
+  }
+
+  async removeHomeHeroPhoto(tenantId: bigint) {
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { homeHeroImageUrl: true } });
+    await this.prisma.tenant.update({ where: { id: tenantId }, data: { homeHeroImageUrl: null } });
+    await this.removeHeroQuietly(tenantId, tenant?.homeHeroImageUrl ?? null);
+    return this.getTenantBrand(tenantId);
+  }
+
+  /**
+   * Deletes a hero photo we stored. An https address someone pasted is left
+   * alone: it is not ours to delete. A failed delete never fails the save.
+   */
+  private async removeHeroQuietly(tenantId: bigint, url: string | null) {
+    if (!url || !this.storage?.configured('public')) return;
+    const marker = `tenants/${tenantId}/hero-`;
+    const at = url.indexOf(marker);
+    if (at === -1) return;
+    try {
+      await this.storage.remove('public', url.slice(at));
+    } catch (err) {
+      this.logger.warn(`Could not remove the old hero photo for tenant ${tenantId}: ${(err as Error).message}`);
     }
   }
 

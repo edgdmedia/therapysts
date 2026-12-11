@@ -1,5 +1,5 @@
 import { APP_ICON_SIZES, practiceManifest, renderAppIcon, type AppIconSize } from './app-manifest';
-import { Controller, Get, Post, Patch, Delete, Body, Param, Req, Res, UseGuards, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Put, Delete, Body, Param, Req, Res, UseGuards, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -160,6 +160,24 @@ export class TenantController {
   @ApiOperation({ summary: 'Update practice brand configuration (Admin)' })
   updateBrand(@Req() req: any, @Body() dto: any) {
     return this.tenantService.updateTenantBrand(authenticatedTenantId(req), dto);
+  }
+
+  @Permissions('practice.admin')
+  @Put('brand/hero-photo')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: "Set the homepage hero photo (a JPEG, PNG or WebP data URL, up to 2 MB)" })
+  setHeroPhoto(@Req() req: any, @Body() dto: { image?: unknown }) {
+    return this.tenantService.setHomeHeroPhoto(authenticatedTenantId(req), dto?.image);
+  }
+
+  @Permissions('practice.admin')
+  @Delete('brand/hero-photo')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Remove the homepage hero photo' })
+  removeHeroPhoto(@Req() req: any) {
+    return this.tenantService.removeHomeHeroPhoto(authenticatedTenantId(req));
   }
 
   @Permissions('practice.staff')

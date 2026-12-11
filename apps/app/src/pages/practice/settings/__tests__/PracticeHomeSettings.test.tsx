@@ -11,9 +11,18 @@ import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../../../
 let brand: Record<string, unknown> = {};
 const get = vi.fn();
 const patch = vi.fn();
+const put = vi.fn();
+const del = vi.fn();
 vi.mock('../../../../utils/apiClient', async (importOriginal) => {
   await importOriginal();
-  return { api: { get: (...a: unknown[]) => get(...a), patch: (...a: unknown[]) => patch(...a) } };
+  return {
+    api: {
+      get: (...a: unknown[]) => get(...a),
+      patch: (...a: unknown[]) => patch(...a),
+      put: (...a: unknown[]) => put(...a),
+      delete: (...a: unknown[]) => del(...a),
+    },
+  };
 });
 const { PracticeProfilePage } = await import('../PracticeProfilePage');
 
@@ -24,6 +33,10 @@ beforeEach(() => {
   );
   patch.mockReset();
   patch.mockResolvedValue({});
+  put.mockReset();
+  put.mockResolvedValue({ homeHeroImageUrl: 'https://media.example.com/tenants/1/hero-a.jpg' });
+  del.mockReset();
+  del.mockResolvedValue({});
 });
 
 afterEach(cleanup);
@@ -68,25 +81,28 @@ describe('the homepage card', () => {
     expect((patch.mock.calls[0][1] as Record<string, unknown>).showReviewsOnHome).toBe(true);
   });
 
-  it('saves the hero photo the practice types, and clears it when emptied', async () => {
-    renderWithApp(<PracticeProfilePage />);
-    await waitFor(() => expect(classic().getAttribute('aria-checked')).toBe('true'));
+  it('uploads the hero photo the practice chooses, and removes it on request', async () => {
+ renderWithApp(<PracticeProfilePage />);
+ await waitFor(() => expect(classic().getAttribute('aria-checked')).toBe('true'));
 
-    const hero = screen.getByLabelText('Hero photo') as HTMLInputElement;
-    expect(hero.value).toBe('');
-    fireEvent.change(hero, { target: { value: 'https://cdn.example.com/hero.jpg' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
-    await waitFor(() => expect(patch).toHaveBeenCalled());
-    expect((patch.mock.calls[0][1] as Record<string, unknown>).homeHeroImageUrl).toBe(
-      'https://cdn.example.com/hero.jpg',
-    );
+ const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'hero.png', { type: 'image/png' });
+ fireEvent.change(screen.getByLabelText('Upload hero photo'), { target: { files: [file] } });
 
-    patch.mockClear();
-    fireEvent.change(hero, { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
-    await waitFor(() => expect(patch).toHaveBeenCalled());
-    expect((patch.mock.calls[0][1] as Record<string, unknown>).homeHeroImageUrl).toBe('');
-  });
+ await waitFor(() => expect(put).toHaveBeenCalled());
+ expect(put.mock.calls[0][0]).toBe('/v1/tenant/brand/hero-photo');
+ expect((put.mock.calls[0][1] as { image: string }).image).toMatch(/^data:image\/png;base64,/);
+ // The stored address comes back and is shown, without pressing Save.
+ await waitFor(() =>
+ expect(screen.getByAltText('Homepage hero photo').getAttribute('src')).toBe(
+ 'https://media.example.com/tenants/1/hero-a.jpg',
+ ),
+ );
+ expect(patch).not.toHaveBeenCalled();
+
+ fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+ await waitFor(() => expect(del).toHaveBeenCalledWith('/v1/tenant/brand/hero-photo'));
+ await waitFor(() => expect(screen.queryByAltText('Homepage hero photo')).toBeNull());
+ });
 
   it('shows a practice already on another template where it left off', async () => {
     brand = { name: 'Calm Clinic', solo: false, homeLayoutKey: 'story', showReviewsOnHome: true };

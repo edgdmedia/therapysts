@@ -24,6 +24,12 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+### New
+
+- **Choose how your homepage looks**: Practice profile now has a Homepage card with five templates — Classic (the page you have today, and still the default), Welcome, Team first, Services menu and Story. Every template shows the same details, arranged differently, and you can switch whenever you like.
+- **Reviews on your homepage, when you want them**: a switch in the same card puts your published client reviews on your homepage. It is off by default, and reviews you have not published never appear.
+- **A hero photo for the Story template**: choose a photo in the Homepage card and it uploads straight away, behind the Story template's headline. Leave it empty and the headline sits on your brand colour.
+
 ## [1.1.0] - 2026-12-10
 
 Therapysts now installs as an app on phones and computers, has a desktop app, and can send notifications to your devices.

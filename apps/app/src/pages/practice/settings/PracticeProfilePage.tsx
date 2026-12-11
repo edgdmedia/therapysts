@@ -4,6 +4,7 @@ import { Save, Info } from 'lucide-react';
 import { Eyebrow, Page, PageHeader, PRACTICE_HOME_LAYOUTS, PROFILE_THEMES, Toggle, practiceHomeLayoutOf, useToast, type PracticeHomeLayoutKey } from '@therapysts/ui';
 import { PaletteSwatches } from '../../practice/profile/AppearancePicker';
 import { api } from '../../../utils/apiClient';
+import { HeroPhotoField } from './HeroPhotoField';
 
 type PracticeProfile = {
   name?: string;
@@ -170,7 +171,8 @@ export function PracticeProfilePage() {
     setSaving(true);
     setError(null);
     try {
-      const { solo: _solo, fromProfile: _from, homePage: _home, ...editable } = profile;
+      // The hero photo saves on its own (HeroPhotoField), so it is not part of this save.
+      const { solo: _solo, fromProfile: _from, homePage: _home, homeHeroImageUrl: _hero, ...editable } = profile;
       // A solo practice using its profile takes its look from there, so the
       // practice-accent picker is not shown and must not overwrite it.
       const usesProfileLook = profile.solo && profile.useProfileForPractice !== false;
@@ -337,17 +339,13 @@ export function PracticeProfilePage() {
  </div>
  </div>
   <div className="mt-4 border-t border-[var(--desk-border)] pt-4">
-  <label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5" htmlFor="home-hero-image">Hero photo</label>
-  <input
-  id="home-hero-image"
-  type="url"
-  className={inputCls}
-  value={profile.homeHeroImageUrl || ''}
-  placeholder="https://…"
-  onChange={(e) => setProfile((p) => ({ ...p, homeHeroImageUrl: e.target.value }))}
+  <span className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Hero photo</span>
+  <HeroPhotoField
+  value={profile.homeHeroImageUrl}
+  onChange={(url) => setProfile((p) => ({ ...p, homeHeroImageUrl: url }))}
   />
   <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-1">
-  The photo behind the headline on the Story template. Leave it empty and the headline sits on your brand colour.
+  The photo behind the headline on the Story template. It saves as soon as you choose it. Leave it empty and the headline sits on your brand colour.
   </p>
   </div>
  </div>

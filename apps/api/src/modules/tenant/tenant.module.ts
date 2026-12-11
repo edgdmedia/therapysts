@@ -8,9 +8,10 @@ import { CloudflareSaasService } from './cloudflare-saas.service';
 import { CustomDomainCron } from './custom-domain.cron';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PractitionerProfileModule } from '../practitioner-profile/practitioner-profile.module';
+import { StorageModule } from '../storage/storage.module';
 
 @Module({
-  imports: [IntakeModule, PractitionerProfileModule],
+  imports: [IntakeModule, PractitionerProfileModule, StorageModule],
   controllers: [TenantController, LocationsController],
   providers: [TenantService, LocationsService, PrismaService, CloudflareSaasService, CustomDomainCron],
   exports: [TenantService, LocationsService, CloudflareSaasService],
