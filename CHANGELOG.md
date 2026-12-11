@@ -24,6 +24,12 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+## Unreleased
+
+### Fixed
+
+- **Deleting your account now works**: "Delete my account for good" did nothing when clicked, for both a therapist and a client. It now deletes the account as it says it will.
+
 ## [1.2.0] - 2026-12-11
 
 ### New

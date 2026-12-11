@@ -64,6 +64,16 @@ describe('a therapist deleting their account', () => {
     expect(logout).not.toHaveBeenCalled();
   });
 
+  it('submits the form when the button is clicked, not only on Enter', () => {
+    // The UI Button hardcodes type="button", so a <Button type="submit"> never
+    // submitted: the card looked right and did nothing. This is the guard.
+    profile = { role: 'OWNER', onboardingIntent: 'PROFILE', tenantSlug: 'ada-obi' };
+    post.mockResolvedValue({ closed: 1 });
+    const { go } = open();
+    expect(go.getAttribute('type')).toBe('submit');
+    expect(go.closest('form')).not.toBeNull();
+  });
+
   it('is not shown to staff who do not own the practice', () => {
     profile = { role: 'THERAPIST', onboardingIntent: 'PRACTICE', tenantSlug: 'calm-clinic' };
     renderWithApp(<TherapistDeleteAccountCard />);
