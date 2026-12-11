@@ -91,8 +91,9 @@ describe('Admin → Profile content', () => {
   it('edits a template title and saves it', async () => {
     renderPage(<AdminProfileTemplatesPage />);
 
-    const title = await screen.findByLabelText('Title');
-    expect((title as HTMLInputElement).value).toBe('Counsellor in private practice');
+    // The form fills in after the templates load, so wait for the value, not just the field.
+    const title = await screen.findByDisplayValue('Counsellor in private practice');
+    expect(title).toBe(screen.getByLabelText('Title'));
     expect(screen.getByDisplayValue('Who do you help?')).toBeTruthy();
 
     fireEvent.change(title, { target: { value: 'Counsellor in solo practice' } });

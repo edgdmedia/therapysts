@@ -130,6 +130,8 @@ const isOwnerOrAdmin = (p: NavProfile | null | undefined) => isRole(p, 'OWNER') 
 export function settingsTabsFor(profile: NavProfile | null | undefined, plan?: EntitlementSummary | null): SettingsTab[] {
   return SETTINGS_TABS
     .filter((t) => !t.ownerOnly || isOwnerOrAdmin(profile))
+    // §6.8: a profile-first account has no practice to configure yet.
+    .filter((t) => !isProfileFirst(profile) || t.href === '/dashboard/profile' || PROFILE_FIRST_SETTINGS.includes(t.href))
     .map(({ ownerOnly, requires, ...tab }) => ({
       ...tab,
       badgeTier: missingPlanFor(requires, plan),
@@ -153,13 +155,14 @@ function PlanTag({ tier }: { tier: string }) {
  * switch on booking from Take bookings.
  */
 export const TAKE_BOOKINGS = '/dashboard/take-bookings';
-export const PROFILE_FIRST_PAGES = ['/dashboard/profile', TAKE_BOOKINGS, '/dashboard/settings/account', '/dashboard/settings/subscription', '/dashboard/notifications'];
-const PROFILE_FIRST_SETTINGS = ['/dashboard/settings/account', '/dashboard/settings/subscription'];
+const PROFILE_FIRST_SETTINGS = ['/dashboard/settings/account', '/dashboard/settings/notifications', '/dashboard/settings/subscription'];
+export const PROFILE_FIRST_PAGES = ['/dashboard/profile', TAKE_BOOKINGS, '/dashboard/notifications', '/dashboard/whats-new', ...PROFILE_FIRST_SETTINGS];
 
 /** A practice page a profile-first account doesn't have yet ('/dashboard' itself sends them to My profile). */
 export function profileFirstHidden(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, '') || '/';
-  if (path === '/dashboard' || !path.startsWith('/dashboard')) return false;
+  // '/dashboard/settings' itself opens their first settings tab (Account).
+  if (path === '/dashboard' || path === '/dashboard/settings' || !path.startsWith('/dashboard')) return false;
   return !PROFILE_FIRST_PAGES.some((p) => path === p || path.startsWith(`${p}/`));
 }
 

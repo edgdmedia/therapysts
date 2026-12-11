@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { cleanup, renderWithApp, screen, within } from '../../../test/renderWithApp';
+import { cleanup, renderWithApp, screen, waitFor, within } from '../../../test/renderWithApp';
 
 const get = vi.fn();
 vi.mock('../../../utils/apiClient', async (orig) => {
@@ -61,7 +61,10 @@ describe('a profile inside the practice’s site', () => {
     expect(within(book).getByText('₦30,000')).toBeTruthy();
     expect(within(book).getByRole('link', { name: "See Adaeze's times" }).getAttribute('href')).toBe('/book?therapist=adaeze');
     expect(screen.queryByText(/Practises at/i)).toBeNull();
-    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toMatch(/\/adaeze-nwosu$/);
+    // The canonical link is written into <head> after the page renders.
+    await waitFor(() =>
+      expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toMatch(/\/adaeze-nwosu$/),
+    );
   });
 
   it('says not found for someone who isn’t on the team', async () => {

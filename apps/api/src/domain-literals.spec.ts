@@ -23,6 +23,7 @@ const CONFIG_FILES = [
   'apps/api/src/common/origins.ts',
   'apps/app/src/config/domains.ts',
   'apps/profiles/src/lib/config.ts',
+  'packages/shared/src/config/domains.ts', // defaults the app and a mobile app pass in
   'packages/ui/src/tokens/brand-slots.css', // design-specimen defaults, not used by the apps
 ];
 
