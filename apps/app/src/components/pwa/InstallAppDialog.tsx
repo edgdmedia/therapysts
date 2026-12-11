@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Download, Monitor, Share, SquarePlus, X } from 'lucide-react';
 import { Button, useFocusTrap } from '@therapysts/ui';
@@ -39,9 +40,10 @@ export function InstallAppDialog({
     }
   }
 
-  return (
+  // Portal: the header's backdrop-blur would otherwise pin this "fixed" overlay inside the header.
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-[var(--desk-sidebar)]/60 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--desk-sidebar)]/60 p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -142,7 +144,8 @@ export function InstallAppDialog({
           {state === 'installed' ? 'Done' : 'Not now'}
         </Button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { Loader2, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -27,7 +28,8 @@ export function AdminSwitchDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
-  return (
+  // Portal: the header's backdrop-blur would otherwise pin this "fixed" overlay inside the header.
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--desk-sidebar)]/60 p-4" role="dialog" aria-modal="true" aria-labelledby="admin-switch-title">
       <form onSubmit={submit} className="w-full max-w-[380px] rounded-[20px] bg-white p-6 shadow-2xl space-y-4">
         <div className="flex items-start justify-between gap-3">
@@ -57,6 +59,7 @@ export function AdminSwitchDialog({ onClose }: { onClose: () => void }) {
           Switch to admin
         </button>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }

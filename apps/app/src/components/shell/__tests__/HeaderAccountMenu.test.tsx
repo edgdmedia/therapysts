@@ -77,7 +77,10 @@ describe('HeaderAccountMenu: Install app', () => {
     renderWithApp(<HeaderAccountMenu />);
     fireEvent.click(screen.getByRole('button', { name: /Account menu:/ }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Install app' }));
-    expect(screen.getByRole('dialog', { name: 'Install Therapysts Desk' })).toBeTruthy();
+    const dialog = screen.getByRole('dialog', { name: 'Install Therapysts Desk' });
+    // Rendered on the page, not inside the blurred header, so it centres on the screen.
+    expect(dialog.closest('[role="menu"], header, .relative')).toBeNull();
+    expect(dialog.parentElement?.parentElement).toBe(document.body);
   });
 
   it('is not offered inside the installed app', async () => {
