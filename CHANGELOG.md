@@ -24,6 +24,8 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+## [1.3.0] - 2026-12-11
+
 ### New
 
 - **Richer email signatures**: your signature now includes your credentials, specialties and public contact email from your profile when those are filled in. The QR section also says plainly that the QR is generated at download from your current profile link.
