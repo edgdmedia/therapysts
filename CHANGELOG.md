@@ -24,6 +24,8 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+## [1.2.0] - 2026-12-11
+
 ### New
 
 - **Choose how your homepage looks**: Practice profile now has a Homepage card with five templates — Classic (the page you have today, and still the default), Welcome, Team first, Services menu and Story. Every template shows the same details, arranged differently, and you can switch whenever you like.
