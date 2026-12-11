@@ -1,6 +1,6 @@
 import React from 'react';
 import { ClientAuthPanel } from '../ClientAuthPanel';
-import { initialsOf } from '../../../utils/initials';
+import {initialsOf} from '@therapysts/shared';
 
 export type BookingClient = { firstName?: string | null; lastName?: string | null; email: string; phone?: string | null };
 

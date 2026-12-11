@@ -6,7 +6,7 @@ import { AuthSplitShell } from '../../components/AuthSplitShell';
 import { AuthField, RevealToggle, authInputCls } from '../../components/AuthField';
 import { api } from '../../utils/apiClient';
 import { onboardingDraftKey } from '../../utils/onboardingDraft';
-import { resolveReturnTo } from '../../utils/returnTo';
+import {resolveReturnTo} from '@therapysts/shared';
 
 function looksLikeVerificationPending(message: string): boolean {
   const normalized = message.toLowerCase();
@@ -22,7 +22,7 @@ export function LoginPage() {
   const location = useLocation();
   const { login, isLoading } = useAuth();
   const locationState = (location.state as { email?: string; returnTo?: string } | null) || null;
-  const returnTo = resolveReturnTo(locationState?.returnTo, new URLSearchParams(location.search).get('returnTo'));
+  const returnTo = resolveReturnTo(locationState?.returnTo, new URLSearchParams(location.search).get('returnTo'), window.location.origin);
   const [email, setEmail] = useState((location.state as { email?: string } | null)?.email || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

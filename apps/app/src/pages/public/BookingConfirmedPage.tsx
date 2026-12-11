@@ -1,6 +1,6 @@
 import React from 'react';
 import { API_BASE } from '../../utils/apiClient';
-import { initialsOf } from '../../utils/initials';
+import {initialsOf} from '@therapysts/shared';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ArrowLeft, User } from 'lucide-react';
 import { useBrand } from '@therapysts/ui';

@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../utils/apiClient';
-import { isPracticeAccount } from '../utils/accounts';
+import {isPracticeAccount} from '@therapysts/shared';
 import { useAuth } from './AuthContext';
 
 /** What a practice has saved about how it looks to clients. */

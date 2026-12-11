@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
-import type { AssessmentDefinition } from '../../utils/assessments';
+import type {AssessmentDefinition} from '@therapysts/shared';
 
 interface Props {
   assessment: AssessmentDefinition;

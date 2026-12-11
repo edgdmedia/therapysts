@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../../utils/apiClient';
 import { useToast } from '@therapysts/ui';
-import { TIER_NAMES, type Tier } from '../../utils/entitlements';
+import {TIER_NAMES, type Tier} from '@therapysts/shared';
 import { formatDate } from './adminTypes';
 
 export type PlanView = {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api, TENANT_SLUG } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
-import { formatWhen } from '../../utils/displayFormat';
+import {formatWhen} from '@therapysts/shared';
 import { SlotDayPicker, type PickableSlot } from './SlotDayPicker';
 import { therapistName, type PublicTherapist } from '../../pages/public/booking/team';
 

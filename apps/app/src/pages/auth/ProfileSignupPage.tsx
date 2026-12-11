@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AtSign, Check, Lock, Mail, User, X } from 'lucide-react';
 import { AuthSplitShell } from '../../components/AuthSplitShell';
 import { AuthField, RevealToggle, authInputCls } from '../../components/AuthField';
-import { LEGAL_URLS } from '../../utils/legal';
+import {LEGAL_URLS} from '../../utils/legal';
 import { api } from '../../utils/apiClient';
 import { PROFILE_PUBLIC_ORIGIN } from '../../config/domains';
 import { KIND_LABELS } from '../practice/profile/profileApi';

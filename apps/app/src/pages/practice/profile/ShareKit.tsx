@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Card, Input, useToast } from '@therapysts/ui';
 import { profilePath } from '../../../config/domains';
 import { ENTITLEMENT_REQUIRED_EVENT, api, apiDownload } from '../../../utils/apiClient';
-import { PROFILE_FEATURE_TIERS, useProfileEntitlements } from '../../../utils/entitlements';
+import {PROFILE_FEATURE_TIERS} from '@therapysts/shared';
+import {useProfileEntitlements} from '../../../utils/entitlements';
 import { KIND_LABELS, profileApi, type OwnProfile } from './profileApi';
 import { emailSignature, type EmailSignatureTemplate } from './emailSignature';
 

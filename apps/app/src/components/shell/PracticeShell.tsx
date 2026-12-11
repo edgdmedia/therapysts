@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useEntitlements } from '../../utils/entitlements';
+import {useEntitlements} from '../../utils/entitlements';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell, PageSkeleton, useToast } from '@therapysts/ui';
 import { NotificationBell } from './NotificationBell';

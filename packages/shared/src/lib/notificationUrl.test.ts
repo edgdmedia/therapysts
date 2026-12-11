@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sameOriginPath } from '../notificationUrl';
+import { sameOriginPath } from './notificationUrl';
 
 const HERE = 'https://smith.therapysts.app';
 

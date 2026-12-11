@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PracticeBrand } from '../../utils/assessments';
+import type {PracticeBrand} from '@therapysts/shared';
 
 /** A plain page in the practice's colours, for completing an assessment on a phone. */
 export function AssessmentShell({ practice, children, back }: { practice?: PracticeBrand | null; children: ReactNode; back?: ReactNode }) {

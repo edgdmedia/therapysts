@@ -1,4 +1,5 @@
-import type { StatusTone } from '@therapysts/ui';
+/** The tone a status badge paints itself in. Same set as the UI package's StatusBadge. */
+export type StatusTone = 'ok' | 'info' | 'warn' | 'danger' | 'muted';
 
 /**
  * What a session's status means right now, in plain words. The stored status

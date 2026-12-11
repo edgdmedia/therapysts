@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '../../App';
-import { sessionStatus } from '../../utils/sessionStatus';
+import {sessionStatus} from '@therapysts/shared';
 
 /**
  * The dashboard's Upcoming list: sessions that haven't ended yet, soonest

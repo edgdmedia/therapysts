@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown, Download, IdCard, LogOut, Loader2 } from 'lucide-react';
 import { useBrand, type SidebarMode } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
-import { initialsOf } from '../../utils/initials';
+import {initialsOf} from '@therapysts/shared';
 import { getAppType } from '../../utils/apiClient';
-import { lastPracticePortal, rememberPractice } from '../../utils/lastPractice';
+import {lastPracticePortal, rememberPractice} from '../../utils/lastPractice';
 import { useInstallState } from '../../lib/install';
 import { InstallAppDialog } from '../pwa/InstallAppDialog';
 

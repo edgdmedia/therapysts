@@ -4,12 +4,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Copy, Send, X } from 'lucide-react';
 import { Card, useToast } from '@therapysts/ui';
 import { api } from '../utils/apiClient';
-import {
-  severityStyle,
-  type AssessmentResultRow,
-  type LibraryEntry,
-  type PendingAssessment,
-} from '../utils/assessments';
+import {severityStyle, type AssessmentResultRow, type LibraryEntry, type PendingAssessment} from '@therapysts/shared';
 
 interface Props {
   clientId: string;

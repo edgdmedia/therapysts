@@ -2,7 +2,7 @@ import { SkeletonText } from '@therapysts/ui';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../utils/apiClient';
-import type { ClientResult, OpenedAssessment } from '../../utils/assessments';
+import type {ClientResult, OpenedAssessment} from '@therapysts/shared';
 import { AssessmentQuestionnaire } from '../../components/assessments/AssessmentQuestionnaire';
 import { ClientResultView } from '../../components/assessments/ClientResultView';
 import { AssessmentMessage, AssessmentShell } from '../../components/assessments/AssessmentShell';

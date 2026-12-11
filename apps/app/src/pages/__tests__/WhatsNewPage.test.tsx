@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderWithApp, screen, waitFor, within } from '../../test/renderWithApp';
-import type { Release } from '../../lib/changelog';
+import type {Release} from '@therapysts/shared';
 
 const post = vi.fn((..._args: unknown[]) => Promise.resolve({}));
 const refreshProfile = vi.fn(() => Promise.resolve());

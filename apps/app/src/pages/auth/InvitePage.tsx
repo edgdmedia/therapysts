@@ -4,9 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Check, Loader2, Lock } from 'lucide-react';
 import { UnclutterMark } from '../../components/UnclutterMark';
 import { api, getBookingUrl } from '../../utils/apiClient';
-import { initialsOf } from '../../utils/initials';
+import {initialsOf} from '@therapysts/shared';
 import { useAuth } from '../../context/AuthContext';
-import { LEGAL_URLS } from '../../utils/legal';
+import {LEGAL_URLS} from '../../utils/legal';
 
 const inviteInputCls =
   'w-full h-12 px-[15px] border border-[var(--desk-border)] rounded-[14px] bg-[var(--desk-surface)] text-sm text-[var(--desk-text)] outline-none placeholder:text-[var(--desk-text-subtle)]';

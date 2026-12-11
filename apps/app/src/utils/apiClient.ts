@@ -1,18 +1,24 @@
 /**
  * apiClient.ts
- * Thin fetch wrapper for the Therapysts NestJS API.
+ * The web app's API client: the shared core (@therapysts/shared) wired to
+ * this browser — where the API is, the CSRF cookie, the practice's slug, and
+ * the sign-in/sign-out paths.
  *
  * SECURITY (httpOnly cookie auth):
  * - The access & refresh tokens live in httpOnly cookies set by the API.
- *   JS can never read them (immune to XSS via document.cookie).
+ * JS can never read them (immune to XSS via document.cookie).
  * - State-changing requests carry an X-CSRF-Token header sourced from a
- *   readable `therapysts_csrf` cookie (double-submit pattern).
+ * readable `therapysts_csrf` cookie (double-submit pattern).
  * - On a 401 the client tries POST /v1/auth/refresh (single-flight) and
- *   replays the original request once; if refresh fails, the session is
- *   torn down via a session-expired handler.
+ * replays the original request once; if refresh fails, the session is
+ * torn down via a session-expired handler.
  */
 
+import { ApiError, createApiClient, isStateChanging, type EntitlementRequired } from '@therapysts/shared';
 import { APP_HOST, MARKETING_HOST, PRODUCTION_API_ORIGIN, PRODUCTION_APP_ORIGIN, TENANT_ROOT_DOMAIN } from '../config/domains';
+
+export { ApiError };
+export type { EntitlementRequired };
 
 // '' in development: same origin, through the dev server's /v1 proxy (vite.config).
 const DEFAULT_API_BASE = import.meta.env.DEV ? '' : PRODUCTION_API_ORIGIN;
@@ -69,7 +75,7 @@ export function getAppType(): 'app' | 'booking' | 'marketing' {
 export function getSubdomainTenantSlug(): string | null {
   if (typeof window === 'undefined') return null;
   const host = window.location.hostname;
-  
+
   // Local testing support (e.g. my-clinic.localhost)
   if (host.endsWith('.localhost')) {
     const slug = host.replace('.localhost', '');
@@ -138,17 +144,16 @@ export function practiceBookingUrl(
 
 const CSRF_COOKIE = 'therapysts_csrf';
 
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // Requests that never refresh-and-retry on a 401: a wrong password is not an
 // expired session. /v1/auth/status is deliberately absent: the access cookie
 // lasts 15 minutes and the refresh cookie is only sent to /v1/auth/refresh, so
 // the page-load sign-in check must refresh like any other request, or a page
 // opened after a quiet spell signs a signed-in person out.
-const AUTH_PATHS = new Set([
+const AUTH_PATHS = [
   '/v1/auth/login',
   '/v1/auth/register',
   '/v1/auth/refresh',
-]);
+];
 
 const AUTH_PUBLIC_PATHS = new Set([
   '/v1/auth/login',
@@ -176,26 +181,24 @@ export function setMemoryCsrfToken(token: string) {
 
 function getCsrfToken(): string | null {
   if (memoryCsrfToken) return memoryCsrfToken;
-  const match = typeof document !== 'undefined' 
+  const match = typeof document !== 'undefined'
     ? document.cookie.split('; ').find((row) => row.startsWith(`${CSRF_COOKIE}=`))
     : null;
   return match ? decodeURIComponent(match.slice(CSRF_COOKIE.length + 1)) : null;
 }
 
-function buildHeaders(
-  extraHeaders: Record<string, string> | undefined,
-  method = 'GET',
-): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(extraHeaders as Record<string, string>),
-  };
-
-  if (!SAFE_METHODS.has(method.toUpperCase())) {
+/** The headers every request carries: JSON, the CSRF token on state-changing calls, and the practice's slug. */
+function buildHeaders(method: string, path: string): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (isStateChanging(method)) {
     const csrf = getCsrfToken();
     if (csrf) headers['X-CSRF-Token'] = csrf;
   }
-
+  // Public booking calls need this most of all: the API is reached at
+  // its own host, so its Host never names the practice, and without
+  // the header a client's booking page could load neither services nor times.
+  // The sign-in and sign-out calls never carried it, and still don't.
+  if (!AUTH_PUBLIC_PATHS.has(path) && !AUTH_PATHS.includes(path) && TENANT_SLUG) headers['X-Tenant-Slug'] = TENANT_SLUG;
   return headers;
 }
 
@@ -206,7 +209,7 @@ async function requestRefresh(): Promise<boolean> {
         const response = await fetch(`${API_BASE}/v1/auth/refresh`, {
           method: 'POST',
           credentials: 'include',
-          headers: buildHeaders(undefined, 'POST'),
+          headers: { 'Content-Type': 'application/json', ...buildHeaders('POST', '/v1/auth/refresh') },
         });
         if (response.ok) {
           const data = await response.json().catch(() => null);
@@ -230,51 +233,12 @@ export async function clearSession(): Promise<void> {
     await fetch(`${API_BASE}/v1/auth/logout`, {
       method: 'POST',
       credentials: 'include',
-      headers: buildHeaders(undefined, 'POST'),
+      headers: { 'Content-Type': 'application/json', ...buildHeaders('POST', '/v1/auth/logout') },
     });
   } catch {
     // Best-effort — the httpOnly cookies are invalidated server-side on expiry.
   }
 }
-
-// ── Fetch wrapper ──────────────────────────────────────────────────────────────
-
-interface RequestOptions extends Omit<RequestInit, 'body'> {
-  body?: unknown;
-}
-
-interface InternalRequestOptions extends RequestOptions {
-  _retried?: boolean;
-}
-
-/** An error from the API, with its status and the body the API sent. Still an Error, so `.message` works as before. */
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly body: Record<string, unknown> | null,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-
-  get code(): string | undefined {
-    return typeof this.body?.code === 'string' ? this.body.code : undefined;
-  }
-
-  /** Set on a 402 the plan doesn't cover: which plan would, and what for. */
-  get entitlement(): EntitlementRequired | null {
-    if (this.status !== 402 || this.code !== 'ENTITLEMENT_REQUIRED') return null;
-    return {
-      requiredTier: String(this.body?.requiredTier ?? ''),
-      feature: String(this.body?.feature ?? ''),
-      scope: this.body?.scope === 'profile' ? 'profile' : 'practice',
-      message: this.message,
-    };
-  }
-}
-
-export type EntitlementRequired = { requiredTier: string; feature: string; scope: 'practice' | 'profile'; message: string };
 
 /** Fired on window for every 402 ENTITLEMENT_REQUIRED, so one prompt can offer the upgrade wherever the call was made. */
 export const ENTITLEMENT_REQUIRED_EVENT = 'unclutter:entitlement-required';
@@ -284,63 +248,32 @@ function announceEntitlementRequired(detail: EntitlementRequired) {
   window.dispatchEvent(new CustomEvent<EntitlementRequired>(ENTITLEMENT_REQUIRED_EVENT, { detail }));
 }
 
-export async function apiRequest<T = unknown>(
-  path: string,
-  options: InternalRequestOptions = {},
-): Promise<T> {
-  const { body, headers: extraHeaders, _retried, ...rest } = options;
-  const method = rest.method || 'GET';
-  const headers = buildHeaders(extraHeaders as Record<string, string> | undefined, method);
-
-  // Public booking calls need this most of all: the API is reached at
-  // its own host, so its Host never names the practice, and without
-  // the header a client's booking page could load neither services nor times.
-  if (!('X-Tenant-Slug' in headers) && !AUTH_PUBLIC_PATHS.has(path) && TENANT_SLUG) {
-    headers['X-Tenant-Slug'] = TENANT_SLUG;
-  }
-
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...rest,
-    method,
-    headers,
-    credentials: 'include',
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-
-  // Session expired mid-flight — try to refresh once, then replay.
-  if (response.status === 401 && !AUTH_PATHS.has(path) && !_retried) {
-    const refreshed = await requestRefresh();
-    if (refreshed) {
-      return apiRequest<T>(path, { ...options, _retried: true });
-    }
+const client = createApiClient({
+  baseUrl: API_BASE,
+  credentials: 'include',
+  headers: buildHeaders,
+  refresh: requestRefresh,
+  noRefreshPaths: AUTH_PATHS,
+  onSessionExpired: async () => {
     onSessionExpired?.();
     await clearSession();
-    throw new Error('Your session has expired. Please sign in again.');
-  }
+  },
+  onEntitlementRequired: announceEntitlementRequired,
+});
 
-  if (!response.ok) {
-    let message = `API error ${response.status}`;
-    let body: Record<string, unknown> | null = null;
-    try {
-      body = await response.json();
-      message = (body?.message as string) || message;
-    } catch {
-      // ignore JSON parse failure on error body
-    }
-    const error = new ApiError(message, response.status, body);
-    if (error.entitlement) announceEntitlementRequired(error.entitlement);
-    throw error;
-  }
+/** The request function, with the web app's headers, cookies and refresh. */
+export const apiRequest = client.request;
 
-  // 204 No Content
-  if (response.status === 204) return undefined as T;
-
-  const data = await response.json().catch(() => null);
-  if (data && typeof data === 'object' && 'csrfToken' in data && typeof data.csrfToken === 'string') {
-    memoryCsrfToken = data.csrfToken;
-  }
-  return data as T;
-}
+// ── Shorthand helpers ─────────────────────────────────────────────────────────
+export const api = {
+  get: client.get,
+  post: client.post,
+  put: client.put,
+  /** The base URL requests resolve against — for EventSource and plain links. */
+  baseUrl: API_BASE,
+  patch: client.patch,
+  delete: client.delete,
+};
 
 /**
  * Downloads a file from an authenticated endpoint (CSV, PDF…) and hands it to
@@ -361,8 +294,7 @@ export async function apiDownload(
 ): Promise<void> {
   const body = opts?.body;
   const method = body !== undefined ? 'POST' : 'GET';
-  const headers = buildHeaders(undefined, method);
-  if (TENANT_SLUG) headers['X-Tenant-Slug'] = TENANT_SLUG;
+  const headers = { 'Content-Type': 'application/json', ...buildHeaders(method, path) };
 
   const response = await fetch(`${API_BASE}${path}`, {
     method,
@@ -397,18 +329,3 @@ export async function apiDownload(
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
-// ── Shorthand helpers ─────────────────────────────────────────────────────────
-export const api = {
-  get: <T>(path: string, headers?: Record<string, string>) =>
-    apiRequest<T>(path, { method: 'GET', headers }),
-  post: <T>(path: string, body: unknown, headers?: Record<string, string>) =>
-    apiRequest<T>(path, { method: 'POST', body, headers }),
-  put: <T>(path: string, body: unknown, headers?: Record<string, string>) =>
-    apiRequest<T>(path, { method: 'PUT', body, headers }),
-  /** The base URL requests resolve against — for EventSource and plain links. */
-  baseUrl: API_BASE,
-  patch: <T>(path: string, body: unknown, headers?: Record<string, string>) =>
-    apiRequest<T>(path, { method: 'PATCH', body, headers }),
-  delete: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),
-};

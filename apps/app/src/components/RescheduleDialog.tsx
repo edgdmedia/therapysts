@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, Loader2, X } from 'lucide-react';
 import { api } from '../utils/apiClient';
 import { useToast } from '@therapysts/ui';
-import { formatClock } from '../utils/displayFormat';
+import {formatClock} from '@therapysts/shared';
 import { SlotDayPicker } from './booking/SlotDayPicker';
 
 interface Slot {

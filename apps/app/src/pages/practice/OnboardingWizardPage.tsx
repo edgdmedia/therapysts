@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { initialsOf } from '../../utils/initials';
+import {initialsOf} from '@therapysts/shared';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Check, Copy, ArrowRight, ArrowLeft, Loader2, Sparkles, Building2, Calendar, ShieldCheck, ExternalLink, Palette, Mail, Phone, MapPin, Globe, Settings, CreditCard, Landmark } from 'lucide-react';
 import { UnclutterLockup, Eyebrow } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { api, getBookingUrl } from '../../utils/apiClient';
-import { formatFee, useEntitlements } from '../../utils/entitlements';
+import {formatFee} from '@therapysts/shared';
+import {useEntitlements} from '../../utils/entitlements';
 import { ManualPaymentFields, type ManualPaymentForm } from '../../components/payments/ManualPaymentSettingsCard';
 import { dropLegacyOnboardingDraft, onboardingDraftKey } from '../../utils/onboardingDraft';
-import { isPracticeAccount } from '../../utils/accounts';
+import {isPracticeAccount} from '@therapysts/shared';
 import { usePracticeBrand } from '../../context/PracticeBrandContext';
 import { LogoField } from '../../components/settings/LogoField';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';

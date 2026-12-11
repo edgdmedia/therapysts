@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { cleanup, render, waitFor } from '@testing-library/react';
-import { homePathFor } from '../../utils/homePath';
+import {homePathFor} from '@therapysts/shared';
 
 /*
  * A client who opens a therapist-workspace link must land in their portal,

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../../../utils/apiClient';
 import { useAuth } from '../../../context/AuthContext';
-import type { MyAssessment } from '../../../utils/assessments';
+import type {MyAssessment} from '@therapysts/shared';
 import type { ManualPayment } from '../../../components/payments/TransferDetails';
 
 export type PortalSession = {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TIER_NAMES, type Tier } from '../../utils/entitlements';
+import {TIER_NAMES, type Tier} from '@therapysts/shared';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import { Copy, Check, Mail, Ticket } from 'lucide-react';

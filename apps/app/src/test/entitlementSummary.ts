@@ -1,4 +1,4 @@
-import type { EntitlementSummary } from '../utils/entitlements';
+import type {EntitlementSummary} from '@therapysts/shared';
 
 const REQUIRED = { bankTransferPayments: 'STARTER', customDomain: 'PRO', googleCalendarSync: 'STARTER', staff: 'PRO', therapists: 'CLINIC' } as const;
 /** An entitlements response for tests: a FREE practice unless `over` says otherwise. */

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, X } from 'lucide-react';
 import { api } from '../../utils/apiClient';
-import type { LibraryEntry } from '../../utils/assessments';
+import type {LibraryEntry} from '@therapysts/shared';
 
 export interface SentAssessment {
   id: string;

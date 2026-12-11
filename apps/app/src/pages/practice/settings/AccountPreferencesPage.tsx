@@ -7,7 +7,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { PrivacySettingsCard } from '../../../components/settings/PrivacySettingsCard';
 import { TherapistDeleteAccountCard } from './TherapistDeleteAccountCard';
 import { mutate } from 'swr';
-import { PREFERENCES_KEY, formatDate, formatTime, type DateFmt, type TimeFmt } from '../../../utils/displayFormat';
+import {PREFERENCES_KEY, formatDate, formatTime, type DateFmt, type TimeFmt} from '@therapysts/shared';
 
 /**
  * Account and preferences.

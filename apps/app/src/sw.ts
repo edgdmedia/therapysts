@@ -11,7 +11,7 @@
 import { setCacheNameDetails } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute, setCatchHandler } from 'workbox-routing';
-import { sameOriginPath } from './lib/notificationUrl';
+import {sameOriginPath} from '@therapysts/shared';
 
 declare let self: ServiceWorkerGlobalScope;
 

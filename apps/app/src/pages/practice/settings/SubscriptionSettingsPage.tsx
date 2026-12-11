@@ -3,7 +3,8 @@ import { Check, TrendingUp } from 'lucide-react';
 import { Eyebrow, Page, PageHeader, useToast } from '@therapysts/ui';
 import { useBrand } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
-import { formatFee, TIER_NAMES, useEntitlements, type Tier } from '../../../utils/entitlements';
+import {formatFee, TIER_NAMES, type Tier} from '@therapysts/shared';
+import {useEntitlements} from '../../../utils/entitlements';
 
 type SubscriptionRecord = {
   subscriptionTier: Tier;

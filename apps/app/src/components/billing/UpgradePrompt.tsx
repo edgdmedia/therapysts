@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useFocusTrap } from '@therapysts/ui';
 import { ENTITLEMENT_REQUIRED_EVENT, type EntitlementRequired } from '../../utils/apiClient';
-import { TIER_NAMES, type Tier } from '../../utils/entitlements';
+import {TIER_NAMES, type Tier} from '@therapysts/shared';
 
 /**
  * The upgrade prompt for any 402 ENTITLEMENT_REQUIRED (spec §5.1): the API

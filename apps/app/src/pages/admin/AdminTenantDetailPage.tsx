@@ -6,7 +6,7 @@ import { api } from '../../utils/apiClient';
 import { Card, CardHeader, Page, PageHeader, StatusBadge, AvatarChip, useToast } from '@therapysts/ui';
 import { AdminTenantDetail, formatNaira, formatDate } from './adminTypes';
 import { ComplimentaryPlanForm, describePlan, type PlanView } from './ComplimentaryPlanForm';
-import { TIER_NAMES, type Tier } from '../../utils/entitlements';
+import {TIER_NAMES, type Tier} from '@therapysts/shared';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';
 
 

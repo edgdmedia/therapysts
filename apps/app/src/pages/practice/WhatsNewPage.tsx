@@ -3,12 +3,8 @@ import Markdown from "react-markdown";
 import { Badge, Card, Page, PageHeader } from "@therapysts/ui";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../utils/apiClient";
-import {
-  RELEASES,
-  compareVersions,
-  type Kind,
-  type Release,
-} from "../../lib/changelog";
+import { compareVersions, type Kind, type Release } from "@therapysts/shared";
+import { RELEASES } from "../../lib/changelog";
 
 const KIND_LABEL: Record<Kind, { label: string; tone: string }> = {
   Breaking: { label: "Changed how it works", tone: "dark" },

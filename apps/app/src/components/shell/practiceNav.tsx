@@ -3,7 +3,7 @@ import {
   Home, IdCard, LayoutDashboard, Mail, MapPin, Palette, Settings, UserCog, Users, type LucideIcon,
 } from 'lucide-react';
 import type { SidebarSection } from '@therapysts/ui';
-import { includesFeature, TIER_NAMES, type EntitlementSummary, type GatedFeature } from '../../utils/entitlements';
+import {includesFeature, TIER_NAMES, type EntitlementSummary, type GatedFeature} from '@therapysts/shared';
 
 export interface NavProfile {
   role?: string | null;

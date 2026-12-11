@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState, useCallback, useEffect, useMemo } from
 import { prefetchMainPages } from './utils/prefetchPages';
 import { UpgradePrompt } from './components/billing/UpgradePrompt';
 import { CLIENT_PORTAL_ROUTES, ClientBrandProvider } from './routes/clientRoutes';
-import { homePathFor } from './utils/homePath';
+import {homePathFor} from '@therapysts/shared';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SWRConfig } from 'swr';
 import useSWR from 'swr';
@@ -14,8 +14,8 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { PracticeBrandProvider, usePracticeBrand } from './context/PracticeBrandContext';
 import { api, getSubdomainTenantSlug, getAppType } from './utils/apiClient';
 import { ExternalRedirect } from './components/ExternalRedirect';
-import { LEGAL_URLS } from './utils/legal';
-import { isSafeReturnPath } from './utils/returnTo';
+import {LEGAL_URLS} from './utils/legal';
+import {isSafeReturnPath} from '@therapysts/shared';
 
 // ── Lazy-loaded pages (code-split per route) ──────────────────────────────────
 const NotFoundPage = lazy(() => import('./pages/shared/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
@@ -600,7 +600,7 @@ function AdminShell() {
 function SignInToContinue() {
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}`;
-  return <Navigate to="/login" replace state={isSafeReturnPath(returnTo) ? { returnTo } : undefined} />;
+  return <Navigate to="/login" replace state={isSafeReturnPath(returnTo, window.location.origin) ? { returnTo } : undefined} />;
 }
 
 function RootRedirect() {
