@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { initialsOf } from '../../utils/initials';
+import {initialsOf} from '@therapysts/shared';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Check, Copy, ArrowRight, ArrowLeft, Loader2, Sparkles, Building2, Calendar, ShieldCheck, ExternalLink, Palette, Mail, Phone, MapPin, Globe, Settings, CreditCard, Landmark } from 'lucide-react';
 import { UnclutterLockup, Eyebrow } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { api, getBookingUrl } from '../../utils/apiClient';
-import { formatFee, useEntitlements } from '../../utils/entitlements';
+import {formatFee} from '@therapysts/shared';
+import {useEntitlements} from '../../utils/entitlements';
 import { ManualPaymentFields, type ManualPaymentForm } from '../../components/payments/ManualPaymentSettingsCard';
 import { dropLegacyOnboardingDraft, onboardingDraftKey } from '../../utils/onboardingDraft';
-import { isPracticeAccount } from '../../utils/accounts';
+import {isPracticeAccount} from '@therapysts/shared';
 import { usePracticeBrand } from '../../context/PracticeBrandContext';
 import { LogoField } from '../../components/settings/LogoField';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';
@@ -732,7 +733,6 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
                     </div>
                   </div>
 
-                  <p className="text-[12px] text-[var(--desk-text-muted)] font-medium">Addresses now live in <strong className="text-[var(--desk-text)]">Locations</strong> — you will add your first one on the Services step.</p>
                 </div>
 
                 {error && <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-[14px] px-4 py-3">{error}</p>}
@@ -1091,13 +1091,6 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
                       <p className="text-xs text-[var(--desk-text-muted)] leading-relaxed">
                         Clients pay when they book. Paystack pays each payment into this account on its settlement schedule.
                       </p>
-                      {plan && (
-                        <p className="text-xs font-semibold text-[var(--desk-text-body)] leading-relaxed">
-                          {plan.entitlements.platformFeeBps === 0
-                            ? "No platform fee on your plan. Paystack's own processing fee applies to each payment."
-                            : `On the ${plan.tierName} plan, a ${formatFee(plan.entitlements.platformFeeBps)} platform fee is taken from each online payment. Paystack's own processing fee also applies.`}
-                        </p>
-                      )}
                     </div>
                   </div>
 

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, RefreshCw, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { Eyebrow, useToast } from '@therapysts/ui';
 import { api } from '../../../utils/apiClient';
-import { useEntitlements } from '../../../utils/entitlements';
+import {useEntitlements} from '../../../utils/entitlements';
 import { Link } from 'react-router-dom';
 import { TENANT_ROOT_DOMAIN } from '../../../config/domains';
 

@@ -4,13 +4,7 @@ import useSWR from 'swr';
 import { api } from '../../utils/apiClient';
 import { Card, Page, PageHeader, useToast, SkeletonRows } from '@therapysts/ui';
 import { formatDate } from './adminTypes';
-import {
-  REQUEST_KIND_LABEL,
-  REQUEST_STATUS_LABEL,
-  type PlatformRequestRow,
-  type RequestKind,
-  type RequestStatus,
-} from '../../utils/assessments';
+import {REQUEST_KIND_LABEL, REQUEST_STATUS_LABEL, type PlatformRequestRow, type RequestKind, type RequestStatus} from '@therapysts/shared';
 import { TemplateQuestionsDialog, type TemplateQuestions } from '../../components/TemplateQuestionsDialog';
 
 const STATUSES: RequestStatus[] = ['OPEN', 'PLANNED', 'DONE', 'DECLINED'];

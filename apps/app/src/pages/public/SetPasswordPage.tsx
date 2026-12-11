@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../utils/apiClient';
-import { resolveReturnTo } from '../../utils/returnTo';
+import {resolveReturnTo} from '@therapysts/shared';
 
 const field = 'w-full h-[44px] px-3 rounded-[12px] bg-white border border-[var(--desk-pine-200)] text-[14px] outline-none';
 
 export function SetPasswordPage() {
   const [params] = useSearchParams();
   const token = params.get('t') ?? '';
-  const returnTo = resolveReturnTo(null, params.get('returnTo'));
+  const returnTo = resolveReturnTo(null, params.get('returnTo'), window.location.origin);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [password, setPassword] = useState('');

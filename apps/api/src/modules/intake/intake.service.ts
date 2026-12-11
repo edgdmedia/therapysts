@@ -618,6 +618,9 @@ export class IntakeService {
   }
 
   async getPublishedReviews(tenantId: bigint) {
+// Reviews show on the practice homepage only when the practice switches them on (off by default).
+const t = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { showReviewsOnHome: true } });
+if (!t?.showReviewsOnHome) return { averageRating: null, count: 0, reviews: [] };
     const submissions = await this.prisma.universalFormSubmission.findMany({
       where: {
         tenantId,

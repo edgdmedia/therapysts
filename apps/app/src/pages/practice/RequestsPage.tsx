@@ -3,13 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { MessageSquarePlus } from 'lucide-react';
 import { Card, Page, PageHeader, useBrand, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
-import {
-  REQUEST_STATUS_LABEL,
-  REQUEST_KIND_LABEL,
-  REQUEST_TYPE_LABEL,
-  type PlatformRequestRow,
-  type RequestType,
-} from '../../utils/assessments';
+import {REQUEST_STATUS_LABEL, REQUEST_KIND_LABEL, REQUEST_TYPE_LABEL, type PlatformRequestRow, type RequestType} from '@therapysts/shared';
 
 const TYPES: RequestType[] = ['FEATURE', 'ASSESSMENT', 'SERVICE', 'FEEDBACK', 'OTHER'];
 

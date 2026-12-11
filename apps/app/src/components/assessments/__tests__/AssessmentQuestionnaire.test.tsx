@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { renderWithApp, screen } from '../../../test/renderWithApp';
 import { AssessmentQuestionnaire } from '../AssessmentQuestionnaire';
-import type { AssessmentDefinition } from '../../../utils/assessments';
+import type {AssessmentDefinition} from '@therapysts/shared';
 
 const BASE: AssessmentDefinition = {
   key: 'RSES',

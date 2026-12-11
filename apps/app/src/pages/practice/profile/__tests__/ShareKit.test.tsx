@@ -68,6 +68,31 @@ describe('ShareKit', () => {
     await waitFor(() => expect(document.querySelector('img[src="https://media.test/p/1.jpg"]')).toBeTruthy());
   });
 
+  it('explains that the QR is generated at download from the current link', async () => {
+    network({ status: 'DRAFT' });
+    renderWithApp(<ShareKit />);
+    expect(await screen.findByText(/QR is generated when you download it, from your current profile link/i)).toBeTruthy();
+    expect(screen.getByText(/printed copies point to a live page/i)).toBeTruthy();
+  });
+
+  it('puts credentials, specialties and public email into the signature preview', async () => {
+    get.mockImplementation(async (path: string) =>
+      path === '/v1/practitioner-profile/me'
+        ? {
+            ...PROFILE,
+            credentialsText: 'MSc Psychology',
+            taxonomy: [{ termId: '1', isPrimary: true, term: { id: '1', kind: 'SPECIALTY', key: 'anxiety', label: 'Anxiety' } }],
+            otherSpecialties: 'Fertility stress',
+            contactEmailPublic: 'ada@example.com',
+          }
+        : {},
+    );
+    renderWithApp(<ShareKit />);
+    await waitFor(() => expect(screen.getByText(/MSc Psychology/)).toBeTruthy());
+    expect(screen.getByText(/Specialties: Anxiety, Fertility stress/)).toBeTruthy();
+    expect(screen.getByText(/Email: ada@example.com/)).toBeTruthy();
+  });
+
   it('downloads the QR through the API', async () => {
     network();
     renderWithApp(<ShareKit />);

@@ -61,9 +61,14 @@ export function DeleteAccountCard() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="danger" disabled={busy || !password}>
+            {/* A plain button: the UI Button hardcodes type="button", which never submits the form. */}
+            <button
+              type="submit"
+              disabled={busy || !password}
+              className="h-[44px] px-5 rounded-[14px] bg-[var(--desk-danger)] text-white text-sm font-bold inline-flex items-center justify-center cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
               {busy ? 'Deleting…' : 'Delete my account for good'}
-            </Button>
+            </button>
             <Button variant="ghost" onClick={() => { setOpen(false); setPassword(''); setError(null); }} disabled={busy}>
               Keep my account
             </Button>

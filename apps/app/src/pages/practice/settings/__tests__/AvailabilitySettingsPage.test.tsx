@@ -156,7 +156,7 @@ describe('the availability page', () => {
     await screen.findByText('Monday');
     fireEvent.click(screen.getByRole('tab', { name: 'Time off' }));
     expect(await screen.findByText(/Conference/)).toBeTruthy();
-    expect(screen.getByText(/Bisi Ade/)).toBeTruthy();
+    expect(await screen.findByText(/Bisi Ade/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Move/ })).toBeTruthy();
   });
 
@@ -164,6 +164,8 @@ describe('the availability page', () => {
     renderWithApp(<AvailabilitySettingsPage />);
     await screen.findByText('Monday');
     fireEvent.click(screen.getByRole('tab', { name: 'Time off' }));
+    // The tab loads its own list first; on a busy machine the form arrives later.
+    await screen.findByRole('button', { name: /add time off/i });
     fireEvent.change(document.getElementById('timeoff-start') as HTMLInputElement, { target: { value: '2026-11-05' } });
     fireEvent.change(document.getElementById('timeoff-end') as HTMLInputElement, { target: { value: '2026-11-06' } });
     fireEvent.change(document.getElementById('timeoff-note') as HTMLInputElement, { target: { value: 'Conference' } });

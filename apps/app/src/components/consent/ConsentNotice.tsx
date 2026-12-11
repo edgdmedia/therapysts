@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/apiClient';
-import { LEGAL_URLS } from '../../utils/legal';
+import {LEGAL_URLS} from '../../utils/legal';
 
 export type NoticeKey = 'staff' | 'client' | 'video_public';
 

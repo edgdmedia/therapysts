@@ -4,7 +4,7 @@ import { AlertTriangle, ClipboardCheck, Lock, Send } from 'lucide-react';
 import { Card, Page, PageHeader, useBrand, useToast, SkeletonRows } from '@therapysts/ui';
 import { api } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
-import { severityStyle, type LibraryEntry, type PracticeAssignment } from '../../utils/assessments';
+import {severityStyle, type LibraryEntry, type PracticeAssignment} from '@therapysts/shared';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 

@@ -101,6 +101,20 @@ describe('the recap in the portal', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Recap not found');
   });
 
+it('shows no questionnaires and no tick count when neither was sent with it', async () => {
+apiGet.mockImplementation((path: string) => {
+if (path === '/v1/consult/portal/sessions/900/recap') return Promise.resolve({ ...RECAP, ticks: [], assessments: [] });
+if (path === '/v1/consult/portal/sessions/900/journal') return Promise.resolve({ available: false });
+return Promise.resolve([]);
+});
+renderAt('/portal/sessions/900/recap');
+expect(await screen.findByRole('heading', { name: 'Individual Therapy' })).toBeTruthy();
+expect(screen.queryByText(/QUESTIONNAIRES FROM YOUR PRACTITIONER/)).toBeNull();
+expect(screen.queryByText(/ticked off/)).toBeNull();
+const backLinks = screen.getAllByRole('link', { name: 'Sessions' });
+expect(backLinks.some((l) => l.getAttribute('href') === '/portal/sessions?view=past')).toBe(true);
+});
+
   it('is reached from the sessions it was sent for, and only those', async () => {
     renderAt('/portal/sessions?view=past');
     const links = await screen.findAllByRole('link', { name: 'Read recap' });

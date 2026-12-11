@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api, TENANT_SLUG } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
-import { activeDisplayPrefs, formatTime } from '../../utils/displayFormat';
+import {activeDisplayPrefs, formatTime} from '@therapysts/shared';
 
 type Format = 'ONLINE' | 'IN_PERSON';
 type Service = {

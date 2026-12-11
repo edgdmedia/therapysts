@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { homePathFor } from '../../utils/homePath';
+import {homePathFor} from '@therapysts/shared';
 import { ProfileSignupPage } from './ProfileSignupPage';
 
 /** /signup: signed-in people go to their home; otherwise the profile-first form for ?intent=profile, or the practice signup (query kept). */

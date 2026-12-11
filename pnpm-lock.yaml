@@ -377,6 +377,9 @@ importers:
       typescript:
         specifier: ^5.5.4
         version: 5.9.3
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@24.13.3)(jsdom@26.1.0)(lightningcss@1.33.0)(terser@5.49.2)
 
   packages/ui:
     dependencies:

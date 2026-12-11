@@ -1,4 +1,5 @@
-import { setActiveDisplayPrefs, useDisplayFormat } from '../utils/displayFormat';
+import {setActiveDisplayPrefs} from '@therapysts/shared';
+import {useDisplayFormat} from '../utils/displayFormat';
 
 /**
  * Keeps formatWhen/formatClock on the signed-in person's preferences.

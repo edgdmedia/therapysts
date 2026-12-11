@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PROFILE_FEATURE_TIERS } from '../entitlements';
+import { PROFILE_FEATURE_TIERS } from '@therapysts/shared';
 
 /**
  * PROFILE_FEATURE_TIERS copies the API's PROFILE_ENTITLEMENTS by hand (the app

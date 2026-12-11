@@ -1,12 +1,12 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { ConsentNotice, consentComplete, useConsentNotice, type GivenConsent } from '../../components/consent/ConsentNotice';
-import { TIER_NAMES, type Tier } from '../../utils/entitlements';
+import {TIER_NAMES, type Tier} from '@therapysts/shared';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowRight, Building, Check, Lock, Mail, Sparkles, User, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AuthSplitShell } from '../../components/AuthSplitShell';
 import { AuthField, RevealToggle, authInputCls } from '../../components/AuthField';
-import { LEGAL_URLS } from '../../utils/legal';
+import {LEGAL_URLS} from '../../utils/legal';
 import { api } from '../../utils/apiClient';
 
 type InvitePreview = { code: string; tier: string; durationDays: number };

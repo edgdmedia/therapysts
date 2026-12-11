@@ -19,8 +19,8 @@ import { NotScheduledCard } from '../../components/booking/NotScheduledCard';
 import { RouterLink } from '../../components/shell/RouterLink';
 import { PaymentChip } from '../../components/booking/PaymentChip';
 import type { SessionRow } from './SessionsPage';
-import { activeDisplayPrefs, formatWhen } from '../../utils/displayFormat';
-import { sessionStatus } from '../../utils/sessionStatus';
+import {activeDisplayPrefs, formatWhen} from '@therapysts/shared';
+import {sessionStatus} from '@therapysts/shared';
 
 interface ClientDetailPageProps {
   clients: Client[];

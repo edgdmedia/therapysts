@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, useToast } from '@therapysts/ui';
-import { setManyPractices } from '../../../utils/lastPractice';
+import {setManyPractices} from '../../../utils/lastPractice';
 import { DateTile } from './DateTile';
 import { formatTimeRange } from './portalFormat';
 import { loadClientPractices, openClientPractice, type ClientPractice } from './allPractices';

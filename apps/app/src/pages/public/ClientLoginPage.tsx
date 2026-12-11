@@ -4,7 +4,7 @@ import { useBrand } from '@therapysts/ui';
 import { APP_BASE_URL } from '../../utils/apiClient';
 import { PracticeLogo } from '../../components/public/PracticeLogo';
 import { ClientAuthPanel } from './ClientAuthPanel';
-import { resolveReturnTo } from '../../utils/returnTo';
+import {resolveReturnTo} from '@therapysts/shared';
 
 /**
  * BKG-15: the client's way in, on the practice's own host. The header's
@@ -19,7 +19,8 @@ export function ClientLoginPage() {
   const params = new URLSearchParams(location.search);
   const returnTo = resolveReturnTo(
     (location.state as { returnTo?: string } | null)?.returnTo,
-    params.get('returnTo')
+    params.get('returnTo'),
+    window.location.origin,
   );
   const initialMode = params.get('mode') === 'create' ? 'create' : 'signin';
 

@@ -139,7 +139,7 @@ export function Sidebar({
   }, [overlay, onClose]);
 
   const isOpen = (s: SidebarSection) =>
-    !s.collapsible || rail || (openSections[s.key] ?? internalOpen[s.key] ?? true);
+    !s.collapsible || rail || (openSections[s.key] ?? internalOpen[s.key] ?? false);
 
   const toggleSection = (section: SidebarSection) => {
     const next = !isOpen(section);

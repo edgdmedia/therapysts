@@ -1,3 +1,27 @@
+/**
+ * @therapysts/shared: everything the web app, a mobile app and the API can
+ * agree on, with no React, no DOM and no build-tool features. The package
+ * compiles with `lib: ["ES2022"]`, so the compiler refuses anything that
+ * would not run in React Native or Node.
+ */
+
+export * from './api/client';
+export * from './config/domains';
+export * from './lib/changelog';
+export * from './lib/notificationUrl';
+export * from './lib/version';
+export * from './nav/rules';
+export * from './utils/accounts';
+export * from './utils/assessments';
+export * from './utils/displayFormat';
+export * from './utils/entitlements';
+export * from './utils/homePath';
+export * from './utils/initials';
+export * from './utils/lastPractice';
+export * from './utils/legal';
+export * from './utils/returnTo';
+export * from './utils/sessionStatus';
+
 export interface TenantBrand {
   id: string;
   name: string;

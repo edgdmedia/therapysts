@@ -8,7 +8,7 @@ import { PhotoField } from './PhotoField';
 import { SocialLinksField } from './SocialLinksField';
 import { profilePath } from '../../../config/domains';
 import { ApiError } from '../../../utils/apiClient';
-import { useProfileEntitlements } from '../../../utils/entitlements';
+import {useProfileEntitlements} from '../../../utils/entitlements';
 import {
   KIND_LABELS,
   SECTION_TITLES,

@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import type { ClientResult } from '../../utils/assessments';
+import type {ClientResult} from '@therapysts/shared';
 
 interface Props {
   result: ClientResult | null | undefined;

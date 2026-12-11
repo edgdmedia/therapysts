@@ -4,7 +4,7 @@ import { Button, Card, Eyebrow, useBrand } from '@therapysts/ui';
 import { CalendarDays, ClipboardList, CreditCard, FileText } from 'lucide-react';
 import { PracticeLogo } from '../../../components/public/PracticeLogo';
 import { getAppType } from '../../../utils/apiClient';
-import { lastPracticePortal } from '../../../utils/lastPractice';
+import {lastPracticePortal} from '../../../utils/lastPractice';
 
 /**
  * POR-06: signed out, the portal shows this and nothing else — no shell, no

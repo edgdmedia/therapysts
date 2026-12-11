@@ -115,6 +115,13 @@ model Tenant {
   joinOpensMinutesBefore  Int                       @default(10)
   /// §6.17: while the practice is solo, its page fills empty fields from the owner's profile.
   useProfileForPractice   Boolean                   @default(true)
+  /// Practice homepage template (classic/welcome/team/menu/story; see
+  /// packages/ui PRACTICE_HOME_LAYOUTS). One layout per practice, solo or clinic.
+  homeLayoutKey String @default("classic")
+  /// Reviews appear on the practice homepage only when the practice switches them on.
+  showReviewsOnHome Boolean @default(false)
+  /// Hosted photo for the Story homepage hero. Null: the palette ground/gradient is used.
+  homeHeroImageUrl String?
   /// v2 §6.16: what a solo practice shows at `/`. Set once at the owner's first
   /// publish, then only by the therapist. Null until then.
   homePage                PracticeHomePage?

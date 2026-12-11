@@ -33,6 +33,9 @@ describe('Take bookings', () => {
     profile = { onboardingIntent: 'PROFILE' };
     app();
     expect(screen.getByText('Paid when they book')).toBeTruthy();
+    expect(screen.getByText('Assessments clients complete')).toBeTruthy();
+    expect(screen.getByText('Forms and consent')).toBeTruthy();
+    expect(screen.getByText('Encrypted clinical notes')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Switch on booking' }));
     expect(await screen.findByText('Set-up steps')).toBeTruthy();
     expect(post).toHaveBeenCalledWith('/v1/tenant/switch-on-booking', {});

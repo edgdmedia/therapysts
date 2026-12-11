@@ -8,7 +8,7 @@ const CHOICES: { mode: BookingMode; title: string; body: string; recommended?: b
   {
     mode: 'DESK',
     title: 'Clients book through Therapysts',
-    body: 'Times and fees come from your dashboard. Clients pay in naira when they book, and get confirmations and reminders for you.',
+    body: 'Times and fees come from your dashboard. Clients pay in naira when they book and get confirmations and reminders. Booking also brings your forms, assessments and encrypted session notes into the same practice record.',
     recommended: true,
   },
   { mode: 'EXTERNAL', title: 'Use my own booking link', body: 'Your "Book a session" button opens a booking page you already use elsewhere.' },

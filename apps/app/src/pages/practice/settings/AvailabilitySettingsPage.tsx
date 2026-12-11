@@ -5,7 +5,7 @@ import { api } from '../../../utils/apiClient';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAllPractices } from '../../../components/shell/PracticeScope';
 import { PersonHours } from './PersonHours';
-import { formatClock } from '../../../utils/displayFormat';
+import {formatClock} from '@therapysts/shared';
 import { VideoRoomOpensSetting } from '../../../components/settings/VideoRoomOpensSetting';
 
 type Format = 'ONLINE' | 'IN_PERSON';

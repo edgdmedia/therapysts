@@ -30,7 +30,7 @@ const brand = (mode: string) => <span>brand-{mode}</span>;
 
 describe('Sidebar, full', () => {
   it('renders every item with its label, and marks the active one', () => {
-    render(<Sidebar sections={SECTIONS} mode="full" brand={brand} activeKey="/dashboard/clients" />);
+    render(<Sidebar sections={SECTIONS} mode="full" brand={brand} activeKey="/dashboard/clients" openSections={{ practice: true }} />);
     const clients = screen.getByRole('link', { name: 'Clients' });
     expect(clients.getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('aria-current')).toBeNull();
@@ -53,20 +53,22 @@ describe('Sidebar, full', () => {
     expect(screen.queryByRole('link', { name: /Team & staff/ })).toBeNull();
   });
 
-  it('toggles a collapsible section itself when the caller does not control it', () => {
+  it('starts collapsible sections closed and toggles one itself when uncontrolled', () => {
     // The forms group in the app is collapsible but the shell only passes some
-    // keys; the Sidebar must still expand and collapse it on click.
+    // keys; the Sidebar must still expand and collapse it on click, and must
+    // not open every section on sign-in or refresh.
     render(<Sidebar sections={SECTIONS} mode="full" brand={brand} />);
     const toggle = screen.getByRole('button', { name: /Practice/ });
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('link', { name: /Team & staff/ })).toBeNull();
     expect(toggle.tagName).toBe('BUTTON');
     expect(toggle.getAttribute('type')).toBe('button');
     fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('link', { name: /Team & staff/ })).toBeNull();
-    fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('link', { name: /Team & staff/ })).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('link', { name: /Team & staff/ })).toBeNull();
   });
 
   it('offers Collapse when a toggle is given', () => {

@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { CalendarDays, CreditCard, BellRing, NotebookPen } from 'lucide-react';
+import { CalendarDays, CreditCard, BellRing, NotebookPen, ClipboardList, FileText, Lock } from 'lucide-react';
 import { Button, Card, Page, PageHeader } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useStartBookingSetup } from './profile/useStartBookingSetup';
@@ -9,6 +9,9 @@ const WHAT_YOU_GET = [
   { icon: CreditCard, title: 'Paid when they book', body: 'Clients pay in naira as they book, so your time is held for people who have paid.' },
   { icon: BellRing, title: 'Confirmations and reminders', body: 'Clients get their confirmation and reminders without you sending a message.' },
   { icon: NotebookPen, title: 'Your schedule and notes', body: 'Sessions, clients and session notes in one place, next to your profile.' },
+  { icon: ClipboardList, title: 'Assessments clients complete', body: 'Send standard assessments before or between sessions and see the scored result in the client record.' },
+  { icon: FileText, title: 'Forms and consent', body: 'Intake forms, questionnaires and consent forms with signatures stay attached to the client record, not scattered across email.' },
+  { icon: Lock, title: 'Encrypted clinical notes', body: 'Session notes are stored encrypted and kept with the practice record, with access limited to your practice team.' },
 ];
 
 /**

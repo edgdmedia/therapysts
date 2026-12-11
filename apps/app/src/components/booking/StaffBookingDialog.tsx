@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Loader2, Plus, X } from 'lucide-react';
 import { api, TENANT_SLUG } from '../../utils/apiClient';
 import { useAuth } from '../../context/AuthContext';
-import { formatWhen } from '../../utils/displayFormat';
+import {formatWhen} from '@therapysts/shared';
 import { SlotDayPicker } from './SlotDayPicker';
 
 type Service = { id: string; title: string; durationMinutes: number; priceKobo: string };

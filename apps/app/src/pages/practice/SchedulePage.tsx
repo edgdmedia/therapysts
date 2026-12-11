@@ -11,7 +11,7 @@ function localDateInput(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 import { PaymentChip } from '../../components/booking/PaymentChip';
-import { formatClock } from '../../utils/displayFormat';
+import {formatClock} from '@therapysts/shared';
 import { serviceColour, servicesInView, visibleDays, visibleHours, type WeeklyTimeLite } from './scheduleView';
 
 interface Client {

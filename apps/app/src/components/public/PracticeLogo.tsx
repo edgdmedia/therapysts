@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { initialsOf } from '../../utils/initials';
+import {initialsOf} from '@therapysts/shared';
 
 export function PracticeLogo({ name, logoUrl, size = 44, color = '#0F3A53' }: { name: string; logoUrl?: string | null; size?: number; color?: string }) {
   const [failed, setFailed] = useState(false);

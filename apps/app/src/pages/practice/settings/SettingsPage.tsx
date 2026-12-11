@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, Navigate, Outlet, Link } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { settingsTabsFor, type SettingsTab } from '../../../components/shell/practiceNav';
-import { useEntitlements } from '../../../utils/entitlements';
+import {useEntitlements} from '../../../utils/entitlements';
 
 /**
  * GEN-04: Settings is one page. What used to be a dozen sidebar links is a

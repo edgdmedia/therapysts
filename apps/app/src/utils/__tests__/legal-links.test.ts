@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LEGAL_PATHS, LEGAL_URLS } from '../legal';
+import { LEGAL_PATHS } from '@therapysts/shared';
+import { LEGAL_URLS } from '../legal';
 
 /**
  * The legal documents have to be reachable from the place people accept them.

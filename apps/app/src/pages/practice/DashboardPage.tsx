@@ -7,10 +7,11 @@ import { PendingTransfersCard } from '../../components/payments/PendingTransfers
 import { ImageField } from '../../components/settings/ImageField';
 import { DashboardTour } from '../../components/onboarding/DashboardTour';
 import { api, practiceBookingUrl } from '../../utils/apiClient';
-import { TIER_NAMES, useEntitlements, type Tier } from '../../utils/entitlements';
+import {TIER_NAMES, type Tier} from '@therapysts/shared';
+import {useEntitlements} from '../../utils/entitlements';
 import { LapseNotice } from '../../components/billing/LapseNotice';
 import { JoinButton } from '../../components/video/JoinButton';
-import { useDisplayFormat } from '../../utils/displayFormat';
+import {useDisplayFormat} from '../../utils/displayFormat';
 import { sessionBadge, upcomingSessions } from './upcomingSessions';
 
 interface DashboardPageProps {

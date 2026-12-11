@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Card, Input, useToast } from '@therapysts/ui';
 import { profilePath } from '../../../config/domains';
 import { ENTITLEMENT_REQUIRED_EVENT, api, apiDownload } from '../../../utils/apiClient';
-import { PROFILE_FEATURE_TIERS, useProfileEntitlements } from '../../../utils/entitlements';
+import {PROFILE_FEATURE_TIERS} from '@therapysts/shared';
+import {useProfileEntitlements} from '../../../utils/entitlements';
 import { KIND_LABELS, profileApi, type OwnProfile } from './profileApi';
 import { emailSignature, type EmailSignatureTemplate } from './emailSignature';
 
@@ -54,6 +55,15 @@ export function ShareKit() {
             url,
             // The public R2 address: an email can only show an image it can fetch.
             photoUrl: profile.photoUrl,
+            credentialsText: profile.credentialsText,
+            specialties: [
+              ...(profile.taxonomy ?? [])
+                .filter((t) => t.term.kind === 'SPECIALTY')
+                .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))
+                .map((t) => t.term.label),
+              ...(profile.otherSpecialties?.split(',').map((s) => s.trim()).filter(Boolean) ?? []),
+            ],
+            contactEmail: profile.contactEmailPublic,
             brandColor: profile.brandColor,
           })
         : '',
@@ -165,7 +175,8 @@ export function ShareKit() {
       <Card padding="lg">
         <h2 className="text-[15px] font-bold text-[var(--desk-text)]">QR code</h2>
         <p className="mt-1 text-[13px] text-[var(--desk-text-body)]">
-          Put it on a business card, a flyer or a slide. It points at your profile.
+          Put it on a business card, a flyer or a slide. It points at your profile. The QR is generated when you download it, from your current profile link — it is not stored or created in advance.
+          {!published && ' Download it once your profile is published so printed copies point to a live page.'}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
@@ -224,7 +235,7 @@ export function ShareKit() {
           <div>
             <h2 className="text-[15px] font-bold text-[var(--desk-text)]">Email signature</h2>
             <p className="mt-1 text-[13px] text-[var(--desk-text-body)]">
-              Paste it under your emails — styled inline, so it looks the same everywhere.
+              Paste it under your emails — styled inline, so it looks the same everywhere. It now includes your credentials, specialties and public contact email from your profile when those are filled in.
             </p>
           </div>
           <Button variant="secondary" onClick={() => void copySignature()}>

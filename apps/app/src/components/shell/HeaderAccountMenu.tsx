@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown, Download, IdCard, Loader2, LogOut, Settings, ShieldCheck, Sparkles } from 'lucide-react';
-import { compareVersions } from '../../lib/version';
+import {compareVersions} from '@therapysts/shared';
 import { useInstallState } from '../../lib/install';
 import { InstallAppDialog } from '../pwa/InstallAppDialog';
 import { useAuth } from '../../context/AuthContext';

@@ -39,6 +39,7 @@ jobs:
         run: >-
           node --test scripts/release.test.mjs &&
           pnpm --filter @therapysts/api test &&
+          pnpm --filter @therapysts/shared test &&
           pnpm --filter @therapysts/ui test &&
           pnpm --filter @therapysts/app test &&
           pnpm --filter @therapysts/tenant-router test &&

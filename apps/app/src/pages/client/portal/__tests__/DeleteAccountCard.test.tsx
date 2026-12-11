@@ -40,6 +40,16 @@ describe('deleting my account', () => {
     expect(logout).toHaveBeenCalled();
   });
 
+  it('submits the form when the button is clicked, not only on Enter', () => {
+    // The UI Button hardcodes type="button", so a <Button type="submit"> never
+    // submitted: the card looked right and did nothing. This is the guard.
+    renderWithApp(<DeleteAccountCard />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account…' }));
+    const go = screen.getByRole('button', { name: 'Delete my account for good' });
+    expect(go.getAttribute('type')).toBe('submit');
+    expect(go.closest('form')).not.toBeNull();
+  });
+
   it("shows why it can't, and keeps them signed in", async () => {
     post.mockRejectedValue(new Error('You have a session still booked. Cancel it, or ask your practice to, then delete your account.'));
     renderWithApp(<DeleteAccountCard />);

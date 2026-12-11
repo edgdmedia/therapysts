@@ -12,8 +12,8 @@ import { RecapAssessmentsPicker, type SentAssessment } from '../../components/no
 import { hasRichText } from '../../components/richText/richDoc';
 import { api, apiDownload } from '../../utils/apiClient';
 import type { SessionRow } from './SessionsPage';
-import { activeDisplayPrefs, formatWhen } from '../../utils/displayFormat';
-import { sessionStatus } from '../../utils/sessionStatus';
+import {activeDisplayPrefs, formatWhen} from '@therapysts/shared';
+import {sessionStatus} from '@therapysts/shared';
 
 interface SessionDetail extends SessionRow {
   clientEmail: string;

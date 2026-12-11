@@ -48,6 +48,18 @@ describe('emailSignature', () => {
       expect(html).toContain('src="https://media.therapysts.com/photos/abc123.jpg"');
     });
 
+    it('includes credentials, specialties and the public contact email, escaped', () => {
+      const html = emailSignature('classic', {
+        ...base,
+        credentialsText: 'MSc <Psychology>',
+        specialties: ['Anxiety', 'Anxiety', ' Trauma '],
+        contactEmail: 'ada@example.com',
+      });
+      expect(html).toContain('MSc &lt;Psychology&gt;');
+      expect(html).toContain('Specialties: Anxiety, Trauma');
+      expect(html).toContain('Email: ada@example.com');
+    });
+
     it('skips the photo cell when photoUrl is null or invalid', () => {
       const noPhoto = emailSignature('classic', base);
       expect(noPhoto).not.toContain('<img');
@@ -79,6 +91,18 @@ describe('emailSignature', () => {
       const html = emailSignature('compact', base);
       expect(html).not.toContain('<style');
       expect(html).toMatch(/style="/);
+    });
+
+    it('includes credentials, specialties and the public contact email', () => {
+      const html = emailSignature('compact', {
+        ...base,
+        credentialsText: 'MBBS',
+        specialties: ['Grief'],
+        contactEmail: 'ada@example.com',
+      });
+      expect(html).toContain('MBBS');
+      expect(html).toContain('Specialties: Grief');
+      expect(html).toContain('Email: ada@example.com');
     });
 
     it('does not include a photo cell', () => {

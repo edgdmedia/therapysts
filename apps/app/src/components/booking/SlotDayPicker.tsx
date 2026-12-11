@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { activeDisplayPrefs, formatTime } from '../../utils/displayFormat';
+import {activeDisplayPrefs, formatTime} from '@therapysts/shared';
 
 export interface PickableSlot {
   id: string;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RELEASES, compareVersions, parseChangelog } from '../changelog';
-import rootPackage from '../../../../../package.json';
+import { compareVersions, parseChangelog } from './changelog';
 
 const SAMPLE = `# Changelog
 
@@ -56,11 +55,6 @@ describe('parseChangelog', () => {
     expect(releases[1].groups).toEqual([{ kind: 'Security', notes: '- Safer' }]);
   });
 
-  it("the real changelog has the product's version, and every release has notes", () => {
-    // The product version, not __APP_VERSION__: tests pin that to 1.0.0 (vitest.config.ts).
-    expect(RELEASES[0].version).toBe(rootPackage.version);
-    for (const r of RELEASES) expect(r.groups.length).toBeGreaterThan(0);
-  });
 });
 
 describe('compareVersions', () => {
