@@ -125,14 +125,27 @@ describe('profile-first practices (§6.8)', () => {
   const owner = { role: 'OWNER', type: 'therapist', onboardingIntent: 'PROFILE' };
   const hrefs = (sections: ReturnType<typeof practiceSections>) => sections.flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.href)));
 
-  it('show only the profile, Take bookings, Account and Subscription; the practice stays hidden', () => {
+  it('show only the profile, Take bookings, Account, Notifications and Subscription; the practice stays hidden', () => {
     const sections = practiceSections(owner, null);
-    expect(hrefs(sections)).toEqual(['/dashboard/profile', '/dashboard/take-bookings', '/dashboard/settings/account', '/dashboard/settings/subscription']);
+    expect(hrefs(sections)).toEqual(['/dashboard/profile', '/dashboard/take-bookings', '/dashboard/settings/account', '/dashboard/settings/notifications', '/dashboard/settings/subscription']);
     expect(bottomNavFor(owner).map((i) => i.href)).toEqual(['/dashboard/profile', '/dashboard/take-bookings', '/dashboard/settings/account']);
     expect(profileFirstHidden('/dashboard/clients')).toBe(true);
     expect(profileFirstHidden('/dashboard/settings/availability')).toBe(true);
     expect(profileFirstHidden('/dashboard/settings/subscription/plans')).toBe(false);
     expect(profileFirstHidden('/dashboard')).toBe(false);
+  });
+
+  it('reach Settings and What’s new from the account menu', () => {
+    expect(profileFirstHidden('/dashboard/settings')).toBe(false);
+    expect(profileFirstHidden('/dashboard/whats-new')).toBe(false);
+    expect(profileFirstHidden('/dashboard/settings/notifications')).toBe(false);
+    // The Settings page's rail: no practice tabs, so it opens on Account.
+    expect(settingsTabsFor(owner).map((t) => t.href)).toEqual([
+      '/dashboard/profile',
+      '/dashboard/settings/account',
+      '/dashboard/settings/notifications',
+      '/dashboard/settings/subscription',
+    ]);
   });
 
   it('go back to the full practice menu once booking is switched on', () => {

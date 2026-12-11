@@ -24,6 +24,10 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+### Fixed
+
+- If you have a profile but haven't switched on bookings, Settings and What's new in your account menu now open. They used to show "not found". Settings gives you Account & preferences, Notifications and Subscription.
+
 ## [1.3.0] - 2026-12-11
 
 ### New
