@@ -24,6 +24,17 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+A calmer, clearer public website at therapysts.com.
+
+### Improved
+
+- **Home pages**: each one opens with a single headline that stays still, set on a solid panel so it reads clearly over the photo. The small capital labels and numbered cards are gone, and the Desk features are grouped by what they help you do.
+- **Sample profiles on the home page**: they no longer fade on their own. The first one shows straight away, and the arrows and dots are easier to tap and see.
+- **Public profiles**: names and headings use a new, quieter reading typeface, section headings are no longer numbered, labels such as "Languages" are larger, and languages and the people you work with read as a sentence ("English, Yoruba and Pidgin").
+- **Link previews**: sharing the home page, the Desk page or a profile without a photo on WhatsApp or social media now shows a proper preview card.
+- **Privacy and Terms**: the text is larger and easier to read, and important notices stand out without relying on colour alone.
+- **Buttons and links on the public website**: buttons respond when pressed, footer links are easier to tap on a phone, and selected text is highlighted in the site's own colour.
+
 ## [1.3.2] - 2026-12-12
 
 ### Improved

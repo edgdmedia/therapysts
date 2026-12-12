@@ -55,15 +55,11 @@ for (const path of ['/privacy', '/terms']) {
 const HOMES = ['/', '/desk'];
 
 for (const path of HOMES) {
-  test(`${path}: the hero's headline rotates without a pause control and rests on one line when motion is reduced`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test(`${path}: the hero has one still headline`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'load' });
-    expect(await page.locator('.rotator-pause').count()).toBe(0);
-    expect(await page.getByText('Pause headlines').count()).toBe(0);
-    const items = page.locator('.rotator-item');
-    expect(await items.count()).toBeGreaterThan(1);
-    await expect(items.nth(0)).toBeVisible();
-    await expect(items.nth(1)).toBeHidden();
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('.rotator, .rotator-item')).toHaveCount(0);
+    expect(await page.locator('.home-hero h1').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   });
 
   // The hero ends one header-height above the bottom of the screen, so the
@@ -106,7 +102,7 @@ for (const path of HOMES) {
   test(`${path}: the footer credits us as "by", not "Run by"`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'load' });
     const footer = page.locator('.site-footer span').first();
-    await expect(footer).toContainText('© Therapysts · by EDGD Media Digital Solutions Ltd');
+    await expect(footer).toContainText('© Therapysts, by EDGD Media Digital Solutions Ltd');
     await expect(footer).not.toContainText('Run by');
   });
 }

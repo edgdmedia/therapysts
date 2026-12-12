@@ -41,11 +41,22 @@ const countryName = (() => {
     return p.countryCode;
   }
 })();
+// Unvibe rule 1: nothing on this page is a `Label · Label` pill row. Any list a
+// therapist chose is written out as running text instead, so languages read
+// "English, Yoruba and Pidgin". Intl.ListFormat is part of the platform.
+const lister = new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' });
+const asList = (parts: string[]) => lister.format(parts.filter(Boolean));
 // The Therapysts wordmark: the light file, or the on-dark one on the Night palette.
 const dark = profileTheme(p.themeKey).key === 'night';
 const kind = KIND_TITLES[p.kind] ?? 'Therapist';
 const where = [p.city, countryName].filter(Boolean).join(', ');
-const modes = [p.offersOnline && 'Online', p.offersInPerson && 'In person'].filter(Boolean).join(' · ');
+// The one line under the name: what they are, where, and their pronouns
+// ("Clinical psychologist in Lagos, Nigeria, they/them"). This carries the kind
+// and city the eyebrow used to, so nothing is lost with it (rule 2).
+const meta = [where ? `${kind} in ${where}` : kind, p.pronouns].filter(Boolean).join(', ');
+// Sessions, as a sentence rather than a chip row ("I work online and in person.").
+const modeWords = [p.offersOnline && 'online', p.offersInPerson && 'in person'].filter(Boolean) as string[];
+const modes = modeWords.length ? asList(modeWords) : '';
 const bookUrl =
   p.bookingMode === 'EXTERNAL' ? safeHttpsUrl(p.externalBookingUrl) : p.bookingMode === 'DESK' ? safeHttpsUrl(p.deskBookingUrl) : null;
 const social = socialItems(p.socialLinks, safeHttpsUrl);
@@ -91,11 +102,9 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
         )}
       </div>
       <div class="intro">
-        {(layout === 'editorial' || layout === 'split') && <p class="eyebrow">{[kind, p.city].filter(Boolean).join(' · ')}</p>}
         <h1>{p.displayName}</h1>
-        {layout !== 'editorial' && layout !== 'split' && <p class="kind">{kind}</p>}
         {quote ? <p class="quote">“{p.headline}”</p> : p.headline && <p class="headline">{p.headline}</p>}
-        <p class="meta">{[where, p.pronouns].filter(Boolean).join(' · ')}</p>
+        <p class="meta">{meta}</p>
         {p.supervisedBy && <p class="badge">Practising under supervision</p>}
         {!p.acceptingClients && <p class="badge">Not taking new clients at the moment</p>}
         {action && (
@@ -103,7 +112,7 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
             <a class="btn" href={action.href} rel={action.external ? 'noopener nofollow' : undefined} {...(action.local ? { [PRACTICE_LOCAL_ATTR]: '' } : {})}>{action.label}</a>
           </p>
         )}
-        {modes && <p class="meta small">{modes}</p>}
+        {modes && <p class="meta small">{`I work ${modes}.`}</p>}
       </div>
     </header>
 
@@ -153,12 +162,12 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
             {(p.populations.length > 0 || p.faithIntegration) && (
               <div>
                 <h2 class="fact-label">Who I work with</h2>
-                {p.populations.length > 0 && <p class="fact">{p.populations.map((t) => t.label).join(' · ')}</p>}
+                {p.populations.length > 0 && <p class="fact">{asList(p.populations.map((t) => t.label))}</p>}
                 {p.faithIntegration && <p class="fact text">{p.faithIntegration}</p>}
               </div>
             )}
             {p.languages.length > 0 && (
-              <div><h2 class="fact-label">Languages</h2><p class="fact">{p.languages.map((t) => t.label).join(' · ')}</p></div>
+              <div><h2 class="fact-label">Languages</h2><p class="fact">{asList(p.languages.map((t) => t.label))}</p></div>
             )}
             {p.yearsInPractice !== null && (
               <div><h2 class="fact-label">Experience</h2><p class="fact">{`${p.yearsInPractice} ${p.yearsInPractice === 1 ? 'year' : 'years'}`}</p></div>
@@ -186,7 +195,7 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
           <section aria-labelledby="reviews" class="reviews">
             <h2 id="reviews">Reviews</h2>
             {practice.reviews.averageRating !== null && (
-              <p class="text muted">{`${practice.reviews.averageRating} out of 5 · ${practice.reviews.count} ${practice.reviews.count === 1 ? 'review' : 'reviews'}`}</p>
+              <p class="text muted">{`${practice.reviews.averageRating} out of 5 from ${practice.reviews.count} ${practice.reviews.count === 1 ? 'review' : 'reviews'}`}</p>
             )}
             <ul class="review-list">
               {practice.reviews.reviews.map((r) => (
@@ -206,7 +215,7 @@ const showFees = Boolean(p.feeRangeText) || (layout === 'split' && action !== nu
           {showFees && (
             <section aria-labelledby="fees">
               <h2 id="fees">Sessions and fees</h2>
-              {modes && <p class="text muted">{modes}</p>}
+              {modes && <p class="text muted">{`I work ${modes}.`}</p>}
               {p.feeRangeText && <p class="text">{p.feeRangeText}</p>}
               {action && <p class="actions"><a class="btn wide" href={action.href} rel={action.external ? 'noopener nofollow' : undefined} {...(action.local ? { [PRACTICE_LOCAL_ATTR]: '' } : {})}>{action.label}</a></p>}
             </section>

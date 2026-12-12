@@ -49,34 +49,28 @@ describe('SampleProfileCard carousel', () => {
 });
 
 describe('sample carousel styles', () => {
-  it('pauses on hover and keyboard focus', () => {
-    expect(css).toContain('.sample-carousel:hover');
-    expect(css).toContain('.sample-carousel:focus-within');
-    expect(css).toContain('animation-play-state:paused');
+  it('starts on the first profile and never moves on its own', () => {
+    expect(component).toContain('checked={i === 0}');
+    expect(css).not.toMatch(/@keyframes sample-/);
+    expect(css).not.toMatch(/\.sample-carousel[^{]*\{[^}]*animation:/);
   });
 
-  it('turns the motion off under prefers-reduced-motion', () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[\s\S]*\.sample-carousel>\.mock-card/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[\s\S]*animation:none/);
-  });
-
-  it('shows arrows only once a profile is chosen, since the fade has no current card', () => {
-    expect(css).not.toContain(':not(:has(.carousel-radio:checked)) .carousel-controls-state');
+  it('turns transitions off under prefers-reduced-motion', () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[\s\S]*\.sample-carousel>\.mock-card[^{]*\{transition:none\}/);
   });
 
   it('hides the cards not on show from screen readers, not only from sight', () => {
     expect(component).not.toMatch(/class="mock-card"[^>]*aria-hidden/);
     expect(css).toMatch(/\.sample-carousel>\.mock-card\{[^}]*visibility:hidden/);
-    expect(css).toContain('#car-slide-0{opacity:1;visibility:visible}');
-  });
-
-  it('shows the first card in full at load, so contrast holds before any fade', () => {
-    expect(css).toMatch(/@keyframes sample-fade\{0%,22%\{opacity:1/);
-    expect(css).toContain('.mock-card:nth-of-type(2){animation-delay:-15s}');
   });
 
   it('shows the chosen card when a radio is checked', () => {
     expect(css).toContain('.sample-carousel:has(#sample-slide-0:checked)>#car-slide-0');
     expect(css).toContain('.sample-carousel:has(#sample-slide-3:checked)>#car-slide-3');
+  });
+
+  it('gives dots and arrows a 44px tap target', () => {
+    expect(css).toMatch(/\.carousel-dot\{width:44px;height:44px/);
+    expect(css).toMatch(/\.carousel-arrow\{[^}]*width:44px;height:44px/);
   });
 });

@@ -20,14 +20,16 @@ interface Props {
   fullNav?: boolean;
   /** A Desk page (the Desk home): the Desk nav, and the logo goes to the Desk home. */
   desk?: boolean;
+  /** Share image (absolute URL); Base falls back to the profiles card. */
+  image?: string;
 }
-const { title, description, canonical, noindex = false, theme = 'calm', fullNav = false, desk = false } = Astro.props;
+const { title, description, canonical, noindex = false, theme = 'calm', fullNav = false, desk = false, image } = Astro.props;
 const config = loadConfig();
 const links = siteLinks(Astro.url, config);
 // Both homes are served on both domains; the logo and nav keep to the one the visitor is on.
 const home = desk ? links.deskHome : links.profilesHome;
 ---
-<Base title={title} description={description} canonical={canonical} noindex={noindex} theme={theme}>
+<Base title={title} description={description} canonical={canonical} noindex={noindex} theme={theme} image={image}>
   <div class="site">
     <header class="site-top">
       <div class="site-top-inner">
