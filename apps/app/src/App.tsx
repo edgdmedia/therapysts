@@ -50,6 +50,7 @@ const PublicReviewFormPage = lazy(() => import('./pages/public/PublicReviewFormP
 // copy of the text to drift from.
 const BookingConfirmedPage = lazy(() => import('./pages/public/BookingConfirmedPage').then((m) => ({ default: m.BookingConfirmedPage })));
 const InactivePracticePage = lazy(() => import('./pages/public/InactivePracticePage').then((m) => ({ default: m.InactivePracticePage })));
+const DownloadPage = lazy(() => import('./pages/public/DownloadPage').then((m) => ({ default: m.DownloadPage })));
 const PayBookingPage = lazy(() => import('./pages/public/PayBookingPage').then((m) => ({ default: m.PayBookingPage })));
 const NotificationsPage = lazy(() => import('./pages/practice/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const SubmissionsPage = lazy(() => import('./pages/practice/SubmissionsPage').then((m) => ({ default: m.SubmissionsPage })));
@@ -396,7 +397,8 @@ function AppLayout() {
     location.pathname === '/forgot-password' ||
     location.pathname.startsWith('/reset-password') ||
     location.pathname.startsWith('/own-booking/') ||
-    location.pathname === '/verify-email';
+    location.pathname === '/verify-email' ||
+    location.pathname === '/download';
 
   if (isFullscreen) {
     return (
@@ -410,6 +412,8 @@ function AppLayout() {
             <Route path="/booking/confirmed" element={<BookingConfirmedPage />} />
             <Route path="/pay/:bookingId" element={<PayBookingPage />} />
             <Route path="/booking/inactive" element={<InactivePracticePage />} />
+            {/* The desktop app's installers; signed in or not. */}
+            <Route path="/download" element={<DownloadPage />} />
             <Route path="/assessment/:token" element={<AssessmentPage />} />
 
             <Route path="/privacy" element={<ExternalRedirect to={LEGAL_URLS.privacy} />} />
