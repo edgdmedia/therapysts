@@ -1,5 +1,6 @@
 ---
 import SitePage from './SitePage.astro';
+import HeroHeadline from './HeroHeadline.astro';
 import HeroPhoto from './HeroPhoto.astro';
 import SampleProfileCard from './SampleProfileCard.astro';
 import Check from './Check.astro';
@@ -38,13 +39,18 @@ const shows = PROFILES_SHOWS;
       <section class="home-hero" aria-labelledby="hero-title">
         <HeroPhoto name="profiles-hero" alt="A therapist taking notes while she listens to a client in a bright living room" />
         <div class="home-hero-copy">
-          <h1 id="hero-title">One link that says who you are and <em class="hl">how you work.</em></h1>
-          <p class="lead">Your training, your approach and how to reach you, on one free page clients can find and trust.</p>
-          <p class="cta-row">
-            <a class="btn btn-lg" href={links.profiles('/join')}>Create your free profile</a>
-            <a class="btn btn-lg btn-glass" href="#desk">Taking bookings? <span aria-hidden="true">→</span></a>
-          </p>
-          <p class="hero-note">Your address will be {address}/yourname</p>
+          <HeroHeadline id="hero-title" lines={[
+            { text: 'One link that says who you are and', hl: 'how you work.' },
+            { text: 'A professional profile clients can find and', hl: 'trust.' },
+            { text: 'Share it anywhere you meet clients.', hl: 'Free, forever.' },
+          ]}>
+            <p class="lead">Your training, your approach and how to reach you, on one free page clients can find and trust.</p>
+            <p class="cta-row">
+              <a class="btn btn-lg" href={links.profiles('/join')}>Create your free profile</a>
+              <a class="btn btn-lg btn-glass" href="#desk">Taking bookings? <span aria-hidden="true">→</span></a>
+            </p>
+            <p class="hero-note">Your address will be {address}/yourname</p>
+          </HeroHeadline>
         </div>
       </section>
     </div>
