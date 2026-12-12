@@ -1,6 +1,5 @@
 ---
 import SitePage from './SitePage.astro';
-import HeroHeadline from './HeroHeadline.astro';
 import HeroPhoto from './HeroPhoto.astro';
 import SampleProfileCard from './SampleProfileCard.astro';
 import Check from './Check.astro';
@@ -16,7 +15,7 @@ import {
   planHighlights,
   type Plan,
 } from '../lib/plans';
-import { DESK_FEATURES, DESK_TRUST } from '../lib/home';
+import { DESK_FEATURES, DESK_FEATURE_GROUPS, DESK_TRUST } from '../lib/home';
 
 /*
  * The Desk's home, served on the app's own domain (the app Worker hands its
@@ -55,13 +54,14 @@ const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
 const sample = { name: 'Dr. Folake Adeyemi', handle: 'folake' };
 const initials = sample.name.replace(/^Dr\.\s*/, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2);
 
-const features = DESK_FEATURES;
+const featureGroups = DESK_FEATURE_GROUPS.map((g) => ({ g, items: DESK_FEATURES.filter((f) => f.g === g) }));
 const trust = DESK_TRUST;
 ---
 <SitePage
   title="Therapysts Desk · Practice software for therapists"
   description="Get booked, get paid, and run your practice in one place: online booking, payments in naira, video sessions and client records. It starts with a free professional profile."
   canonical={`${config.appOrigin}/`}
+  image={`${config.publicOrigin}/og/desk.png`}
   fullNav
   desk
 >
@@ -70,18 +70,12 @@ const trust = DESK_TRUST;
     <section class="home-hero" aria-labelledby="hero-title">
       <HeroPhoto name="desk-hero" alt="A therapist at his desk, talking to a client on a video call" />
       <div class="home-hero-copy">
-        <p class="route-chip" aria-hidden="true"><span>Booked</span><span class="route-arrow">→</span><span>Paid</span><span class="route-arrow">→</span><span>Seen</span></p>
-        <HeroHeadline id="hero-title" lines={[
-          { text: 'Get booked, get paid, and run your practice', hl: 'in one place.' },
-          { text: 'Online booking, with payments', hl: 'in naira.' },
-          { text: 'Video sessions and client records,', hl: 'kept together.' },
-        ]}>
-          <p class="lead">Booking, payments in naira, video sessions and client records. Free for 14 days, no card needed.</p>
-          <p class="cta-row">
-            <a class="btn btn-lg btn-sand" href={links.app('/signup')}>Try free for 14 days</a>
-            <a class="btn btn-lg btn-glass" href="#pricing">See pricing <span aria-hidden="true">→</span></a>
-          </p>
-        </HeroHeadline>
+        <h1 id="hero-title">Clients book and pay you online, with your records <em class="hl">in one place.</em></h1>
+        <p class="lead">Booking, payments in naira, video sessions and client records. Free for 14 days, no card needed.</p>
+        <p class="cta-row">
+          <a class="btn btn-lg" href={links.app('/signup')}>Try free for 14 days</a>
+          <a class="btn btn-lg btn-glass" href="#pricing">See pricing <span aria-hidden="true">→</span></a>
+        </p>
       </div>
     </section>
     </div>
@@ -97,7 +91,6 @@ const trust = DESK_TRUST;
       <div class="band-inner">
         <div class="section-head">
           <div class="section-title">
-            <p class="eyebrow">Everything your practice runs on</p>
             <h2 id="features-title">One calm place for the work around your sessions, so you can spend your time with clients.</h2>
           </div>
           <div class="home-hero-art dash-art" aria-hidden="true">
@@ -108,8 +101,8 @@ const trust = DESK_TRUST;
               </span>
               <span class="hero-dash-main">
                 <span class="hero-kicker">Sessions today</span>
-                <span class="hero-row"><b>Adaeze Okonkwo</b><i>10:00 · Video</i></span>
-                <span class="hero-row"><b>Ibrahim Sani</b><i>13:30 · In person</i></span>
+                <span class="hero-row"><b>Adaeze Okonkwo</b><i>10:00, video</i></span>
+                <span class="hero-row"><b>Ibrahim Sani</b><i>13:30, in person</i></span>
                 <span class="hero-paid"><span class="hero-kicker">Paid this month</span><b>{naira(SESSION_FEE * 2)}</b></span>
               </span>
             </div>
@@ -119,27 +112,29 @@ const trust = DESK_TRUST;
             </div>
           </div>
         </div>
-        <ol class="feature-grid feature-grid-2">
-          {features.map((f, i) => (
-            <li>
-              <span class="feature-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-              <h3>{f.t}</h3>
-              <p class="muted">{f.d}</p>
-            </li>
+        <div class="feature-groups">
+          {featureGroups.map(({ g, items }) => (
+            <div class="feature-group">
+              <h3>{g}</h3>
+              <ul>
+                {items.map((f) => (
+                  <li><b>{f.t}</b><p>{f.d}</p></li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
 
     <section id="google-calendar" class="band" aria-labelledby="gcal-title">
       <div class="band-inner">
-        <div class="section-title">
-          <p class="eyebrow">Optional · for therapists</p>
-          <h2 id="gcal-title">How Therapysts Desk uses Google Calendar</h2>
-        </div>
+        <div class="prose">
+        <h2 id="gcal-title">How Therapysts Desk uses Google Calendar</h2>
         <p class="lead">Therapysts Desk is practice software for therapists: clients book and pay for sessions online, and the therapist keeps their schedule, video sessions and client records in one place.</p>
         <p>A therapist can choose to connect their Google Calendar. Therapysts Desk then asks Google for one permission, to manage calendar events, and uses it only to add each booking made through Therapysts Desk to that therapist's own calendar (with a Google Meet link if they choose Meet), keep it up to date when the booking moves or is cancelled, and remove it when it ends. We never read, store or share any other event, and never use calendar data for advertising or to train AI. The therapist can disconnect at any time in My profile.</p>
-        <p><a href={`${config.publicOrigin}/privacy#google-user-data`}>Read how we handle Google user data in our privacy policy</a></p>
+        <p>Connecting it is optional. <a href={`${config.publicOrigin}/privacy#google-user-data`}>Read how we handle Google user data in our privacy policy</a></p>
+        </div>
       </div>
     </section>
 
@@ -148,9 +143,8 @@ const trust = DESK_TRUST;
         <SampleProfileCard />
       </div>
       <div class="home-profile-copy">
-        <p class="eyebrow">Included · free · on {address}</p>
         <h2 id="profile-title">Get found with a professional profile</h2>
-        <p class="lead">One link that tells clients who you are, your training and how you work. Send it instead of an Instagram page. When you switch on booking, clients book and pay from the same page.</p>
+        <p class="lead">Every plan includes a free profile on {address}. One link that tells clients who you are, your training and how you work. Send it instead of an Instagram page. When you switch on booking, clients book and pay from the same page.</p>
         <ol class="steps">
           <li><span class="step-n" aria-hidden="true">1</span><span><b>Pick a template</b> for your kind of practice, with prompts for every section.</span></li>
           <li><span class="step-n" aria-hidden="true">2</span><span><b>Make it look like you</b> with a layout and colour palette.</span></li>
@@ -165,7 +159,6 @@ const trust = DESK_TRUST;
       <div class="band-inner">
         <div class="section-head">
           <div class="section-title">
-            <p class="eyebrow">Pricing</p>
             <h2 id="pricing-title">Your profile is free. Desk starts at Starter.</h2>
           </div>
           <p class="lead">{lowestFree ? `No commission on payments from ${lowestFree.name} up.` : 'Paid plans when the practice grows.'} <a href="#compare">Compare plans</a></p>
@@ -174,7 +167,6 @@ const trust = DESK_TRUST;
           <ul class="plans">
             {plans.map((p, i) => (
               <li class={`plan${p.tier === lowestFree?.tier ? ' plan-popular' : ''}`}>
-                {p.tier === lowestFree?.tier && <span class="plan-flag">No commission</span>}
                 <h3>{p.name}</h3>
                 <p class="plan-price"><span>{p.monthlyPrice}</span> <span class="muted">{p.monthlyKobo ? '/ month' : 'forever'}</span></p>
                 <p class="plan-blurb">{PLAN_BLURBS[p.tier]}</p>
@@ -230,12 +222,11 @@ const trust = DESK_TRUST;
     <div class="close-frame">
       <section class="home-close" aria-labelledby="close-title">
         <div class="home-close-copy">
-          <p class="eyebrow">Start with your profile</p>
-          <h2 id="close-title">Your practice, in <span class="hl">one calm place.</span></h2>
+          <h2 id="close-title">Your practice, in <em class="hl">one calm place.</em></h2>
           <p class="lead">Start free today. Switch on booking whenever you're ready.</p>
         </div>
         <p class="cta-row">
-          <a class="btn btn-lg btn-sand" href={links.app('/signup')}>Start free</a>
+          <a class="btn btn-lg" href={links.app('/signup')}>Start free</a>
           <a class="btn btn-lg btn-glass" href={links.profilesHome}>See free profiles <span aria-hidden="true">→</span></a>
         </p>
       </section>

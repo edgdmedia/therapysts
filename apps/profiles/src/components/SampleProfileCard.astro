@@ -3,11 +3,10 @@
  * The sample profiles shown on the home. Only the card on show is visible to
  * screen readers: the others are visibility:hidden (profile.css).
  *
- * ITEM 3 — the four cards fade from one to the next in CSS (profile.css,
- * .sample-carousel). Dots and arrows are labels for hidden radio inputs, so a
- * visitor can choose a profile without any JavaScript shipping with the site
- * (§4.3). The fade pauses on hover and keyboard focus and is off under
- * prefers-reduced-motion; a chosen radio stops it and shows that card.
+ * ITEM 3: the first card shows at load and nothing moves on its own
+ * (profile.css, .sample-carousel). Dots and arrows are labels for hidden radio
+ * inputs, so a visitor can switch profile without any JavaScript shipping with
+ * the site (§4.3).
  */
 import { SAMPLE_PROFILES } from '../lib/sampleProfiles';
 const PROFILES = SAMPLE_PROFILES;
@@ -21,6 +20,7 @@ const last = PROFILES.length - 1;
       name="sample-slide"
       id={`sample-slide-${i}`}
       aria-label={`Show profile ${i + 1}: ${p.name}`}
+      checked={i === 0}
     />
   ))}
 
@@ -36,7 +36,7 @@ const last = PROFILES.length - 1;
         <span class="mock-avatar">{p.initials}</span>
       )}
       <span class="mock-name">{p.name}</span>
-      <span class="mock-kind">{p.kind} · {p.city}</span>
+      <span class="mock-kind">{p.kind} in {p.city}</span>
       <span class="mock-line">{p.line}</span>
       <span class="mock-chips">{p.chips.map((c) => <span>{c}</span>)}</span>
       <span class="mock-btn">Book a session</span>
@@ -54,7 +54,7 @@ const last = PROFILES.length - 1;
     and arrows name themselves with sr-only text.
     One prev/next pair per card, because CSS cannot know which card is current:
     only the pair for the checked radio is shown, so each arrow points at the
-    right neighbour. Before a choice there are none; the dots start it.
+    right neighbour.
   */}
   <div class="carousel-controls">
     {PROFILES.map((_, i) => (
