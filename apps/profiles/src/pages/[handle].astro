@@ -49,6 +49,7 @@ const claimable = result.kind === 'missing' && isHandle(requested.toLowerCase())
     theme={profile.themeKey === 'custom' && normaliseHex(profile.brandColor) ? 'custom' : profileTheme(profile.themeKey).key}
     brandColor={profile.themeKey === 'custom' ? normaliseHex(profile.brandColor) : null}
     image={profile.previewImageUrl ?? profile.photoUrl}
+    ogType="profile"
     jsonLd={personJsonLd(profile, canonical!)}
   >
     <ProfileView profile={profile} config={config} practice={practice ? { reviews: reviews! } : undefined} />
