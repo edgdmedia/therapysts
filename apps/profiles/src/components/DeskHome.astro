@@ -1,5 +1,6 @@
 ---
 import SitePage from './SitePage.astro';
+import HeroHeadline from './HeroHeadline.astro';
 import HeroPhoto from './HeroPhoto.astro';
 import SampleProfileCard from './SampleProfileCard.astro';
 import Check from './Check.astro';
@@ -70,12 +71,17 @@ const trust = DESK_TRUST;
     <section class="home-hero" aria-labelledby="hero-title">
       <HeroPhoto name="desk-hero" alt="A therapist at his desk, talking to a client on a video call" />
       <div class="home-hero-copy">
-        <h1 id="hero-title">Clients book and pay you online, with your records <em class="hl">in one place.</em></h1>
-        <p class="lead">Booking, payments in naira, video sessions and client records. Free for 14 days, no card needed.</p>
-        <p class="cta-row">
-          <a class="btn btn-lg" href={links.app('/signup')}>Try free for 14 days</a>
-          <a class="btn btn-lg btn-glass" href="#pricing">See pricing <span aria-hidden="true">→</span></a>
-        </p>
+        <HeroHeadline id="hero-title" lines={[
+          { text: 'Clients book and pay you online, with your records', hl: 'in one place.' },
+          { text: 'Online booking, with payments', hl: 'in naira.' },
+          { text: 'Video sessions and client records,', hl: 'kept together.' },
+        ]}>
+          <p class="lead">Booking, payments in naira, video sessions and client records. Free for 14 days, no card needed.</p>
+          <p class="cta-row">
+            <a class="btn btn-lg" href={links.app('/signup')}>Try free for 14 days</a>
+            <a class="btn btn-lg btn-glass" href="#pricing">See pricing <span aria-hidden="true">→</span></a>
+          </p>
+        </HeroHeadline>
       </div>
     </section>
     </div>
