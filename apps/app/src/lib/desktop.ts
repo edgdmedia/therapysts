@@ -8,8 +8,9 @@ export const DESKTOP_DOWNLOAD_PAGE = '/download';
 
 /**
  * shortcut: the Mac app is signed ad hoc until the release has an Apple
- * Developer ID (the APPLE_* secrets in release.yml), and macOS refuses to open
- * it. Set true once a release is notarized; until then Macs are not offered it.
+ * Developer ID (the APPLE_* secrets in release.yml), so macOS blocks its first
+ * opening until the person clicks Open Anyway. Set true once a release is
+ * notarized; the download page then drops its first-opening steps.
  */
 export const MAC_APP_SIGNED = false;
 
@@ -37,8 +38,7 @@ export function desktopPlatform(): DesktopPlatform | null {
 
 /** Whether to offer the desktop app on this computer at all. */
 export function desktopOffered(): boolean {
-  const platform = desktopPlatform();
-  return platform !== null && (platform !== 'mac' || MAC_APP_SIGNED);
+  return desktopPlatform() !== null;
 }
 
 /** A computer's browser (not a phone or tablet), where the desktop app can be offered. */

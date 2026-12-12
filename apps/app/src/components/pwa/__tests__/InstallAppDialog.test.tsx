@@ -78,11 +78,11 @@ describe('InstallAppDialog', () => {
     expect(screen.queryByRole('link', { name: /desktop app/ })).toBeNull();
   });
 
-  it('Macs are not offered the desktop app until it is signed by Apple', async () => {
+  it('Macs are offered the desktop app too (the download page explains the first opening)', async () => {
     const { InstallAppDialog } = await load();
     setUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36');
     renderWithApp(<InstallAppDialog appName="Therapysts Desk" offerDesktop onClose={() => {}} />);
-    expect(screen.queryByRole('link', { name: /desktop app/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Download the desktop app' })).toBeTruthy();
   });
 
   it('inside the desktop app, the Desk counts as installed', async () => {

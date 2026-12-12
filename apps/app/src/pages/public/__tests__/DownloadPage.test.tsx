@@ -19,29 +19,33 @@ afterEach(() => {
 });
 
 describe('DownloadPage', () => {
-  it('Windows: the Windows installer first, Linux under Other computers, no Mac yet', () => {
+  it('Windows: the Windows installer first, Mac and Linux under Other computers', () => {
     setUA(WINDOWS);
     renderWithApp(<DownloadPage />);
     const mine = screen.getByRole('region', { name: 'For your Windows' });
     expect(within(mine).getByRole('link', { name: /Download for Windows/ }).getAttribute('href')).toBe(`${LATEST}Therapysts-Desk-windows.exe`);
     const others = screen.getByRole('region', { name: 'Other computers' });
     expect(within(others).getByRole('link', { name: /Linux \(AppImage\)/ }).getAttribute('href')).toBe(`${LATEST}Therapysts-Desk-linux.AppImage`);
-    expect(screen.queryByRole('link', { name: /Download for Mac/ })).toBeNull();
+    expect(within(others).getByRole('link', { name: /Mac \(Apple chip\)/ })).toBeTruthy();
+    // The first-opening steps are for Mac visitors only.
+    expect(screen.queryByRole('region', { name: 'Opening it the first time' })).toBeNull();
   });
 
-  it('Mac: says the Mac app is coming and how to install from the browser meanwhile', () => {
+  it('Mac: both Mac installers, Apple chip first, and the one-time Open Anyway steps', () => {
     setUA(MAC);
     renderWithApp(<DownloadPage />);
-    expect(screen.getByRole('heading', { name: 'The Mac app is coming soon' })).toBeTruthy();
-    expect(screen.getByText(/Add to Dock/)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Download for Mac/ })).toBeNull();
-    expect(screen.getByRole('link', { name: /Download for Windows/ })).toBeTruthy();
+    const mine = screen.getByRole('region', { name: 'For your Mac' });
+    const links = within(mine).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([`${LATEST}Therapysts-Desk-mac-apple-chip.dmg`, `${LATEST}Therapysts-Desk-mac-intel.dmg`]);
+    const steps = screen.getByRole('region', { name: 'Opening it the first time' });
+    expect(within(steps).getByText('Open Anyway')).toBeTruthy();
+    expect(within(steps).getByText('Privacy & Security')).toBeTruthy();
   });
 
   it('a phone gets every installer to choose from', () => {
     setUA('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1');
     renderWithApp(<DownloadPage />);
     expect(screen.getByRole('heading', { name: 'Choose your computer' })).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: /Download for/ })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: /Download for/ })).toHaveLength(5);
   });
 });

@@ -20,10 +20,8 @@ const LINUX: Installer[] = [
 
 const NAMES: Record<DesktopPlatform, string> = { mac: 'Mac', windows: 'Windows', linux: 'Linux' };
 
-/** Each platform's installers; the Mac's only once the app is signed by Apple (desktop.ts). */
 function installersFor(platform: DesktopPlatform): Installer[] {
-  if (platform === 'mac') return MAC_APP_SIGNED ? MAC : [];
-  return platform === 'windows' ? WINDOWS : LINUX;
+  return platform === 'mac' ? MAC : platform === 'windows' ? WINDOWS : LINUX;
 }
 
 function InstallerLink({ installer, primary }: { installer: Installer; primary?: boolean }) {
@@ -51,7 +49,8 @@ export function DownloadPage() {
   const platform = desktopPlatform();
   const mine = platform ? installersFor(platform) : [];
   const others = (['mac', 'windows', 'linux'] as const).filter((p) => p !== platform).flatMap(installersFor);
-  const macWaiting = platform === 'mac' && !MAC_APP_SIGNED;
+  // Until Apple notarizes the app, macOS blocks the first opening (desktop.ts).
+  const macSteps = platform === 'mac' && !MAC_APP_SIGNED;
 
   return (
     <main className="min-h-screen bg-[var(--desk-surface-muted)] text-[var(--desk-text)] font-outfit flex items-center justify-center p-6">
@@ -74,25 +73,31 @@ export function DownloadPage() {
           </section>
         ) : null}
 
-        {macWaiting ? (
-          <section className="rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] p-4 space-y-2 text-[13.5px] text-[var(--desk-text-body)]">
-            <h2 className="text-[14px] font-bold text-[var(--desk-text)]">The Mac app is coming soon</h2>
-            <p>Until then, install the Desk from your browser. It opens in its own window and sends notifications too:</p>
-            <ul className="list-disc pl-5 space-y-1">
+        {macSteps ? (
+          <section aria-label="Opening it the first time" className="rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] p-4 space-y-2 text-[13.5px] text-[var(--desk-text-body)]">
+            <h2 className="text-[14px] font-bold text-[var(--desk-text)]">Opening it the first time</h2>
+            <p>
+              Apple has not finished checking the Mac app yet, so the first time you open it your Mac says it
+              could not verify it. This happens once:
+            </p>
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Open the download and drag Therapysts Desk into Applications, then open it. Click Done on the warning.</li>
               <li>
-                <strong>Safari:</strong> open the Desk, then choose File, then Add to Dock.
+                Open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>. Scroll down and click{' '}
+                <strong>Open Anyway</strong> next to Therapysts Desk.
               </li>
-              <li>
-                <strong>Chrome or Edge:</strong> open the Desk and click the install icon at the right of the address bar.
-              </li>
-            </ul>
+              <li>Confirm with your Mac password. From then on it opens like any other app.</li>
+            </ol>
+            <p className="text-[12.5px] text-[var(--desk-text-muted)]">
+              On macOS 14 or earlier you can instead right-click the app in Applications and choose Open.
+            </p>
           </section>
         ) : null}
 
         {others.length ? (
           <section aria-label="Other computers" className="space-y-2">
             <h2 className="text-[12px] font-black tracking-[0.12em] uppercase text-[var(--desk-text-subtle)]">
-              {mine.length || macWaiting ? 'Other computers' : 'Choose your computer'}
+              {mine.length ? 'Other computers' : 'Choose your computer'}
             </h2>
             {others.map((installer) => (
               <InstallerLink key={installer.href} installer={installer} />
