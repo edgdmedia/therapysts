@@ -24,6 +24,13 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+## [1.3.2] - 2026-12-12
+
+### Improved
+
+- The desktop app has its own download page. It shows the right download for your computer first, with the others listed below. This replaces the old developer page with a long list of files.
+- On a Mac, the download page now explains the extra step needed the first time you open the app, until Apple has finished checking it: click Open Anyway in System Settings, under Privacy & Security.
+
 ## [1.3.1] - 2026-12-11
 
 ### Fixed

@@ -119,3 +119,19 @@ jobs:
           releaseName: v${{ needs.release.outputs.version }}
           uploadUpdaterJson: true
           args: ${{ matrix.args }}
+
+  # Fixed-name copies of the installers, so the app's /download page links
+  # straight to the newest one. Runs even if one platform's build failed.
+  installers:
+    needs: [release, desktop]
+    if: always() && needs.release.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload fixed-name copies of the installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/desktop-installers.sh "v${{ needs.release.outputs.version }}"

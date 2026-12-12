@@ -67,15 +67,22 @@ describe('InstallAppDialog', () => {
     const { InstallAppDialog } = await load();
     setUA('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36');
     const { unmount } = renderWithApp(<InstallAppDialog appName="Therapysts Desk" offerDesktop onClose={() => {}} />);
-    const link = screen.getByRole('link', { name: 'Download for Mac, Windows or Linux' });
-    expect(link.getAttribute('href')).toBe('https://github.com/edgdmedia/therapysts/releases/latest');
+    const link = screen.getByRole('link', { name: 'Download the desktop app' });
+    expect(link.getAttribute('href')).toBe('/download');
     unmount();
     renderWithApp(<InstallAppDialog appName="Smith Therapy" onClose={() => {}} />);
-    expect(screen.queryByRole('link', { name: /Download for Mac/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /desktop app/ })).toBeNull();
     cleanup();
     setUA('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36');
     renderWithApp(<InstallAppDialog appName="Therapysts Desk" offerDesktop onClose={() => {}} />);
-    expect(screen.queryByRole('link', { name: /Download for Mac/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /desktop app/ })).toBeNull();
+  });
+
+  it('Macs are offered the desktop app too (the download page explains the first opening)', async () => {
+    const { InstallAppDialog } = await load();
+    setUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36');
+    renderWithApp(<InstallAppDialog appName="Therapysts Desk" offerDesktop onClose={() => {}} />);
+    expect(screen.getByRole('link', { name: 'Download the desktop app' })).toBeTruthy();
   });
 
   it('inside the desktop app, the Desk counts as installed', async () => {
