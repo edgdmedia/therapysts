@@ -24,6 +24,8 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+## [1.3.2] - 2026-12-12
+
 ### Improved
 
 - The desktop app has its own download page. It shows the right download for your computer first, with the others listed below. This replaces the old developer page with a long list of files.
