@@ -23,15 +23,17 @@ Therapysts gives therapists and therapy practices in Nigeria everything they nee
 |---|---|
 | **therapysts.com** | Therapist profiles: what clients see and share. Also the pricing, privacy and terms pages. |
 | **therapysts.app** | The practice dashboard (Desk) and its information pages. |
-| **yourname.therapysts.app** | Each practice's own address: booking page (`/book`), client sign-in and the client portal. |
+| **yourname.therapysts.app** | Each practice's own address: booking page (`/book`), client sign-in and the client portal. For a solo therapist it opens their published profile. |
 | **Your own domain** | On Pro and Clinic, a practice can use its own web address (for example `book.mypractice.com`); booking and client sign-in work there too. |
+
+**Which link to share:** solo therapists share their profile, clinics share their practice. The dashboard shows the right one to copy. A connected domain is always the one to share.
 
 ## 3. Who it's for
 
 | | Who | Starts with |
 |---|---|---|
 | **Profile only** | A therapist who wants a professional presence and to be found, without taking bookings online yet | A public profile, its share kit, and a simple menu: My profile, Take bookings, Account, Subscription. Nothing else until they choose to take bookings. |
-| **Solo practice** | A therapist seeing their own clients | Profile, booking page, payments, schedule, clients, notes, forms, assessments and video. |
+| **Solo practice** | A therapist seeing their own clients | One page to edit and share, their profile, plus booking, payments, schedule, clients, notes, forms, assessments and video. |
 | **Clinic** | A practice with several therapists and front-desk staff | Everything a solo practice has, plus a team with roles, one schedule across therapists, and services any free therapist can take. |
 | **Therapist at several practices** | Someone with their own practice who also works at a clinic, or at several | One login. Switch between practices, or open **All practices** to see their own day, schedule and sessions everywhere at once. |
 
@@ -56,7 +58,9 @@ Professions a profile can be set up for: counsellor, psychotherapist, psychologi
 - Writing tips, including a strong warning against putting client details on the page.
 - Themes, layouts and colour palettes, previewed as they choose; their own brand colour on paid plans.
 - Their own address, `therapysts.com/theirname`; if they change it, the old one keeps redirecting.
+- Practice setup ends by asking them to publish, and asks only for what is still missing.
 - Publish or take the profile off the web at any time.
+- For a solo therapist, the published profile is also the front page of their practice address, so there is one page to keep up to date. They can keep a separate practice page instead.
 
 **Sharing (the share kit)**
 - Copy link and share to WhatsApp.
