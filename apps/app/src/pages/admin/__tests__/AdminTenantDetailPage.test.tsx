@@ -45,7 +45,7 @@ clients: 11,
 bookings: 22,
 services: 3,
 revenueKobo: 100000,
-staff: [{ id: 's1', name: 'Ada Obi', email: 'ada@calm.example', role: 'OWNER', status: 'active', avatarUrl: null }],
+staff: [{ id: 's1', name: 'Ada Obi', email: 'ada@calm.example', role: 'OWNER', status: 'active', avatarUrl: null, publicProfile: { handle: 'ada-obi', status: 'PUBLISHED' } }],
 recentClients: [{ id: 'c1', name: 'Bola A.', email: 'bola@example.com', status: 'active' }],
 recentBookings: [{ id: 'b1', client: 'Bola A.', service: 'Therapy', status: 'CONFIRMED', startsAt: '2026-12-07T09:00:00Z' }],
 ...over,
@@ -88,6 +88,7 @@ expect(screen.getByText('0800 000 0000')).toBeTruthy();
 expect(screen.getByText('Lagos, 12 Palm Avenue')).toBeTruthy();
 expect(screen.getByText(/Staff \(1\)/)).toBeTruthy();
 expect(screen.getByText('Ada Obi')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'therapysts.com/ada-obi' }).getAttribute('href')).toBe('https://therapysts.com/ada-obi');
 expect(screen.getByText(/Recent clients \(1\)/)).toBeTruthy();
 expect(screen.getAllByText('Bola A.').length).toBeGreaterThan(0);
 expect(screen.getByText(/Recent bookings \(1\)/)).toBeTruthy();

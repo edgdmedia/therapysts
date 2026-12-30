@@ -35,6 +35,7 @@ clients: 5,
 bookings: 9,
 services: 2,
 revenueKobo: 50000,
+publicProfiles: [{ handle: `${slug}-ada`, status: isActive ? 'PUBLISHED' : 'DRAFT' }],
 };
 }
 
@@ -72,12 +73,22 @@ expect(screen.getByRole('button', { name: 'Activate' })).toBeTruthy();
 it('narrows the list as you search by name or address', async () => {
 renderPage();
 await screen.findByRole('link', { name: /Calm Clinic/ });
-fireEvent.change(screen.getByPlaceholderText('Search practices…'), { target: { value: 'hope' } });
+fireEvent.change(screen.getByPlaceholderText('Search practices or profiles…'), { target: { value: 'hope' } });
 expect(screen.queryByRole('link', { name: /Calm Clinic/ })).toBeNull();
 expect(screen.getByRole('link', { name: /Hope Centre/ })).toBeTruthy();
-fireEvent.change(screen.getByPlaceholderText('Search practices…'), { target: { value: 'no such practice' } });
+fireEvent.change(screen.getByPlaceholderText('Search practices or profiles…'), { target: { value: 'no such practice' } });
 expect(await screen.findByText('No practices found')).toBeTruthy();
 expect(screen.getByText('Try a different search term.')).toBeTruthy();
+});
+
+it('shows profile addresses, links only live ones, and finds a practice by profile', async () => {
+  renderPage();
+  const live = await screen.findByRole('link', { name: 'therapysts.com/calm-ada' });
+  expect(live.getAttribute('href')).toBe('https://therapysts.com/calm-ada');
+  expect(screen.getByText('therapysts.com/hope-ada · Draft').closest('a')).toBeNull();
+  fireEvent.change(screen.getByPlaceholderText('Search practices or profiles…'), { target: { value: 'hope-ada' } });
+  expect(screen.queryByRole('link', { name: /Calm Clinic/ })).toBeNull();
+  expect(screen.getByRole('link', { name: /Hope Centre/ })).toBeTruthy();
 });
 
 it('pauses an active practice', async () => {
