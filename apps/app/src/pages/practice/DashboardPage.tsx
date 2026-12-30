@@ -4,6 +4,7 @@ import { Copy, Check, Link2, Calendar, FileText, Video, Globe, Palette, Sparkles
 import { Button, Page, PageHeader, Grid, MetricTile, SkeletonRows, Skeleton } from '@therapysts/ui';
 import { useAuth } from '../../context/AuthContext';
 import { PendingTransfersCard } from '../../components/payments/PendingTransfersCard';
+import { YourPageCard } from './profile/YourPageCard';
 import { ImageField } from '../../components/settings/ImageField';
 import { DashboardTour } from '../../components/onboarding/DashboardTour';
 import { api } from '../../utils/apiClient';
@@ -253,6 +254,7 @@ function PracticeToday(props: DashboardPageProps) {
       <div className="grid grid-cols-1 @min-[1200px]/page:grid-cols-[1fr_372px] gap-4 md:gap-5 items-start">
         {/* Left Column */}
         <div className="space-y-4 md:space-y-[20px]">
+          <YourPageCard />
           {['OWNER', 'ADMIN', 'RECEPTIONIST'].includes(String(authUser?.role ?? '')) ? <PendingTransfersCard color={primaryColor} /> : null}
           {complimentary && (() => {
             const days = Math.max(0, Math.ceil((new Date(complimentary.until).getTime() - Date.now()) / 86_400_000));
