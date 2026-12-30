@@ -7,10 +7,11 @@ const facts = { displayName: 'Dr Ada Obi', photoUrl: 'https://media.example/ada.
 function service({
   members = [{ profile: { role: 'OWNER', userId: 7n } }],
   useProfile = true,
-  look = null as { themeKey: string; brandColor: string | null } | null,
+  look = null as { themeKey: string; brandColor: string | null; status?: string; handle?: string } | null,
+  homePage = null as 'PROFILE' | 'PRACTICE' | null,
 } = {}) {
   const prisma: any = {
-    tenant: { findUnique: vi.fn(async () => ({ useProfileForPractice: useProfile })) },
+    tenant: { findUnique: vi.fn(async () => ({ id: 1n, slug: 'ada', isActive: true, homePage, useProfileForPractice: useProfile })) },
     consultTherapistProfile: { findMany: vi.fn(async () => members) },
     // The owner's profile look (§6.5): null for an owner with no profile.
     practitionerProfile: { findUnique: vi.fn(async ({ where }: any) => (where.userId === 7n ? look : null)) },
@@ -73,5 +74,24 @@ describe('the public practice info the booking pages read', () => {
     const info = await new TenantService(prisma, {} as any).getPublicTenantInfo('ada');
     expect(info.primaryColor).toBe('#56622A');
     expect(info.secondaryColor).toBe('#E3B341');
+  });
+});
+
+/* One page for solo therapists: once published, the profile is the only place these words are edited. */
+describe('when the published profile is the page', () => {
+  const live = { themeKey: 'warm', brandColor: null, status: 'PUBLISHED', handle: 'ada-obi' };
+  const filled = { welcomeTitle: 'Welcome', welcomeMessage: 'Old practice words', tagline: 'Old line', city: 'Abuja', logoUrl: 'https://x/logo.png' };
+  const fromProfile = { welcomeTitle: null, welcomeMessage: 'I help adults with anxiety.', tagline: 'Calm support', primaryColor: '#8A5A3C' };
+
+  it("uses the profile's words even where the practice has its own", async () => {
+    expect(await service({ look: live }).withSoloProfile(1n, filled)).toEqual(fromProfile);
+  });
+
+  it('does so even when "use my profile" was switched off', async () => {
+    expect(await service({ look: live, useProfile: false }).withSoloProfile(1n, filled)).toEqual(fromProfile);
+  });
+
+  it('leaves a separate practice page alone', async () => {
+    expect(await service({ look: live, homePage: 'PRACTICE' }).withSoloProfile(1n, filled)).toEqual({ primaryColor: '#8A5A3C' });
   });
 });

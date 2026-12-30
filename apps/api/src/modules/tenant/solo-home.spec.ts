@@ -166,3 +166,42 @@ describe("the owner's home page setting (§6.16 opt-out)", () => {
     expect(permissions).toEqual(['practice.owner']);
   });
 });
+
+/* One page for solo therapists: the brand endpoint says whether the profile is the page, and which link to share. */
+describe('the one page and the link to share', () => {
+  const PROFILE_LINK = { kind: 'PROFILE', handle: 'ada-obi' };
+  const PRACTICE_LINK = { kind: 'PRACTICE' };
+  const COLLEAGUE: Member = { profileId: 11n, tenantId: 1n, role: 'THERAPIST', status: 'active', userId: 8n };
+  const brand = async (tenant: Partial<Tenant> = {}, members = [OWNER], profile = PUBLISHED) => {
+    const { onePage, share } = (await world({ tenant: { ...SOLO, ...tenant }, members, profiles: [profile] }).service.getTenantBrand(1n)) as any;
+    return { onePage, share };
+  };
+
+  it('shares the profile once a solo owner publishes', async () => {
+    expect(await brand()).toEqual({ onePage: true, share: PROFILE_LINK });
+  });
+
+  it('shares the practice link while the profile is a draft', async () => {
+    expect(await brand({}, [OWNER], { ...PUBLISHED, status: 'DRAFT' })).toEqual({ onePage: false, share: PRACTICE_LINK });
+  });
+
+  it('shares the connected domain, still one page', async () => {
+    expect(await brand({ customDomain: 'book.ada.ng', customDomainStatus: 'ACTIVE' })).toEqual({ onePage: true, share: PRACTICE_LINK });
+  });
+
+  it('ignores a domain that is not verified yet', async () => {
+    expect(await brand({ customDomain: 'book.ada.ng', customDomainStatus: 'PENDING' })).toEqual({ onePage: true, share: PROFILE_LINK });
+  });
+
+  it('shares the practice page the owner chose to keep', async () => {
+    expect(await brand({ homePage: 'PRACTICE' })).toEqual({ onePage: false, share: PRACTICE_LINK });
+  });
+
+  it('shares the practice address for a clinic', async () => {
+    expect(await brand({}, [OWNER, COLLEAGUE])).toEqual({ onePage: false, share: PRACTICE_LINK });
+  });
+
+  it('goes back to one page when the second therapist leaves', async () => {
+    expect(await brand({}, [OWNER, { ...COLLEAGUE, status: 'inactive' }])).toEqual({ onePage: true, share: PROFILE_LINK });
+  });
+});
