@@ -54,6 +54,12 @@ describe('Brand settings', () => {
     expect((screen.getByRole('img', { name: 'Practice logo' }) as HTMLImageElement).src).toBe(saved.logoUrl);
   });
 
+  it("shows the link to share: a solo therapist's profile", async () => {
+    get.mockImplementation(async (url: string) => (url === '/v1/tenant/brand' ? { ...saved, share: { kind: 'PROFILE', handle: 'ada-obi' } } : []));
+    renderWithApp(<BrandSettingsPage />);
+    expect(((await screen.findByLabelText('Your link')) as HTMLInputElement).value).toBe('https://therapysts.com/ada-obi');
+  });
+
   it('saves new colours and a removed logo', async () => {
     renderWithApp(<BrandSettingsPage />);
     fireEvent.change(await screen.findByLabelText('Primary colour'), { target: { value: '#112233' } });

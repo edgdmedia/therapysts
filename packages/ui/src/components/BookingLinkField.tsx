@@ -7,9 +7,11 @@ export interface BookingLinkFieldProps {
   onCopy?: () => void;
   width?: string;
   className?: string;
+  /** What the link is, for screen readers. */
+  label?: string;
 }
 
-export function BookingLinkField({ url, onCopy, width = 'w-[238px]', className = '' }: BookingLinkFieldProps) {
+export function BookingLinkField({ url, onCopy, width = 'w-[238px]', className = '', label }: BookingLinkFieldProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -25,11 +27,13 @@ export function BookingLinkField({ url, onCopy, width = 'w-[238px]', className =
       <input
         type="text"
         readOnly
+        aria-label={label}
         value={url}
         className={`${width} bg-transparent text-[13px] font-medium text-[var(--desk-text-body)] select-all outline-none`}
       />
       <button
         type="button"
+        aria-label={copied ? 'Link copied' : 'Copy link'}
         onClick={handleCopy}
         className="h-[32px] w-[32px] bg-white rounded-[10px] shadow-[0_1px_2px_rgba(15,23,42,.08)] hover:bg-[var(--desk-border)] flex items-center justify-center transition-colors border border-[var(--desk-border)] shrink-0"
       >

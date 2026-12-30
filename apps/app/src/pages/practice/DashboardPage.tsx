@@ -6,7 +6,8 @@ import { useAuth } from '../../context/AuthContext';
 import { PendingTransfersCard } from '../../components/payments/PendingTransfersCard';
 import { ImageField } from '../../components/settings/ImageField';
 import { DashboardTour } from '../../components/onboarding/DashboardTour';
-import { api, practiceBookingUrl } from '../../utils/apiClient';
+import { api } from '../../utils/apiClient';
+import { shareLink, straightToBookingLink, type ShareableBrand } from '../../utils/shareLink';
 import {TIER_NAMES, type Tier} from '@therapysts/shared';
 import {useEntitlements} from '../../utils/entitlements';
 import { LapseNotice } from '../../components/billing/LapseNotice';
@@ -52,8 +53,7 @@ function PracticeToday(props: DashboardPageProps) {
   const [practiceActive, setPracticeActive] = useState(props.tenantStatus === 'ACTIVE');
   const primaryColor = props.primaryColor || '#0F3A53';
   const secondaryColor = props.secondaryColor || '#E3B341';
-  const [customDomain, setCustomDomain] = useState('');
-  const [customDomainStatus, setCustomDomainStatus] = useState<string | null>(null);
+  const [brand, setBrand] = useState<ShareableBrand>({});
   const [brandLogo, setBrandLogo] = useState<string | null>(null);
   const [complimentary, setComplimentary] = useState<{ tier: string; until: string } | null>(null);
   const plan = useEntitlements();
@@ -83,7 +83,8 @@ function PracticeToday(props: DashboardPageProps) {
     upcomingSessions: [],
   });
 
-  const bookingUrl = practiceBookingUrl(authUser?.tenantSlug, customDomain, customDomainStatus);
+  const linkOf = { ...brand, slug: authUser?.tenantSlug };
+  const myLink = shareLink(linkOf);
 
   // §6.17: the photo clients see lives on the therapist's profile (booking
   // page and the public profile). The account menu’s picture is updated with it,
@@ -101,7 +102,7 @@ function PracticeToday(props: DashboardPageProps) {
 
     async function loadDashboardMeta() {
       const [brandRes, profileRes, dashSummaryRes] = await Promise.allSettled([
-        api.get<{ customDomain?: string | null; customDomainStatus?: string | null; logoUrl?: string | null }>('/v1/tenant/brand'),
+        api.get<ShareableBrand & { logoUrl?: string | null }>('/v1/tenant/brand'),
         api.get<{ firstName?: string; lastName?: string; specialty?: string; avatarUrl?: string | null }>('/v1/consult/therapist/profile'),
         api.get<{
           revenueThisMonthNaira: number;
@@ -121,8 +122,7 @@ function PracticeToday(props: DashboardPageProps) {
       if (cancelled) return;
 
       if (brandRes.status === 'fulfilled') {
-        setCustomDomain(brandRes.value.customDomain || '');
-        setCustomDomainStatus(brandRes.value.customDomainStatus ?? null);
+        setBrand(brandRes.value);
         setBrandLogo(brandRes.value.logoUrl || null);
       }
 
@@ -174,7 +174,7 @@ function PracticeToday(props: DashboardPageProps) {
   }, [navigate]);
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(bookingUrl);
+    navigator.clipboard.writeText(myLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -227,7 +227,7 @@ function PracticeToday(props: DashboardPageProps) {
                 style={{ backgroundColor: primaryColor }}
               >
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                <span>{copied ? 'Link copied' : 'Copy booking link'}</span>
+                <span>{copied ? 'Link copied' : 'Copy your link'}</span>
               </button>
             </>
           }
@@ -237,10 +237,13 @@ function PracticeToday(props: DashboardPageProps) {
               <input
                 type="text"
                 readOnly
-                aria-label="Booking link"
-                value={bookingUrl}
+                aria-label="Your link"
+                value={myLink}
                 className="w-[238px] max-w-full min-w-0 bg-transparent text-[13px] font-medium text-[var(--desk-text-body)] select-all outline-none"
               />
+              <a href={straightToBookingLink(linkOf)} target="_blank" rel="noreferrer" className="shrink-0 text-[12px] font-semibold text-[var(--desk-text-muted)] underline">
+                Straight to booking
+              </a>
             </div>
           }
         />

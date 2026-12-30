@@ -3,6 +3,7 @@ import { renderWithApp, screen, cleanup } from '../../../../test/renderWithApp';
 import React from 'react';
 
 const apiGet = vi.fn();
+let brand: Record<string, unknown> = {};
 vi.mock('../../../../utils/apiClient', () => ({
   getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => apiGet(...a), post: vi.fn(), patch: vi.fn() },
@@ -15,8 +16,9 @@ const { SettingsDomainPage } = await import('../SettingsDomainPage');
 
 beforeEach(() => {
   apiGet.mockReset();
+  brand = { slug: 'edgdmedia' };
   apiGet.mockImplementation((path: string) => {
-    if (path === '/v1/tenant/brand') return Promise.resolve({ slug: 'edgdmedia' });
+    if (path === '/v1/tenant/brand') return Promise.resolve(brand);
     if (path === '/v1/tenant/brand/custom-domain') {
       return Promise.resolve({
         id: '1', hostname: 'consult.unclutter.com.ng', status: 'PENDING', error: null,
@@ -37,5 +39,11 @@ describe('the booking address tab', () => {
     expect(screen.getByRole('button', { name: /Save domain/i })).toBeTruthy();
     expect(screen.getAllByText('consult.unclutter.com.ng').length).toBeGreaterThan(0);
     expect(screen.getByText('Set')).toBeTruthy();
+  });
+
+  it("puts the link to share first: a solo therapist's profile", async () => {
+    brand = { slug: 'edgdmedia', share: { kind: 'PROFILE', handle: 'ada-obi' } };
+    renderWithApp(<SettingsDomainPage />);
+    expect(((await screen.findByLabelText('Your link')) as HTMLInputElement).value).toBe('https://therapysts.com/ada-obi');
   });
 });

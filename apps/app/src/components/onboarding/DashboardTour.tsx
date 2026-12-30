@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 
 /** The dashboard tour, in order. Anchors are found by their data-tour id. */
 export const DASHBOARD_TOUR_STEPS: TourStep[] = [
-  { anchor: 'booking-link', title: 'Your booking link', body: 'Share it with clients, or copy it here. This is where they book and pay.' },
+  { anchor: 'booking-link', title: 'Your link', body: 'Share it with clients, or copy it here. This is where they find you and book.' },
   { anchor: 'nav-sessions', title: 'Sessions', body: 'Every booking lands here. Open one to start the video call, take notes or mark it paid.' },
   { anchor: 'nav-clients', title: 'Clients', body: 'Each client’s history, forms and notes.' },
   { anchor: 'nav-settings', title: 'Settings', body: 'Availability, services, prices, your own domain — everything you configure lives here. Start with Availability: clients can only book times you’ve opened.' },

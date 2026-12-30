@@ -4,6 +4,7 @@ import { Card, Eyebrow, Page, PageHeader, BookingLinkField, useToast, ScaledPrev
 import { BookingWizardPage } from '../../public/booking/BookingWizardPage';
 import { BookingConfirmedPage } from '../../public/BookingConfirmedPage';
 import { api, practiceBookingUrl } from '../../../utils/apiClient';
+import { shareLink, type PracticeShare } from '../../../utils/shareLink';
 import { usePracticeBrand } from '../../../context/PracticeBrandContext';
 import { LogoField } from '../../../components/settings/LogoField';
 
@@ -17,6 +18,7 @@ type BrandRecord = {
   publicEmail?: string | null;
   primaryColor?: string;
   secondaryColor?: string;
+  share?: PracticeShare;
 };
 
 const fieldCls = 'w-full h-[44px] px-3.5 rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-[13px] font-medium text-[var(--desk-text)] outline-none';
@@ -36,6 +38,7 @@ export function BrandSettingsPage() {
   const [customDomain, setCustomDomain] = useState('');
   const [customDomainStatus, setCustomDomainStatus] = useState('PENDING');
   const [publicEmail, setPublicEmail] = useState('');
+  const [share, setShare] = useState<PracticeShare>();
   const [previewTab, setPreviewTab] = useState<'booking' | 'confirmed'>('booking');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -56,6 +59,7 @@ export function BrandSettingsPage() {
         setCustomDomain(brand.customDomain || '');
         setCustomDomainStatus(brand.customDomainStatus || 'PENDING');
         setPublicEmail(brand.publicEmail || '');
+        setShare(brand.share);
         if (brand.primaryColor) setPrimaryColor(brand.primaryColor);
         if (brand.secondaryColor) setSecondaryColor(brand.secondaryColor);
       } catch (err) {
@@ -96,7 +100,7 @@ export function BrandSettingsPage() {
         <PageHeader
           eyebrow="BRAND & BOOKING PAGE"
           title="How clients see your practice"
-          actions={slug ? <BookingLinkField url={bookingUrl} className="hidden md:flex" /> : undefined}
+          actions={slug ? <BookingLinkField label="Your link" url={shareLink({ slug, customDomain, customDomainStatus, share })} className="hidden md:flex" /> : undefined}
         />
       }
     >
