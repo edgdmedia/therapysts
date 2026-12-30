@@ -28,7 +28,7 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Somet
  * is recommended; it can only be chosen once the practice can take bookings,
  * and until then offers the set-up instead.
  */
-export function BookingChoice({ saveFirst }: { saveFirst?: () => Promise<boolean> } = {}) {
+export function BookingChoice({ saveFirst, onSaved }: { saveFirst?: () => Promise<boolean>; onSaved?: (mode: BookingMode) => void } = {}) {
   const toast = useToast();
   const name = useId();
   const { start, busy: starting } = useStartBookingSetup(saveFirst);
@@ -98,6 +98,7 @@ export function BookingChoice({ saveFirst }: { saveFirst?: () => Promise<boolean
       setInfo(next);
       setSlug(next.deskSlug ?? '');
       if (mode === 'DESK') setSavedPractice(next.practice?.profileId ?? null);
+      onSaved?.(next.mode);
       toast.success('Booking choice saved');
     } catch (err) {
       toast.error(errorText(err));

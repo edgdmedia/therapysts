@@ -4,9 +4,10 @@ import { AppearancePicker } from './AppearancePicker';
 import { WherePractise } from './WherePractise';
 import { BookingChoice } from './BookingChoice';
 import { BookingNudge } from './BookingNudge';
+import { BookOnPublish, useBookOnPublish } from './BookOnPublish';
 import { PhotoField } from './PhotoField';
 import { SocialLinksField } from './SocialLinksField';
-import { profilePath } from '../../../config/domains';
+import { TENANT_ROOT_DOMAIN, profilePath } from '../../../config/domains';
 import { ApiError } from '../../../utils/apiClient';
 import {useProfileEntitlements} from '../../../utils/entitlements';
 import {
@@ -303,6 +304,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState({ fields: false, terms: false, timeline: false });
+  const bookOnPublish = useBookOnPublish(profile?.status);
 
   const adopt = useCallback(
     (p: OwnProfile | null) => {
@@ -450,7 +452,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
 
   async function publish() {
     try {
-      const { profile: next, warnings } = await profileApi.publish();
+      const { profile: next, warnings } = await bookOnPublish.publish();
       adopt(next);
       await refreshChecklist();
       if (warnings.unchangedTemplateText.length) {
@@ -722,7 +724,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
         </Section>
 
         <Section id="fees" guidance={guidance('fees')} prompt={prompt('fees')}>
-          <BookingChoice saveFirst={saveFirst} />
+          <BookingChoice saveFirst={saveFirst} onSaved={bookOnPublish.onBookingSaved} />
           <WherePractise />
           {profile?.bookingMode === 'DESK' ? (
             <p className="m-0 text-[13px] text-[var(--desk-text-muted)]">
@@ -775,6 +777,16 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
                 ))}
               </ul>
             </div>
+          )}
+          {bookOnPublish.offered && (
+            <div className="mt-4">
+              <BookOnPublish state={bookOnPublish} />
+            </div>
+          )}
+          {profile.status !== 'PUBLISHED' && checklist?.becomesFrontPageOf && (
+            <p className="mt-4 text-[12px] text-[var(--desk-text-muted)]">
+              {`This will also become the front page of ${checklist.becomesFrontPageOf}.${TENANT_ROOT_DOMAIN}.`}
+            </p>
           )}
           <div className="mt-4 flex items-center gap-3">
             <span className="text-[12px] font-bold text-[var(--desk-text-body)]">
