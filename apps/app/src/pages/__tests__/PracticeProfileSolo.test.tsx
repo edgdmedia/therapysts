@@ -1,108 +1,119 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { cleanup, fireEvent, renderWithApp, screen, waitFor } from '../../test/renderWithApp';
 
-/* §6.17: a solo practice can use its owner's profile for its page. Only the network is stubbed. */
+/* One page for solo therapists: once the profile is the page, this screen holds only business details. Only the network is stubbed. */
 let brand: Record<string, unknown> = {};
 let own: Record<string, unknown> | null = null;
-const get = vi.fn(async (...a: unknown[]) => (a[0] === '/v1/practitioner-profile/me' ? own : brand));
-const patch = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({}));
+let refusal: Error | null = null;
+const get = vi.fn(async (url: string) => (url === '/v1/practitioner-profile/me' ? own : brand));
+const patch = vi.fn(async (url: string, body: Record<string, unknown>): Promise<unknown> => {
+  if (refusal) throw refusal;
+  // The API decides onePage from the choice and the published profile.
+  if (url === '/v1/tenant/home-page') brand = { ...brand, homePage: body.homePage, onePage: body.homePage === 'PROFILE' && own?.status === 'PUBLISHED' };
+  return {};
+});
 vi.mock('../../utils/apiClient', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../utils/apiClient')>();
-  return { ...real, api: { ...real.api, get: (...a: unknown[]) => get(...a), patch: (...a: unknown[]) => patch(...a) } };
+  return { ...real, api: { ...real.api, get: (u: string) => get(u), patch: (u: string, b: any) => patch(u, b) } };
 });
 const { PracticeProfilePage } = await import('../practice/settings/PracticeProfilePage');
 
-afterEach(() => {
-  cleanup();
-  patch.mockReset().mockImplementation(async () => ({}));
-  own = null;
+const SEPARATE = { name: 'Keep a separate practice page' };
+const USE_PROFILE = { name: 'Use my profile for my practice page' };
+const SOLO = { name: 'Ada Practice', solo: true, onePage: false, homePage: null, useProfileForPractice: true, homeLayoutKey: 'classic', showReviewsOnHome: false, welcomeTitle: 'Hello', tagline: 'Old line', welcomeMessage: 'Old words', primaryColor: '#0F3A53', fromProfile: {} };
+const LIVE = { ...SOLO, onePage: true };
+const pageFields = () => ['Welcome headline', 'Tagline', 'Welcome message', 'LOOK', 'Template', 'Show reviews on your homepage', 'Hero photo'].filter((t) => screen.queryByText(t));
+const open = async (b: Record<string, unknown>) => {
+  brand = b;
+  renderWithApp(<PracticeProfilePage />);
+  await screen.findByDisplayValue(String(b.name));
+};
+const saved = async () => {
+  fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
+  await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/tenant/brand', expect.anything()));
+  return patch.mock.calls.find(([url]) => url === '/v1/tenant/brand')![1];
+};
+
+beforeEach(() => {
+  refusal = null;
+  own = { status: 'PUBLISHED', themeKey: 'calm', brandColor: null };
+  patch.mockClear();
 });
+afterEach(cleanup);
 
 describe('Practice profile for a solo therapist', () => {
-  it('offers to use My profile, and shows what it fills in where a field is empty', async () => {
-    brand = { name: 'Ada Practice', solo: true, useProfileForPractice: true, fromProfile: { tagline: 'Calm support', welcomeMessage: 'I help adults with anxiety.' } };
-    renderWithApp(<PracticeProfilePage />);
-    expect(await screen.findByText('Use my profile for my practice page')).toBeTruthy();
+  it('shows only business details once the profile is the page', async () => {
+    await open(LIVE);
+    for (const label of ['Practice name', 'Short name', 'Public email', 'Phone', 'Practice category']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Locations' })).toBeTruthy();
+    expect(pageFields()).toEqual([]);
+    expect(screen.getByText('Clients see your profile')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'My profile' }).getAttribute('href')).toBe('/dashboard/profile');
+  });
+
+  it('keeps every field until the profile is published', async () => {
+    own = { status: 'DRAFT', themeKey: 'calm', brandColor: null };
+    await open(SOLO);
+    expect(pageFields()).toHaveLength(7);
+    expect(screen.queryByText('Clients see your profile')).toBeNull();
+    expect(screen.getByText(/Once you publish/)).toBeTruthy();
+  });
+
+  it('turning on "Keep a separate practice page" brings the fields back, and off hides them again', async () => {
+    await open(LIVE);
+    fireEvent.click(screen.getByRole('switch', SEPARATE));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/tenant/home-page', { homePage: 'PRACTICE' }));
+    await waitFor(() => expect(pageFields()).toHaveLength(7));
+    fireEvent.click(screen.getByRole('switch', SEPARATE));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/tenant/home-page', { homePage: 'PROFILE' }));
+    await waitFor(() => expect(pageFields()).toEqual([]));
+  });
+
+  it('keeps what was typed when the switch changes', async () => {
+    await open(LIVE);
+    fireEvent.change(screen.getByDisplayValue('Ada Practice'), { target: { value: 'Ada Rooms' } });
+    fireEvent.click(screen.getByRole('switch', SEPARATE));
+    await waitFor(() => expect(pageFields()).toHaveLength(7));
+    expect(screen.getByDisplayValue('Ada Rooms')).toBeTruthy();
+  });
+
+  it('puts the switch back and says why when the change is refused', async () => {
+    await open(LIVE);
+    refusal = new Error('Only the practice owner can do that');
+    fireEvent.click(screen.getByRole('switch', SEPARATE));
+    expect(await screen.findByText('Only the practice owner can do that')).toBeTruthy();
+    expect(screen.getByRole('switch', SEPARATE).getAttribute('aria-checked')).toBe('false');
+    expect(pageFields()).toEqual([]);
+  });
+
+  it('offers "Use my profile for my practice page" only inside the separate page option', async () => {
+    await open(SOLO);
+    expect(screen.queryByRole('switch', USE_PROFILE)).toBeNull();
+    fireEvent.click(screen.getByRole('switch', SEPARATE));
+    fireEvent.click(await screen.findByRole('switch', USE_PROFILE));
+    expect((await saved()).useProfileForPractice).toBe(false);
+  });
+
+  it('shows what the profile fills in where a field is empty', async () => {
+    await open({ ...SOLO, homePage: 'PRACTICE', tagline: '', welcomeMessage: '', fromProfile: { tagline: 'Calm support', welcomeMessage: 'I help adults with anxiety.' } });
     expect(screen.getByPlaceholderText('From your profile: Calm support')).toBeTruthy();
     expect(screen.getByPlaceholderText('From your profile: I help adults with anxiety.')).toBeTruthy();
   });
 
-  it('saves the switch, and never sends the read-only profile values back', async () => {
-    brand = { name: 'Ada Practice', solo: true, useProfileForPractice: true, fromProfile: { tagline: 'Calm support' } };
-    renderWithApp(<PracticeProfilePage />);
-    fireEvent.click(await screen.findByRole('switch', { name: 'Use my profile for my practice page' }));
-    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
-    await waitFor(() => expect(patch).toHaveBeenCalled());
-    const sent = patch.mock.calls[0][1] as Record<string, unknown>;
-    expect(sent.useProfileForPractice).toBe(false);
-    expect(sent).not.toHaveProperty('fromProfile');
-    expect(sent).not.toHaveProperty('solo');
+  it('never sends hidden fields when saving', async () => {
+    await open({ ...LIVE, share: { kind: 'PROFILE', handle: 'ada-obi' } });
+    const sent = await saved();
+    expect(sent.name).toBe('Ada Practice');
+    for (const key of ['welcomeTitle', 'tagline', 'welcomeMessage', 'primaryColor', 'homeLayoutKey', 'showReviewsOnHome', 'homeHeroImageUrl', 'useProfileForPractice', 'homePage', 'onePage', 'share', 'solo', 'fromProfile']) {
+      expect(sent).not.toHaveProperty(key);
+    }
   });
 
-  it('does not offer it to a practice with a team', async () => {
-    brand = { name: 'Calm Clinic', solo: false, useProfileForPractice: true, fromProfile: {} };
-    renderWithApp(<PracticeProfilePage />);
-    await screen.findByDisplayValue('Calm Clinic');
-    expect(screen.queryByText('Use my profile for my practice page')).toBeNull();
-  });
-});
-
-/* §6.16: a solo practice's address shows the owner's profile at / unless they choose the practice page. */
-describe('What a solo practice address shows', () => {
-  const SWITCH = { name: 'Show my profile at my practice address' };
-
-  it('is on by default, and switching it off saves the practice page at once', async () => {
-    brand = { name: 'Ada Practice', solo: true, homePage: null };
-    own = { status: 'PUBLISHED', handle: 'ada-obi', themeKey: 'calm', brandColor: null };
-    renderWithApp(<PracticeProfilePage />);
-    const toggle = await screen.findByRole('switch', SWITCH);
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(toggle);
-    await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/tenant/home-page', { homePage: 'PRACTICE' }));
-    expect(screen.getByRole('switch', SWITCH).getAttribute('aria-checked')).toBe('false');
-  });
-
-  it('switches back to the profile', async () => {
-    brand = { name: 'Ada Practice', solo: true, homePage: 'PRACTICE' };
-    own = { status: 'PUBLISHED', handle: 'ada-obi' };
-    renderWithApp(<PracticeProfilePage />);
-    const toggle = await screen.findByRole('switch', SWITCH);
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(toggle);
-    await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/tenant/home-page', { homePage: 'PROFILE' }));
-  });
-
-  it('says it starts once the profile is published', async () => {
-    brand = { name: 'Ada Practice', solo: true, homePage: null };
-    own = { status: 'DRAFT', handle: 'ada-obi' };
-    renderWithApp(<PracticeProfilePage />);
-    expect(await screen.findByText(/once your profile is published/i)).toBeTruthy();
-  });
-
-  it('puts the switch back and says why when the change is refused', async () => {
-    brand = { name: 'Ada Practice', solo: true, homePage: null };
-    own = { status: 'PUBLISHED', handle: 'ada-obi' };
-    patch.mockRejectedValueOnce(new Error('Only the practice owner can do that'));
-    renderWithApp(<PracticeProfilePage />);
-    fireEvent.click(await screen.findByRole('switch', SWITCH));
-    expect(await screen.findByText('Only the practice owner can do that')).toBeTruthy();
-    expect(screen.getByRole('switch', SWITCH).getAttribute('aria-checked')).toBe('true');
-  });
-
-  it('is not offered to a practice with a team', async () => {
-    brand = { name: 'Calm Clinic', solo: false, homePage: null };
-    renderWithApp(<PracticeProfilePage />);
-    await screen.findByDisplayValue('Calm Clinic');
-    expect(screen.queryByRole('switch', SWITCH)).toBeNull();
-  });
-
-  it('is never sent with the rest of the practice profile', async () => {
-    brand = { name: 'Ada Practice', solo: true, homePage: 'PRACTICE' };
-    renderWithApp(<PracticeProfilePage />);
-    await screen.findByRole('switch', SWITCH);
-    fireEvent.click(screen.getByRole('button', { name: /Save changes/ }));
-    await waitFor(() => expect(patch).toHaveBeenCalled());
-    expect(patch.mock.calls[0][1]).not.toHaveProperty('homePage');
+  it('shows a clinic everything, with neither switch', async () => {
+    await open({ ...SOLO, name: 'Calm Clinic', solo: false });
+    expect(pageFields()).toHaveLength(7);
+    expect(screen.queryByRole('switch', SEPARATE)).toBeNull();
+    expect(screen.queryByRole('switch', USE_PROFILE)).toBeNull();
   });
 });
