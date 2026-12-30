@@ -771,13 +771,42 @@ export class PractitionerProfileService {
         credentialsText: profile.credentialsText,
       }),
       unchangedTemplateText: await this.unchangedTemplateSections(profile),
+      becomesFrontPageOf: profile.status === 'PUBLISHED' ? null : await this.frontPageTakenOver(userId, profile.publishedAt === null),
     };
+  }
+
+  /** The active practices this person owns and is a therapist in, with what decides their front page. */
+  private async ownedPractices(userId: bigint) {
+    const rows = await this.prisma.consultTherapistProfile.findMany({
+      where: { profile: { userId, role: 'OWNER', status: 'active' } },
+      select: {
+        tenant: { select: { id: true, slug: true, isActive: true, homePage: true, homeLayoutKey: true, showReviewsOnHome: true, homeHeroImageUrl: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(({ tenant }) => ({
+      ...tenant,
+      // They built a homepage and never said what their address should show.
+      keepsHomepage: tenant.homePage === null && (tenant.homeLayoutKey !== 'classic' || tenant.showReviewsOnHome || Boolean(tenant.homeHeroImageUrl)),
+    }));
+  }
+
+  /** The slug of the solo practice whose front page this profile becomes once published, or null. */
+  private async frontPageTakenOver(userId: bigint, firstPublish: boolean): Promise<string | null> {
+    for (const p of await this.ownedPractices(userId)) {
+      if (!p.isActive || p.homePage === 'PRACTICE' || (firstPublish && p.keepsHomepage)) continue;
+      const therapists = await this.prisma.consultTherapistProfile.count({ where: { tenantId: p.id, profile: { status: 'active' } } });
+      if (therapists === 1) return p.slug;
+    }
+    return null;
   }
 
   /**
    * Publish the signed-in user's profile. Refused while anything in §6.4's
    * "required to publish" is missing, or while an admin has suspended it.
    * Unchanged template text is a warning in the response, never a block.
+   * The first publish keeps a homepage the owner customised: their practice
+   * address goes on showing it until they choose otherwise.
    */
   async publishOwn(userId: bigint) {
     const checklist = await this.ownChecklist(userId);
@@ -787,10 +816,14 @@ export class PractitionerProfileService {
     if (!checklist.canPublish) {
       throw new BadRequestException({ message: 'Your profile is not ready to publish', blockers: checklist.blockers });
     }
-    await this.prisma.practitionerProfile.update({
-      where: { userId },
-      data: { status: 'PUBLISHED', publishedAt: profile.publishedAt ?? new Date() },
-    });
+    const kept = profile.publishedAt === null ? (await this.ownedPractices(userId)).filter((p) => p.keepsHomepage) : [];
+    await this.prisma.$transaction([
+      this.prisma.practitionerProfile.update({
+        where: { userId },
+        data: { status: 'PUBLISHED', publishedAt: profile.publishedAt ?? new Date() },
+      }),
+      ...kept.map((p) => this.prisma.tenant.update({ where: { id: p.id }, data: { homePage: 'PRACTICE' } })),
+    ]);
     const live = await this.requireOwn(userId);
     await this.purge([profileTag(live.handle), SITEMAP_TAG]);
     await this.queuePreview(live.id);
