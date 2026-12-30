@@ -21,7 +21,7 @@ vi.mock('../../context/AuthContext', async (importOriginal) => {
 const { practiceBookingUrl } = await import('../../utils/apiClient');
 const { DashboardPage } = await import('../practice/DashboardPage');
 
-const field = () => screen.getByLabelText('Your link') as HTMLInputElement;
+const field = () => screen.getByLabelText('Your link', { selector: 'input' }) as HTMLInputElement;
 const renderDashboard = () => renderWithApp(<DashboardPage sessions={[]} clients={[]} {...({} as any)} />);
 
 afterEach(cleanup);
