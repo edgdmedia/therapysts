@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { TENANT_ROOT_DOMAIN } from '../../../config/domains';
 import { useEntitlements } from '../../../utils/entitlements';
 import { profileApi, type BookingInfo, type BookingMode, type ProfileStatus } from './profileApi';
 
@@ -23,6 +24,8 @@ export function useBookOnPublish(status: ProfileStatus | undefined): BookOnPubli
   const plan = useEntitlements(draft);
   const [booking, setBooking] = useState<Pick<BookingInfo, 'mode' | 'deskReady'> | null>(null);
   const [throughTherapysts, setThroughTherapysts] = useState(true);
+  // What the API holds: it changes ahead of `booking` when publishing fails after the choice was saved.
+  const saved = useRef<BookingMode>('NONE');
 
   useEffect(() => {
     if (!draft) return;
@@ -46,10 +49,15 @@ export function useBookOnPublish(status: ProfileStatus | undefined): BookOnPubli
     onBookingSaved(mode) {
       setBooking((b) => (b ? { ...b, mode } : b));
       setThroughTherapysts(mode !== 'NONE');
+      saved.current = mode;
     },
     async publish() {
       // First, so a refusal leaves the draft unpublished rather than live with no Book button.
-      if (offered && throughTherapysts) await profileApi.setBooking({ mode: 'DESK' });
+      const mode = throughTherapysts ? 'DESK' : 'NONE';
+      if (offered && saved.current !== mode) {
+        await profileApi.setBooking({ mode });
+        saved.current = mode;
+      }
       return profileApi.publish();
     },
   };
@@ -79,4 +87,10 @@ export function BookOnPublish({ state }: { state: BookOnPublishState }): React.R
       {option('NONE', 'Contact only')}
     </fieldset>
   );
+}
+
+/** Said before publishing: a solo therapist's profile replaces their practice homepage. */
+export function FrontPageNotice({ slug }: { slug?: string | null }): React.ReactElement | null {
+  if (!slug) return null;
+  return <p className="text-[12px] text-[var(--desk-text-muted)]">{`This will also become the front page of ${slug}.${TENANT_ROOT_DOMAIN}.`}</p>;
 }

@@ -9,6 +9,7 @@ vi.mock('../../utils/apiClient', () => ({
   getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), patch: (...a: unknown[]) => patch(...a) },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
+  practiceBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
 }));
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({
@@ -81,7 +82,7 @@ describe('setup: how do you see clients', () => {
   it('Online sends no location and an all-online week', async () => {
     mockServer();
     openServicesStep();
-    fireEvent.click(screen.getByRole('radio', { name: /online/i }));
+    fireEvent.click(await screen.findByRole('radio', { name: /online/i }));
     fireEvent.click(screen.getByRole('button', { name: /continue|next/i }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/consult/therapist/availability', expect.objectContaining({ weeklyTimes: expect.any(Array) })));
     expect(post).not.toHaveBeenCalledWith('/v1/tenant/locations', expect.anything());

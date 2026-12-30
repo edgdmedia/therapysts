@@ -4,10 +4,10 @@ import { AppearancePicker } from './AppearancePicker';
 import { WherePractise } from './WherePractise';
 import { BookingChoice } from './BookingChoice';
 import { BookingNudge } from './BookingNudge';
-import { BookOnPublish, useBookOnPublish } from './BookOnPublish';
+import { BookOnPublish, FrontPageNotice, useBookOnPublish } from './BookOnPublish';
 import { PhotoField } from './PhotoField';
 import { SocialLinksField } from './SocialLinksField';
-import { TENANT_ROOT_DOMAIN, profilePath } from '../../../config/domains';
+import { profilePath } from '../../../config/domains';
 import { ApiError } from '../../../utils/apiClient';
 import {useProfileEntitlements} from '../../../utils/entitlements';
 import {
@@ -120,13 +120,13 @@ function Section({
   );
 }
 
-function Counter({ value, max }: { value: string | null | undefined; max: number }) {
+export function Counter({ value, max }: { value: string | null | undefined; max: number }) {
   const n = value?.length ?? 0;
   return <span className={`text-[11.5px] font-semibold ${n > max ? 'text-[var(--desk-danger)]' : 'text-[var(--desk-text-subtle)]'}`}>{`${n} / ${max}`}</span>;
 }
 
 /** Selectable chips for one taxonomy kind. Specialties can be starred as primary (up to three). */
-function TermPicker({
+export function TermPicker({
   kind,
   terms,
   selected,
@@ -783,10 +783,10 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
               <BookOnPublish state={bookOnPublish} />
             </div>
           )}
-          {profile.status !== 'PUBLISHED' && checklist?.becomesFrontPageOf && (
-            <p className="mt-4 text-[12px] text-[var(--desk-text-muted)]">
-              {`This will also become the front page of ${checklist.becomesFrontPageOf}.${TENANT_ROOT_DOMAIN}.`}
-            </p>
+          {profile.status !== 'PUBLISHED' && (
+            <div className="mt-4 empty:hidden">
+              <FrontPageNotice slug={checklist?.becomesFrontPageOf} />
+            </div>
           )}
           <div className="mt-4 flex items-center gap-3">
             <span className="text-[12px] font-bold text-[var(--desk-text-body)]">

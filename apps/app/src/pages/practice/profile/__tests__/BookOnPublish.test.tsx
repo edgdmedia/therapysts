@@ -8,6 +8,7 @@ let booking: Record<string, unknown>;
 let checklist: Record<string, unknown>;
 let desk: boolean;
 let refuseBooking: boolean;
+let refusePublish: boolean;
 const PROFILE = {
   id: '1', handle: 'ada-obi', status: 'DRAFT', kind: 'COUNSELLOR', templateKey: null, themeKey: 'calm', layoutKey: 'classic', brandColor: null,
   displayName: 'Ada Obi', pronouns: null, photoKey: null, headline: 'Calm support', about: 'x'.repeat(160), approach: null, credentialsText: null, city: null,
@@ -30,6 +31,7 @@ const put = vi.fn(async (url: string, body: { mode?: string }) => {
 });
 const post = vi.fn(async (url: string) => {
   calls.push(`POST ${url}`);
+  if (refusePublish) throw new Error('Could not publish.');
   return { profile: { ...PROFILE, status: 'PUBLISHED' }, warnings: { unchangedTemplateText: [] } };
 });
 vi.mock('../../../../utils/apiClient', async (importOriginal) => {
@@ -51,6 +53,7 @@ beforeEach(() => {
   calls.length = 0;
   desk = true;
   refuseBooking = false;
+  refusePublish = false;
   booking = { mode: 'NONE', externalBookingUrl: null, deskReady: true, deskMissing: [], deskSlug: 'ada', deskBookingUrl: null, practice: { profileId: '10', name: 'Ada', role: 'OWNER' }, practices: [{ profileId: '10', name: 'Ada', role: 'OWNER' }], canRenameSlug: true };
   checklist = { score: 60, sections: [], next: null, canPublish: true, blockers: [], tips: [], unchangedTemplateText: [], becomesFrontPageOf: null };
 });
@@ -112,6 +115,19 @@ describe('publishing a draft and how clients book', () => {
     expect(await screen.findByText('Could not save how clients book.')).toBeTruthy();
     expect(calls).toEqual([PUT_DESK]);
     expect((await publishButton()).disabled).toBe(false);
+  });
+
+  it('undoes the Book button when contact only is chosen after a failed publish', async () => {
+    refusePublish = true;
+    renderWithApp(<PublicProfileEditor />);
+    await waitFor(() => expect(offer()).toBeTruthy());
+    fireEvent.click(await publishButton());
+    expect(await screen.findByText('Could not publish.')).toBeTruthy();
+    refusePublish = false;
+    calls.length = 0;
+    fireEvent.click(offer()!.querySelector('input[value="NONE"]')!);
+    fireEvent.click(await publishButton());
+    await waitFor(() => expect(calls).toEqual(['PUT /v1/practitioner-profile/me/booking NONE', PUBLISH]));
   });
 
   it('says when the profile will take over the practice address', async () => {

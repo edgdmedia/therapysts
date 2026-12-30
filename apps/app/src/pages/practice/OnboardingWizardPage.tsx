@@ -13,6 +13,9 @@ import {isPracticeAccount} from '@therapysts/shared';
 import { usePracticeBrand } from '../../context/PracticeBrandContext';
 import { LogoField } from '../../components/settings/LogoField';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';
+import { YourPageStep } from '../../components/onboarding/YourPageStep';
+import { shareLink, type ShareableBrand } from '../../utils/shareLink';
+import { profileApi, type OwnProfile } from './profile/profileApi';
 
 type SignupState = {
   practiceName?: string;
@@ -22,7 +25,7 @@ type SignupState = {
   alsoTherapist?: boolean;
 };
 
-type StepKey = 'details' | 'brand' | 'availability' | 'subscription' | 'payout' | 'link';
+type StepKey = 'details' | 'brand' | 'availability' | 'subscription' | 'payout' | 'page' | 'link';
 
 const DAY_LABELS = [
   { short: 'M', full: 'Monday' },
@@ -113,10 +116,34 @@ export function OnboardingWizardPage() {
   }
 
   // Keyed so a different practice signing in starts from its own draft.
-  return <OnboardingWizard key={profile.tenantId} tenantId={profile.tenantId!} />;
+  return <OnboardingWithProfile key={profile.tenantId} tenantId={profile.tenantId!} />;
 }
 
-function OnboardingWizard({ tenantId }: { tenantId: string }) {
+/** The profile is read once, first: it decides whether setup has a "Your page" step, so the steps never shift underway. */
+function OnboardingWithProfile({ tenantId }: { tenantId: string }) {
+  const [profile, setProfile] = useState<OwnProfile | null>();
+  useEffect(() => {
+    let live = true;
+    profileApi
+      .getOwn()
+      .then((p) => live && setProfile(p ?? null))
+      // Setup still works without it; the dashboard asks again.
+      .catch(() => live && setProfile(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (profile === undefined) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--desk-surface)]">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--desk-text-subtle)]" />
+      </div>
+    );
+  }
+  return <OnboardingWizard tenantId={tenantId} initialProfile={profile} />;
+}
+
+function OnboardingWizard({ tenantId, initialProfile }: { tenantId: string; initialProfile: OwnProfile | null }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile: authUser } = useAuth();
@@ -126,6 +153,10 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
   const persona = signupState.persona || 'therapist';
   const alsoTherapist = signupState.alsoTherapist || false;
   const isTherapist = persona === 'therapist' || alsoTherapist;
+  const [ownProfile, setOwnProfile] = useState(initialProfile);
+  const hasPageStep = isTherapist && initialProfile?.status === 'DRAFT';
+  // The practice as the API last described it: what to share, and whether the owner works alone.
+  const [liveBrand, setLiveBrand] = useState<(ShareableBrand & { solo?: boolean; onePage?: boolean }) | null>(null);
 
 
   const steps = useMemo<Array<{ key: StepKey; label: string; desc: string }>>(() => {
@@ -142,9 +173,10 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
       list.push({ key: 'subscription', label: 'Your plan', desc: 'Starter free for 14 days, then choose' });
     }
     list.push({ key: 'payout', label: 'Client Payments', desc: 'Paystack or bank transfer' });
+    if (hasPageStep) list.push({ key: 'page', label: 'Your page', desc: 'What clients see' });
     list.push({ key: 'link', label: 'Complete', desc: 'Your practice is live' });
     return list;
-  }, [isTherapist]);
+  }, [isTherapist, hasPageStep]);
 
   const WIZARD_KEY = onboardingDraftKey(tenantId);
   const saved = useMemo(() => {
@@ -358,8 +390,9 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
           address?: string;
           category?: string;
           cancellationHours?: number;
-        }>('/v1/tenant/brand');
+        } & NonNullable<typeof liveBrand>>('/v1/tenant/brand');
         if (cancelled) return;
+        setLiveBrand(brand);
         // Unsaved edits in this browser's draft win; the server fills in the rest.
         const inDraft = (key: string) => saved != null && saved[key] !== undefined && saved[key] !== null && saved[key] !== '';
         if (brand.name && !inDraft('practiceName')) setPracticeName(brand.name);
@@ -396,8 +429,10 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const linkToShare = () => shareLink(liveBrand?.slug ? liveBrand : { slug, customDomain, customDomainStatus });
+
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(bookingUrl);
+    navigator.clipboard.writeText(linkToShare());
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -593,8 +628,18 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
       if (!(await savePayoutAccount())) return;
       if (!(await saveTransferSettings())) return;
     }
-    setStepIndex((i) => i + 1);
+    await advance();
   };
+
+  /** On to the next step; the last one shows the link to share, which publishing may just have changed. */
+  async function advance() {
+    if (steps[stepIndex + 1]?.key === 'link') {
+      const brand = await api.get<NonNullable<typeof liveBrand>>('/v1/tenant/brand').catch(() => null);
+      if (brand) setLiveBrand(brand);
+    }
+    // Not i + 1: a second click while the brand loads must not skip past the end.
+    setStepIndex(stepIndex + 1);
+  }
 
   const goBack = () => setStepIndex((i) => Math.max(0, i - 1));
 
@@ -1190,6 +1235,16 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
               </div>
             )}
 
+            {stepKey === 'page' && ownProfile && (
+              <YourPageStep
+                profile={ownProfile}
+                welcomeMessage={liveBrand?.solo ? welcomeMessage : ''}
+                onSaved={setOwnProfile}
+                onDone={() => void advance()}
+                onBack={goBack}
+              />
+            )}
+
             {stepKey === 'link' && (
               <div className="space-y-6 text-center max-w-[560px] mx-auto py-4 flex-1 flex flex-col justify-center items-center">
                 <div className="w-16 h-16 rounded-[22px] bg-[var(--desk-pending-bg)] text-[var(--desk-pending)] flex items-center justify-center border border-[var(--desk-pending-border)]/30 shadow-md">
@@ -1198,16 +1253,16 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
 
                 <div>
                   <span className="os-eyebrow block mb-1">ACTIVATION COMPLETE</span>
-                  <h2 className="text-[30px] font-extrabold tracking-tight text-[var(--desk-text)]">Your practice is live.</h2>
+                  <h2 className="text-[30px] font-extrabold tracking-tight text-[var(--desk-text)]">{liveBrand?.onePage ? 'Your page is live.' : 'Your practice is live.'}</h2>
                   <p className="text-xs sm:text-sm text-[var(--desk-text-muted)] font-medium leading-relaxed mt-1.5">
-                    Share your official booking link directly with clients or add it to your website &amp; Instagram bio.
+                    Share your link directly with clients or add it to your website &amp; Instagram bio.
                   </p>
                 </div>
 
                 <div className="p-6 rounded-[24px] bg-[var(--desk-sidebar)] text-white w-full space-y-4 shadow-xl border border-slate-800 mt-2">
-                  <span className="text-[10px] font-black tracking-widest text-[var(--ds-sky)] uppercase block">YOUR OFFICIAL BOOKING URL</span>
+                  <span className="text-[10px] font-black tracking-widest text-[var(--ds-sky)] uppercase block">YOUR LINK</span>
                   <div className="text-[17px] font-semibold font-mono text-amber-100/90 break-all px-2">
-                    {bookingUrl}
+                    {linkToShare()}
                   </div>
                   <div className="pt-2 flex items-center justify-center gap-3">
                     <button
@@ -1215,10 +1270,11 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
                       className="h-[46px] px-6 rounded-[14px] bg-[var(--ds-sky)] text-[var(--desk-text)] font-bold text-xs hover:brightness-105 transition-all inline-flex items-center gap-2 cursor-pointer shadow-sm"
                     >
                       {copied ? <Check className="h-4 w-4 text-emerald-950 stroke-[3]" /> : <Copy className="h-4 w-4" />}
-                      <span>{copied ? 'Copied to clipboard!' : 'Copy booking link'}</span>
+                      <span>{copied ? 'Copied to clipboard!' : 'Copy your link'}</span>
                     </button>
                     <a
-                      href={bookingUrl}
+                      href={linkToShare()}
+                      aria-label="Open your link"
                       target="_blank"
                       rel="noreferrer"
                       className="h-[46px] w-[46px] rounded-[14px] bg-white/10 text-white hover:bg-white/20 transition-all flex items-center justify-center cursor-pointer"
@@ -1230,8 +1286,8 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
               </div>
             )}
 
-            {/* Bottom Sticky Action Footer Bar */}
-            <div className="pt-6 mt-6 flex items-center justify-between border-t border-[var(--desk-border)]">
+            {/* Bottom Sticky Action Footer Bar; "Your page" has its own buttons, which save first. */}
+            {stepKey !== 'page' && <div className="pt-6 mt-6 flex items-center justify-between border-t border-[var(--desk-border)]">
               {stepIndex > 0 && stepKey !== 'link' ? (
                 <button
                   onClick={goBack}
@@ -1276,7 +1332,7 @@ function OnboardingWizard({ tenantId }: { tenantId: string }) {
                   )}
                 </button>
               )}
-            </div>
+            </div>}
           </div>
         </div>
       </div>
