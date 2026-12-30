@@ -5,6 +5,7 @@ import { ChevronRight, Loader2, Mail, Phone, MapPin } from 'lucide-react';
 import { api } from '../../utils/apiClient';
 import { Card, CardHeader, Page, PageHeader, StatusBadge, AvatarChip, useToast } from '@therapysts/ui';
 import { AdminTenantDetail, formatNaira, formatDate } from './adminTypes';
+import { ProfileHandle } from './ProfileHandle';
 import { ComplimentaryPlanForm, describePlan, type PlanView } from './ComplimentaryPlanForm';
 import {TIER_NAMES, type Tier} from '@therapysts/shared';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';
@@ -227,6 +228,7 @@ export function AdminTenantDetailPage() {
                 <div className="min-w-0">
                   <div className="text-[13px] font-bold text-[var(--desk-text)] truncate">{s.name}</div>
                   <div className="text-[11.5px] text-[var(--desk-text-subtle)]">{s.role} · {s.email}</div>
+                  {s.publicProfile && <ProfileHandle profile={s.publicProfile} />}
                 </div>
                 <div className="ml-auto">
                   <StatusBadge status={s.status === 'active' ? 'Active' : 'Inactive'} />

@@ -9,6 +9,12 @@ export interface AdminStats {
   revenueKobo: number;
 }
 
+/** A therapist's public profile. Only PUBLISHED ones open for visitors. */
+export interface AdminPublicProfile {
+  handle: string;
+  status: 'DRAFT' | 'PUBLISHED' | 'HIDDEN' | 'SUSPENDED';
+}
+
 export interface AdminTenant {
   id: string;
   name: string;
@@ -28,6 +34,7 @@ export interface AdminTenant {
   bookings: number;
   services: number;
   revenueKobo: number;
+  publicProfiles: AdminPublicProfile[];
 }
 
 export interface AdminTenantStaff {
@@ -37,9 +44,10 @@ export interface AdminTenantStaff {
   role: string;
   status: string;
   avatarUrl?: string | null;
+  publicProfile: AdminPublicProfile | null;
 }
 
-export interface AdminTenantDetail extends AdminTenant {
+export interface AdminTenantDetail extends Omit<AdminTenant, 'publicProfiles'> {
   /** Links the practice to the Unclutter Suite. Platform admin only. */
   ecosystemIntegrationEnabled?: boolean;
   address?: string | null;

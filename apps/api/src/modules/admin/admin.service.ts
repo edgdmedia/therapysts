@@ -10,6 +10,10 @@ import { MembershipEndedService } from '../practitioner-profile/membership-ended
 const REASONS = ['INVITE_CODE', 'MIGRATION', 'INTERNAL', 'TRIAL'] as const;
 type ComplimentaryReason = (typeof REASONS)[number];
 
+const STAFF_ROLES = ['OWNER', 'ADMIN', 'RECEPTIONIST', 'THERAPIST'];
+/** A staff member's public profile address and whether it is live. */
+const PUBLIC_PROFILE = { practitionerProfile: { select: { handle: true, status: true } } } as const;
+
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -85,6 +89,11 @@ export class AdminService {
       // paying customer.
       orderBy: { createdAt: 'desc' },
       include: {
+        profiles: {
+          where: { role: { in: STAFF_ROLES }, user: { practitionerProfile: { isNot: null } } },
+          select: { user: { select: PUBLIC_PROFILE } },
+          orderBy: { createdAt: 'asc' },
+        },
         _count: {
           select: {
             profiles: { where: { role: 'CLIENT' } },
@@ -131,6 +140,7 @@ export class AdminService {
       bookings: t._count.bookings,
       services: t._count.services,
       revenueKobo: revenueByTenant.get(t.id.toString()) ?? 0,
+      publicProfiles: t.profiles.flatMap((p) => p.user?.practitionerProfile ?? []),
     }));
   }
 
@@ -151,8 +161,9 @@ export class AdminService {
 
     const [staff, recentBookings, recentClients, bookingRows] = await Promise.all([
       this.prisma.profile.findMany({
-        where: { tenantId: id, role: { in: ['OWNER', 'ADMIN', 'RECEPTIONIST', 'THERAPIST'] } },
+        where: { tenantId: id, role: { in: STAFF_ROLES } },
         select: {
+          user: { select: PUBLIC_PROFILE },
           id: true,
           email: true,
           firstName: true,
@@ -219,6 +230,7 @@ export class AdminService {
         role: s.role,
         status: s.status,
         avatarUrl: s.avatarUrl,
+        publicProfile: s.user?.practitionerProfile ?? null,
       })),
       recentClients: recentClients.map((c) => ({
         id: c.id.toString(),

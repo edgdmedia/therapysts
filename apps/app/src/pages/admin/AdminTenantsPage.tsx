@@ -5,6 +5,7 @@ import { Loader2, Building2, Search } from 'lucide-react';
 import { api } from '../../utils/apiClient';
 import { Card, Page, PageHeader, StatusBadge, useToast, SkeletonRows } from '@therapysts/ui';
 import { AdminTenant, formatNaira, formatDate } from './adminTypes';
+import { ProfileHandle } from './ProfileHandle';
 import { TENANT_ROOT_DOMAIN } from '../../config/domains';
 
 export function AdminTenantsPage() {
@@ -20,7 +21,8 @@ export function AdminTenantsPage() {
     return (
       t.name.toLowerCase().includes(q) ||
       t.slug.toLowerCase().includes(q) ||
-      (t.customDomain || '').toLowerCase().includes(q)
+      (t.customDomain || '').toLowerCase().includes(q) ||
+      t.publicProfiles.some((p) => p.handle.includes(q))
     );
   });
 
@@ -56,7 +58,7 @@ export function AdminTenantsPage() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search practices…"
+                placeholder="Search practices or profiles…"
                 className="flex-1 min-w-0 bg-transparent border-none outline-none text-[14px] text-[var(--desk-text)] placeholder:text-[var(--desk-text-subtle)]"
               />
             </div>
@@ -89,6 +91,7 @@ export function AdminTenantsPage() {
               <thead>
                 <tr className="border-b border-[var(--desk-border)]">
                   <th className="pb-3 text-[10px] font-black tracking-[0.16em] uppercase text-[var(--desk-text-subtle)]">Practice</th>
+                  <th className="pb-3 text-[10px] font-black tracking-[0.16em] uppercase text-[var(--desk-text-subtle)]">Profiles</th>
                   <th className="pb-3 text-[10px] font-black tracking-[0.16em] uppercase text-[var(--desk-text-subtle)]">Plan</th>
                   <th className="pb-3 text-[10px] font-black tracking-[0.16em] uppercase text-[var(--desk-text-subtle)]">Clients</th>
                   <th className="pb-3 text-[10px] font-black tracking-[0.16em] uppercase text-[var(--desk-text-subtle)]">Bookings</th>
@@ -118,6 +121,9 @@ export function AdminTenantsPage() {
                           </div>
                         </div>
                       </Link>
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      {t.publicProfiles.length ? t.publicProfiles.map((p) => <ProfileHandle key={p.handle} profile={p} />) : '—'}
                     </td>
                     <td className="py-3.5">
                       <span className="text-[12px] font-bold text-[var(--desk-text-muted)]">{t.subscriptionTier}</span>
