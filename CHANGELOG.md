@@ -24,6 +24,8 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+## [1.4.0] - 2026-12-31
+
 One page for therapists who work alone, and a calmer, clearer public website at therapysts.com.
 
 ### New
