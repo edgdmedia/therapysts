@@ -18,6 +18,7 @@ import { NotificationsModule } from './modules/notifications/notification.module
 import { DiscountModule } from './modules/discount/discount.module';
 import { HoursModule } from './modules/hours/hours.module';
 import { PractitionerProfileModule } from './modules/practitioner-profile/practitioner-profile.module';
+import { ResourceDownloadsModule } from './modules/resource-downloads/resource-downloads.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -62,6 +63,7 @@ import { ConsentModule } from './modules/consent/consent.module';
     JobsModule,
     AuditModule,
     PractitionerProfileModule,
+    ResourceDownloadsModule,
     CalendarModule,
     PrivacyModule,
     InviteModule,

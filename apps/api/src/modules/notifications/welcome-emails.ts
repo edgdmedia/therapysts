@@ -82,6 +82,6 @@ function deskSteps(): MessageDetail[] {
     { label: '1. Services', value: 'Add what you offer, how long it takes and its fee' },
     { label: '2. Open times', value: 'Set the hours clients can book' },
     { label: '3. Payments', value: 'Connect your bank account so payments settle to you' },
-    { label: '4. Share', value: 'Send clients your booking link; confirmations and reminders go out for you' },
+    { label: '4. Publish and share', value: 'Publish your page, then send clients your link; confirmations and reminders go out for you' },
   ];
 }

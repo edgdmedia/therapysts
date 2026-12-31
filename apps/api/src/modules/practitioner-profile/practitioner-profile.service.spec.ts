@@ -27,7 +27,13 @@ function setup() {
       deleteMany: vi.fn().mockReturnValue('deleteTaxonomy'),
       createMany: vi.fn().mockReturnValue('createTaxonomy'),
     },
-    consultTherapistProfile: { findFirst: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    consultTherapistProfile: {
+      findFirst: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(1),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+    tenant: { update: vi.fn().mockReturnValue('updateTenant') },
     taxonomyTerm: { findMany: vi.fn().mockResolvedValue([]) },
     $transaction: vi.fn(async (ops: unknown[]) => ops),
   };
@@ -395,6 +401,66 @@ describe('PractitionerProfileService', () => {
       ownProfile(draft.prisma, { status: 'DRAFT' });
       await draft.service.unpublishOwn(ME);
       expect(draft.prisma.practitionerProfile.update).not.toHaveBeenCalled();
+    });
+  });
+
+  /* One page for solo therapists: publishing puts the profile at the practice address, unless the owner built a page there. */
+  describe('publishing and the practice homepage', () => {
+    const CLASSIC = { id: 1n, slug: 'ada', isActive: true, homePage: null, homeLayoutKey: 'classic', showReviewsOnHome: false, homeHeroImageUrl: null };
+    /** ME's memberships, filtered by the role and status the service asks for. */
+    function practising(tenant: Record<string, unknown> = {}, { role = 'OWNER', therapists = 1, profile = {} as Record<string, unknown> } = {}) {
+      const ctx = setup();
+      ownProfile(ctx.prisma, { ...READY, ...profile });
+      ctx.prisma.consultTherapistProfile.findMany.mockImplementation(async ({ where }: any) =>
+        where.profile.userId === ME && where.profile.role === role && where.profile.status === 'active' ? [{ tenant: { ...CLASSIC, ...tenant } }] : [],
+      );
+      ctx.prisma.consultTherapistProfile.count.mockResolvedValue(therapists);
+      return ctx;
+    }
+    const KEPT = { where: { id: 1n }, data: { homePage: 'PRACTICE' } };
+
+    it.each([{ homeLayoutKey: 'story' }, { showReviewsOnHome: true }, { homeHeroImageUrl: 'https://x/p.jpg' }])(
+      'keeps a customised homepage on first publish (%o)',
+      async (custom) => {
+        const { service, prisma } = practising(custom);
+        await service.publishOwn(ME);
+        expect(prisma.tenant.update).toHaveBeenCalledWith(KEPT);
+      },
+    );
+
+    it('leaves a classic homepage to be replaced', async () => {
+      const { service, prisma } = practising();
+      await service.publishOwn(ME);
+      expect(prisma.tenant.update).not.toHaveBeenCalled();
+    });
+
+    it('does not change a choice the owner already made', async () => {
+      const { service, prisma } = practising({ homeLayoutKey: 'story', homePage: 'PROFILE' });
+      await service.publishOwn(ME);
+      expect(prisma.tenant.update).not.toHaveBeenCalled();
+    });
+
+    it('does not change the choice when publishing again', async () => {
+      const { service, prisma } = practising({ homeLayoutKey: 'story' }, { profile: { status: 'HIDDEN', publishedAt: new Date() } });
+      await service.publishOwn(ME);
+      expect(prisma.tenant.update).not.toHaveBeenCalled();
+    });
+
+    it('never touches a practice they do not own', async () => {
+      const { service, prisma } = practising({ homeLayoutKey: 'story' }, { role: 'THERAPIST' });
+      await service.publishOwn(ME);
+      expect(prisma.tenant.update).not.toHaveBeenCalled();
+    });
+
+    it('says which address the profile will take over', async () => {
+      const slug = async (...args: Parameters<typeof practising>) => (await practising(...args).service.ownChecklist(ME)).becomesFrontPageOf;
+      expect(await slug()).toBe('ada');
+      expect(await slug({}, { therapists: 2 })).toBeNull();
+      expect(await slug({ homeLayoutKey: 'story' })).toBeNull();
+      expect(await slug({ homePage: 'PRACTICE' })).toBeNull();
+      expect(await slug({ isActive: false })).toBeNull();
+      expect(await slug({}, { role: 'THERAPIST' })).toBeNull();
+      expect(await slug({}, { profile: { status: 'PUBLISHED', publishedAt: new Date() } })).toBeNull();
     });
   });
 

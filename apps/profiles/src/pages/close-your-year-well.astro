@@ -1,0 +1,76 @@
+---
+import { env } from 'cloudflare:workers';
+import SitePage from '../components/SitePage.astro';
+import { config as loadConfig } from '../lib/env';
+import { withinRateLimit, type RateLimiter } from '../lib/report';
+import { DOWNLOAD_MESSAGES, EMAIL_MAX, NAME_MAX, parseDownloadForm, sendDownload, type DownloadForm } from '../lib/resourceDownload';
+
+/**
+ * A free resource (docs/superpowers/specs/2026-12-31-close-your-year-well-design.md).
+ * GET shows the form; POST records it and shows the download. Never cached:
+ * it varies by what was posted.
+ */
+const SOURCE = 'close-your-year-well';
+const config = loadConfig();
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+let sent = false;
+let error: string | null = null;
+let form: DownloadForm | null = null;
+
+if (Astro.request.method === 'POST') {
+  const parsed = parseDownloadForm(await Astro.request.formData());
+  form = parsed.form;
+  error = parsed.error;
+  if (error) Astro.response.status = 400;
+  else {
+    const limiter = (env as unknown as { REPORT_LIMITER?: RateLimiter }).REPORT_LIMITER;
+    const allowed = await withinRateLimit(limiter, Astro.request.headers.get('cf-connecting-ip'), SOURCE);
+    const outcome = allowed ? await sendDownload(config, SOURCE, form) : 'limited';
+    if (outcome === 'sent') sent = true;
+    else {
+      error = DOWNLOAD_MESSAGES[outcome];
+      Astro.response.status = outcome === 'limited' ? 429 : outcome === 'invalid' ? 400 : 502;
+    }
+  }
+}
+---
+<SitePage
+  title="Close your year well · Therapysts"
+  description="A free one-page reflection for therapists. Take 15 minutes for yourself. Your answers are for you alone."
+  canonical={`${config.publicOrigin}/${SOURCE}`}
+  image={`${config.publicOrigin}/og/${SOURCE}.png`}
+>
+  <main id="main" class="wrap">
+    {sent ? (
+      <section class="report card">
+        <h1>Your reflection is ready</h1>
+        <p>It’s a one-page PDF you can print and write on.</p>
+        <a class="btn" href={`/${SOURCE}.pdf`} download>Download the PDF</a>
+      </section>
+    ) : (
+      <form class="report card" method="post" action={`/${SOURCE}`}>
+        <h1>Close your year well</h1>
+        <p>A free one-page reflection for therapists. Take 15 minutes for yourself. Your answers are for you alone.</p>
+        {error && <p class="error" role="alert">{error}</p>}
+        <label class="field">
+          <strong>Name</strong>
+          <input type="text" name="name" required maxlength={NAME_MAX} autocomplete="name" value={form?.name} />
+        </label>
+        <label class="field">
+          <strong>Email</strong>
+          <input type="email" name="email" required maxlength={EMAIL_MAX} autocomplete="email" value={form?.email} />
+        </label>
+        <label class="choice">
+          <input type="checkbox" name="updates" value="yes" checked={form?.marketingConsent} />
+          <span>Send me occasional Therapysts updates and resources.</span>
+        </label>
+        <div class="hp" aria-hidden="true">
+          <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+        </div>
+        <button class="btn" type="submit">Get the PDF</button>
+        <p class="muted small">We keep your details as our <a href={`${config.publicOrigin}/privacy#free-resources`}>privacy policy</a> explains.</p>
+      </form>
+    )}
+  </main>
+</SitePage>

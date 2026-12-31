@@ -8,6 +8,7 @@ vi.mock('../../utils/apiClient', () => ({
   getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a), post: vi.fn(), patch: vi.fn() },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
+  practiceBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
 }));
 const logout = vi.fn().mockResolvedValue(undefined);
 let auth: { profile: Record<string, unknown> | null; isLoading: boolean };

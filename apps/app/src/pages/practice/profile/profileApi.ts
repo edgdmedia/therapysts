@@ -121,6 +121,8 @@ export interface Checklist {
   blockers: { key: string; message: string }[];
   tips: { field: string; kind: string; severity: 'suggestion' | 'strong'; match: string; message: string }[];
   unchangedTemplateText: SectionKey[];
+  /** The practice address (slug) whose front page this profile becomes when published; null when it won't. */
+  becomesFrontPageOf: string | null;
 }
 
 const BASE = '/v1/practitioner-profile';

@@ -54,6 +54,24 @@ describe('Brand settings', () => {
     expect((screen.getByRole('img', { name: 'Practice logo' }) as HTMLImageElement).src).toBe(saved.logoUrl);
   });
 
+  it("shows the link to share: a solo therapist's profile", async () => {
+    get.mockImplementation(async (url: string) => (url === '/v1/tenant/brand' ? { ...saved, share: { kind: 'PROFILE', handle: 'ada-obi' } } : []));
+    renderWithApp(<BrandSettingsPage />);
+    expect(((await screen.findByLabelText('Your link')) as HTMLInputElement).value).toBe('https://therapysts.com/ada-obi');
+  });
+
+  it('points to My profile for colours when the profile is the page', async () => {
+    get.mockImplementation(async (url: string) => (url === '/v1/tenant/brand' ? { ...saved, onePage: true } : []));
+    renderWithApp(<BrandSettingsPage />);
+    expect((await screen.findByRole('link', { name: 'My profile' })).getAttribute('href')).toBe('/dashboard/profile');
+    expect(screen.queryByLabelText('Primary colour')).toBeNull();
+    expect(screen.queryByLabelText('Accent colour')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save brand' }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0][1]).not.toHaveProperty('primaryColor');
+    expect(patch.mock.calls[0][1]).not.toHaveProperty('secondaryColor');
+  });
+
   it('saves new colours and a removed logo', async () => {
     renderWithApp(<BrandSettingsPage />);
     fireEvent.change(await screen.findByLabelText('Primary colour'), { target: { value: '#112233' } });

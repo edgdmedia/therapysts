@@ -69,9 +69,9 @@ export interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-/** True when this visitor may send another report. Without a limiter or an IP, the API's own limit still applies. */
-export async function withinRateLimit(limiter: RateLimiter | undefined, ip: string | null): Promise<boolean> {
+/** True when this visitor may send this form again; each form is counted apart. Without a limiter or an IP, the API's own limit still applies. */
+export async function withinRateLimit(limiter: RateLimiter | undefined, ip: string | null, form = 'report'): Promise<boolean> {
   if (!limiter || !ip) return true;
-  const { success } = await limiter.limit({ key: `report:${ip}` });
+  const { success } = await limiter.limit({ key: `${form}:${ip}` });
   return success;
 }

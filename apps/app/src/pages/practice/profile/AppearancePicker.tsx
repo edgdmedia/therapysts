@@ -289,7 +289,7 @@ function LayoutThumb({ layout }: { layout: ProfileLayoutKey }) {
  * layout and palette. Renders the profile hero/identity section using
  * the layout's structure and the palette's colour tokens.
  */
-function ProfilePreview({
+export function ProfilePreview({
   layout,
   theme,
   name,

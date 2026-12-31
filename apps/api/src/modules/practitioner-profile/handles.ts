@@ -19,7 +19,7 @@ export const HANDLE_PATTERN = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 export const PROFILE_SITE_PATHS = [
   'join', 'search', 'verification', 'specialty', 'language', 'in', 'online', 'terms', 'privacy',
   'report', 'sitemap', 'sitemap.xml', 'robots.txt', 'assets', '_astro', 'api', 'admin', 'directory',
-  'clinic', 'claim', 'remove',
+  'clinic', 'claim', 'remove', 'close-your-year-well',
 ] as const;
 
 /**

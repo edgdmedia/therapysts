@@ -21,6 +21,9 @@ type PracticeProfile = {
   useProfileForPractice?: boolean;
   /** From the API: whether this practice is solo, and what the profile fills in. Not saved. */
   solo?: boolean;
+  /** From the API: the owner's published profile is the page clients see, so its words and look are edited there. */
+  onePage?: boolean;
+  share?: unknown;
   fromProfile?: { welcomeMessage?: string; tagline?: string; city?: string; logoUrl?: string };
   /** The practice's accent; the Look picker writes the chosen palette's accent here. */
   primaryColor?: string;
@@ -100,6 +103,9 @@ function HomeThumb({ layout }: { layout: PracticeHomeLayoutKey }) {
  );
 }
 
+/** What only the practice's own page shows: hidden, and never saved, while the owner's profile is the page. */
+const PAGE_FIELDS = ['welcomeTitle', 'tagline', 'welcomeMessage', 'primaryColor', 'homeLayoutKey', 'showReviewsOnHome', 'useProfileForPractice'] as const;
+
 /** While a solo practice uses its owner's profile, an empty field shows what will appear instead. */
 function fromProfileHint(p: PracticeProfile, field: 'welcomeMessage' | 'tagline'): string | null {
   if (!p.solo || p.useProfileForPractice === false) return null;
@@ -146,22 +152,22 @@ export function PracticeProfilePage() {
   }, []);
 
   /**
-   * §6.16 opt-out, saved at once: whether the practice address shows the
-   * owner's profile at / (PROFILE) or the practice page (PRACTICE). Only the
-   * owner may change it; a refusal puts the switch back.
+   * §6.16 opt-out, saved at once: keep a separate practice page (PRACTICE), or
+   * let the owner's profile be the page (PROFILE). Only the owner may change
+   * it; a refusal leaves the switch where it was.
    */
-  async function setHomePage(showProfile: boolean) {
-    const previous = profile.homePage ?? null;
-    const homePage = showProfile ? 'PROFILE' : 'PRACTICE';
-    setProfile((p) => ({ ...p, homePage }));
+  async function keepSeparatePage(keep: boolean) {
+    const homePage = keep ? 'PRACTICE' : 'PROFILE';
     setSavingHome(true);
     setError(null);
     try {
       await api.patch('/v1/tenant/home-page', { homePage });
-      toast.success(showProfile ? 'Your practice address shows your profile' : 'Your practice address shows your practice page');
+      // The API decides what clients see now. Take only that, so unsaved edits stay.
+      const fresh = await api.get<PracticeProfile>('/v1/tenant/brand').catch(() => null);
+      setProfile((p) => ({ ...p, homePage, onePage: fresh ? fresh.onePage : !keep && profilePublished }));
+      toast.success(keep ? 'Clients see your practice page' : profilePublished ? 'Clients see your profile' : 'Your profile becomes your page once you publish it');
     } catch (err) {
-      setProfile((p) => ({ ...p, homePage: previous }));
-      setError(err instanceof Error ? err.message : 'Could not change what your practice address shows');
+      setError(err instanceof Error ? err.message : 'Could not change what clients see');
     } finally {
       setSavingHome(false);
     }
@@ -172,10 +178,11 @@ export function PracticeProfilePage() {
     setError(null);
     try {
       // The hero photo saves on its own (HeroPhotoField), so it is not part of this save.
-      const { solo: _solo, fromProfile: _from, homePage: _home, homeHeroImageUrl: _hero, ...editable } = profile;
+      const { solo: _solo, onePage, share: _share, fromProfile: _from, homePage: _home, homeHeroImageUrl: _hero, ...editable } = profile;
+      if (onePage) for (const key of PAGE_FIELDS) delete editable[key];
       // A solo practice using its profile takes its look from there, so the
       // practice-accent picker is not shown and must not overwrite it.
-      const usesProfileLook = profile.solo && profile.useProfileForPractice !== false;
+      const usesProfileLook = onePage || (profile.solo && profile.useProfileForPractice !== false);
       const accent = usesProfileLook ? undefined : accentFromLook(look);
       await api.patch('/v1/tenant/brand', { ...editable, ...(accent ? { primaryColor: accent } : {}) });
       toast.success('Practice profile saved');
@@ -209,50 +216,17 @@ export function PracticeProfilePage() {
           {error ? <div className="rounded-[18px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div> : null}
           {loading ? <div className="rounded-[24px] border border-[var(--desk-border)] bg-white px-6 py-10 text-sm font-medium text-[var(--desk-text-muted)]">Loading practice profile...</div> : (
             <>
-              {profile.solo ? (
-                <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[20px_26px] flex items-start gap-4">
-                  <Toggle
-                    width={48}
-                    checked={profile.useProfileForPractice !== false}
-                    onChange={(next: boolean) => setProfile((p) => ({ ...p, useProfileForPractice: next }))}
-                    aria-label="Use my profile for my practice page"
-                  />
-                  <div>
-                    <p className="text-[14px] font-bold text-[var(--desk-text)]">Use my profile for my practice page</p>
-                    <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-0.5">
-                      You're the only therapist here, so your booking page can show what's in{' '}
-                      <Link to="/dashboard/profile" className="font-bold text-[var(--desk-pine-600)] underline">My profile</Link>: your about, headline, city and photo.
-                      Anything you fill in below is used instead.
-                    </p>
-                  </div>
+              {profile.onePage ? (
+                <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[20px_26px]">
+                  <p className="text-[14px] font-bold text-[var(--desk-text)]">Clients see your profile</p>
+                  <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-0.5">
+                    Your words, photo and colours are all in{' '}
+                    <Link to="/dashboard/profile" className="font-bold text-[var(--desk-pine-600)] underline">My profile</Link>. Here you keep the business details.
+                  </p>
                 </div>
               ) : null}
 
-              {profile.solo ? (
-                <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[20px_26px] flex items-start gap-4">
-                  <Toggle
-                    width={48}
-                    checked={profile.homePage !== 'PRACTICE'}
-                    disabled={savingHome}
-                    onChange={(next: boolean) => void setHomePage(next)}
-                    aria-label="Show my profile at my practice address"
-                  />
-                  <div>
-                    <p className="text-[14px] font-bold text-[var(--desk-text)]">Show my profile at my practice address</p>
-                    <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-0.5">
-                      Clients who open your practice address see your profile, with your practice's published reviews and a Book button.
-                      Booking, client sign-in and session links work as before. Switch it off to show this practice page instead.
-                    </p>
-                    {!profilePublished ? (
-                      <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-1.5">
-                        This starts once your profile is published in{' '}
-                        <Link to="/dashboard/profile" className="font-bold text-[var(--desk-pine-600)] underline">My profile</Link>.
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-
+              {!profile.onePage ? (<>
               <div className="bg-[var(--desk-surface)] rounded-[24px] border border-[var(--desk-border)] p-[24px_26px]">
                 <Eyebrow className="mb-1">LOOK</Eyebrow>
                 {profile.solo && profile.useProfileForPractice !== false ? (
@@ -349,6 +323,7 @@ export function PracticeProfilePage() {
   </p>
   </div>
  </div>
+              </>) : null}
 
  <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[24px_26px]">
                 <Eyebrow className="mb-1">PRACTICE IDENTITY</Eyebrow>
@@ -356,9 +331,11 @@ export function PracticeProfilePage() {
                   <div><label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Practice name</label><input className={inputCls} value={profile.name || ''} onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))} /></div>
                   <div><label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Short name</label><input className={inputCls} value={profile.shortName || ''} onChange={(e) => setProfile((p) => ({ ...p, shortName: e.target.value }))} /></div>
                 </div>
+                {!profile.onePage ? (<>
                 <div className="mt-4"><label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Welcome headline</label><input className="h-[46px] w-full px-[14px] rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-sm font-medium text-[var(--desk-text)] outline-none focus:bg-white focus:border-[var(--desk-border-strong)]" value={profile.welcomeTitle || ''} maxLength={120} placeholder="Headline in the About section of your booking page" onChange={(e) => setProfile((p) => ({ ...p, welcomeTitle: e.target.value }))} /></div>
                 <div className="mt-4"><label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Tagline</label><input className="h-[46px] w-full px-[14px] rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-sm font-medium text-[var(--desk-text)] outline-none focus:bg-white focus:border-[var(--desk-border-strong)]" value={profile.tagline || ''} maxLength={120} placeholder={fromProfileHint(profile, 'tagline') ?? 'One line under your name on the booking page'} onChange={(e) => setProfile((p) => ({ ...p, tagline: e.target.value }))} /></div>
                 <div className="mt-4"><label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Welcome message</label><textarea rows={4} className="w-full px-[14px] py-3 rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-sm text-[var(--desk-text)] outline-none focus:bg-white focus:border-[var(--desk-border-strong)] resize-none leading-relaxed" value={profile.welcomeMessage || ''} placeholder={fromProfileHint(profile, 'welcomeMessage') ?? undefined} onChange={(e) => setProfile((p) => ({ ...p, welcomeMessage: e.target.value }))} /></div>
+                </>) : null}
               </div>
 
               <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[24px_26px]">
@@ -370,6 +347,45 @@ export function PracticeProfilePage() {
                   <div className="col-span-2"><label className="block text-[11.5px] font-bold text-[var(--desk-text-body)] mb-1.5">Practice category</label><input className={inputCls} value={profile.category || ''} onChange={(e) => setProfile((p) => ({ ...p, category: e.target.value }))} /></div>
                 </div>
               </div>
+
+              {profile.solo ? (
+                <div className="bg-white rounded-[24px] border border-[var(--desk-border)] p-[24px_26px] space-y-4">
+                  <Eyebrow>ADVANCED</Eyebrow>
+                  <div className="flex items-start gap-4">
+                    <Toggle
+                      width={48}
+                      checked={profile.homePage === 'PRACTICE'}
+                      disabled={savingHome}
+                      onChange={(next: boolean) => void keepSeparatePage(next)}
+                      aria-label="Keep a separate practice page"
+                    />
+                    <div>
+                      <p className="text-[14px] font-bold text-[var(--desk-text)]">Keep a separate practice page</p>
+                      <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-0.5">
+                        {profilePublished
+                          ? 'Your practice address shows a page with its own words, template and colours instead of your profile.'
+                          : 'Once you publish your profile, it becomes the page at your practice address. Switch this on to keep this practice page there instead.'}
+                      </p>
+                    </div>
+                  </div>
+                  {profile.homePage === 'PRACTICE' ? (
+                    <div className="flex items-start gap-4 border-t border-[var(--desk-border)] pt-4">
+                      <Toggle
+                        width={48}
+                        checked={profile.useProfileForPractice !== false}
+                        onChange={(next: boolean) => setProfile((p) => ({ ...p, useProfileForPractice: next }))}
+                        aria-label="Use my profile for my practice page"
+                      />
+                      <div>
+                        <p className="text-[14px] font-bold text-[var(--desk-text)]">Use my profile for my practice page</p>
+                        <p className="text-[12.5px] text-[var(--desk-text-muted)] mt-0.5">
+                          Fills anything you leave empty above from your profile, and uses its colours. Press Save changes to keep this.
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </>
           )}
         </div>

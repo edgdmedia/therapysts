@@ -13,6 +13,7 @@ vi.mock('../../utils/apiClient', () => ({
     patch: (...a: unknown[]) => patch(...a),
   },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
+  practiceBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
 }));
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({
@@ -78,7 +79,7 @@ describe('Onboarding: how clients pay', () => {
     renderStep();
     expect(await screen.findByText(/processed securely by Paystack/i)).toBeTruthy();
     expect(screen.queryByText(/platform fee/i)).toBeNull();
-    expect(screen.queryByText(/bank transfer is part of/i)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(/bank transfer is part of/i)).toBeNull());
   });
 
   it('turns on bank transfer, filled from the payout account', async () => {

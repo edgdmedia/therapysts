@@ -1,6 +1,6 @@
 {
   "name": "therapysts",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "private": true,
   "description": "Therapysts — Multi-Tenant Practice Management SaaS for Therapists & Clinics",
   "scripts": {

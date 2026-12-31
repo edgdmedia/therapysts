@@ -24,10 +24,22 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
-A calmer, clearer public website at therapysts.com.
+## [1.4.0] - 2026-12-31
+
+One page for therapists who work alone, and a calmer, clearer public website at therapysts.com.
+
+### New
+
+- **Publish your page during setup**: practice setup now ends with your own page, asks only for what is missing, and publishes it with a Book button. You can also choose "Not now".
+- **Close your year well**: a free one-page reflection for therapists, to download from therapysts.com/close-your-year-well. You don't need an account.
+- **Reminders on your dashboard**: if your profile isn't live yet, the dashboard lists what is left to do. If it is live without a Book button, you can add one from there.
 
 ### Improved
 
+- **One page if you work alone**: once your profile is published, it is the page clients see at your practice address, and My profile is the only place to edit your words, photo and colours. Your booking page now uses the headline, words and colours from your profile too, even where your practice had its own. To keep a separate page, switch on "Keep a separate practice page" in Settings, under Practice profile.
+- **One link to share**: the dashboard and Settings show the one link to give clients. If you work alone, that is your published profile or your own domain; for a clinic, it is the practice address. "Straight to booking" is there too.
+- **Homepages you have customised are kept**: if you chose a template, switched on reviews or added a hero photo, publishing your profile for the first time no longer replaces that page.
+- **Growing into a clinic**: when a second therapist joins, your practice page and its settings come back as you left them. The invitation form tells you before you send it.
 - **Home pages**: the headlines use the new reading typeface, and the main button is now light blue. The small capital labels and numbered cards are gone, and the Desk features are grouped by what they help you do.
 - **Sample profiles on the home page**: they no longer fade on their own. The first one shows straight away, and the arrows and dots are easier to tap and see.
 - **Public profiles**: names and headings use a new, quieter reading typeface, section headings are no longer numbered, labels such as "Languages" are larger, and languages and the people you work with read as a sentence ("English, Yoruba and Pidgin").

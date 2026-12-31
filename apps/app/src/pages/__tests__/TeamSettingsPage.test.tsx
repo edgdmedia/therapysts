@@ -13,6 +13,7 @@ import React from 'react';
  * invite API rejected a request — which it does on the free plan — the page
  * swallowed the error and added the person to the roster locally.
  */
+const apiGet = vi.fn();
 const apiPost = vi.fn();
 const apiPatch = vi.fn();
 const apiDelete = vi.fn();
@@ -25,7 +26,7 @@ vi.mock('../../context/AuthContext', () => ({
 vi.mock('../../utils/apiClient', () => ({
   getSubdomainTenantSlug: () => null,
   api: {
-    get: vi.fn(),
+    get: (...a: unknown[]) => apiGet(...a),
     post: (...a: unknown[]) => apiPost(...a),
     patch: (...a: unknown[]) => apiPatch(...a),
     put: vi.fn(),
@@ -75,6 +76,7 @@ function renderPage(staff = [OWNER, THERAPIST]) {
 }
 
 beforeEach(() => {
+  apiGet.mockReset().mockResolvedValue({});
   apiPost
     .mockReset()
     .mockResolvedValue({ inviteUrl: 'https://app.test/invite/claim?token=abc', emailSent: true });
@@ -382,5 +384,29 @@ describe('per-place consent toggle (§6.9)', () => {
     expect((await screen.findAllByRole('alert')).map((e) => e.textContent).join(' ')).toMatch(
       /Only a practice owner or admin/,
     );
+  });
+});
+
+/* One page for solo therapists: a second therapist brings the practice page back, so say so before inviting. */
+describe('inviting a second therapist', () => {
+  const NOTICE = 'Once they join, clients see your practice page at your practice address. Your own profile stays as it is.';
+  const openForm = async () => {
+    renderPage([OWNER]);
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/v1/tenant/brand'));
+    fireEvent.click(screen.getByText('Invite staff member'));
+  };
+
+  it('tells a solo owner what adding a therapist changes', async () => {
+    apiGet.mockResolvedValue({ solo: true, onePage: true });
+    await openForm();
+    expect(await screen.findByText(NOTICE)).toBeTruthy();
+    fireEvent.change(screen.getByDisplayValue(/^Therapist/), { target: { value: 'RECEPTIONIST' } });
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('says nothing when the practice page is already what clients see', async () => {
+    apiGet.mockResolvedValue({ solo: false, onePage: false });
+    await openForm();
+    expect(screen.queryByText(NOTICE)).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ vi.mock('../../utils/apiClient', () => ({
   getSubdomainTenantSlug: () => null,
   api: { get: (...a: unknown[]) => get(...a), post: vi.fn(), patch: (...a: unknown[]) => patch(...a) },
   getBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
+  practiceBookingUrl: (slug: string) => `https://${slug}.unclutterdesk.com`,
 }));
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({

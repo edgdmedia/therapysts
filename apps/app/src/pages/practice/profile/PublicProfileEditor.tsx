@@ -4,6 +4,7 @@ import { AppearancePicker } from './AppearancePicker';
 import { WherePractise } from './WherePractise';
 import { BookingChoice } from './BookingChoice';
 import { BookingNudge } from './BookingNudge';
+import { BookOnPublish, FrontPageNotice, useBookOnPublish } from './BookOnPublish';
 import { PhotoField } from './PhotoField';
 import { SocialLinksField } from './SocialLinksField';
 import { profilePath } from '../../../config/domains';
@@ -119,13 +120,13 @@ function Section({
   );
 }
 
-function Counter({ value, max }: { value: string | null | undefined; max: number }) {
+export function Counter({ value, max }: { value: string | null | undefined; max: number }) {
   const n = value?.length ?? 0;
   return <span className={`text-[11.5px] font-semibold ${n > max ? 'text-[var(--desk-danger)]' : 'text-[var(--desk-text-subtle)]'}`}>{`${n} / ${max}`}</span>;
 }
 
 /** Selectable chips for one taxonomy kind. Specialties can be starred as primary (up to three). */
-function TermPicker({
+export function TermPicker({
   kind,
   terms,
   selected,
@@ -303,6 +304,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState({ fields: false, terms: false, timeline: false });
+  const bookOnPublish = useBookOnPublish(profile?.status);
 
   const adopt = useCallback(
     (p: OwnProfile | null) => {
@@ -450,7 +452,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
 
   async function publish() {
     try {
-      const { profile: next, warnings } = await profileApi.publish();
+      const { profile: next, warnings } = await bookOnPublish.publish();
       adopt(next);
       await refreshChecklist();
       if (warnings.unchangedTemplateText.length) {
@@ -722,7 +724,7 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
         </Section>
 
         <Section id="fees" guidance={guidance('fees')} prompt={prompt('fees')}>
-          <BookingChoice saveFirst={saveFirst} />
+          <BookingChoice saveFirst={saveFirst} onSaved={bookOnPublish.onBookingSaved} />
           <WherePractise />
           {profile?.bookingMode === 'DESK' ? (
             <p className="m-0 text-[13px] text-[var(--desk-text-muted)]">
@@ -774,6 +776,16 @@ export function PublicProfileEditor({ onProfileChange, practiceBrand }: { onProf
                   <li key={b.key}>{b.message}</li>
                 ))}
               </ul>
+            </div>
+          )}
+          {bookOnPublish.offered && (
+            <div className="mt-4">
+              <BookOnPublish state={bookOnPublish} />
+            </div>
+          )}
+          {profile.status !== 'PUBLISHED' && (
+            <div className="mt-4 empty:hidden">
+              <FrontPageNotice slug={checklist?.becomesFrontPageOf} />
             </div>
           )}
           <div className="mt-4 flex items-center gap-3">

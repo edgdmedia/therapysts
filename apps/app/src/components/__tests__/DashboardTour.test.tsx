@@ -68,7 +68,7 @@ describe('the dashboard walkthrough', () => {
       </>,
     );
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toContain('Your booking link');
+    expect(dialog.textContent).toContain('Your link');
   });
 
   it('finishing remembers it, on the server and in the profile', async () => {
@@ -114,6 +114,6 @@ describe('the dashboard walkthrough', () => {
     fireEvent.click(screen.getByRole('button', { name: /Jane Smith/ }));
     fireEvent.click(await screen.findByRole('menuitem', { name: /Take the tour/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toContain('Your booking link');
+    expect(dialog.textContent).toContain('Your link');
   });
 });

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Palette, Sparkles } from 'lucide-react';
 import { Card, Eyebrow, Page, PageHeader, BookingLinkField, useToast, ScaledPreview } from '@therapysts/ui';
 import { BookingWizardPage } from '../../public/booking/BookingWizardPage';
 import { BookingConfirmedPage } from '../../public/BookingConfirmedPage';
 import { api, practiceBookingUrl } from '../../../utils/apiClient';
+import { shareLink, type PracticeShare } from '../../../utils/shareLink';
 import { usePracticeBrand } from '../../../context/PracticeBrandContext';
 import { LogoField } from '../../../components/settings/LogoField';
 
@@ -17,6 +19,9 @@ type BrandRecord = {
   publicEmail?: string | null;
   primaryColor?: string;
   secondaryColor?: string;
+  share?: PracticeShare;
+  /** The owner's profile is the page clients see, so its colours are chosen there. */
+  onePage?: boolean;
 };
 
 const fieldCls = 'w-full h-[44px] px-3.5 rounded-[14px] bg-[var(--desk-surface)] border border-[var(--desk-border)] text-[13px] font-medium text-[var(--desk-text)] outline-none';
@@ -36,6 +41,8 @@ export function BrandSettingsPage() {
   const [customDomain, setCustomDomain] = useState('');
   const [customDomainStatus, setCustomDomainStatus] = useState('PENDING');
   const [publicEmail, setPublicEmail] = useState('');
+  const [share, setShare] = useState<PracticeShare>();
+  const [onePage, setOnePage] = useState(false);
   const [previewTab, setPreviewTab] = useState<'booking' | 'confirmed'>('booking');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -56,6 +63,8 @@ export function BrandSettingsPage() {
         setCustomDomain(brand.customDomain || '');
         setCustomDomainStatus(brand.customDomainStatus || 'PENDING');
         setPublicEmail(brand.publicEmail || '');
+        setShare(brand.share);
+        setOnePage(brand.onePage === true);
         if (brand.primaryColor) setPrimaryColor(brand.primaryColor);
         if (brand.secondaryColor) setSecondaryColor(brand.secondaryColor);
       } catch (err) {
@@ -75,8 +84,7 @@ export function BrandSettingsPage() {
       await api.patch('/v1/tenant/brand', {
         name: practiceName,
         publicEmail,
-        primaryColor,
-        secondaryColor,
+        ...(onePage ? {} : { primaryColor, secondaryColor }),
         // null clears it: an empty value used to be dropped, so a removed logo came back.
         logoUrl: logoUrl || null,
       });
@@ -96,7 +104,7 @@ export function BrandSettingsPage() {
         <PageHeader
           eyebrow="BRAND & BOOKING PAGE"
           title="How clients see your practice"
-          actions={slug ? <BookingLinkField url={bookingUrl} className="hidden md:flex" /> : undefined}
+          actions={slug ? <BookingLinkField label="Your link" url={shareLink({ slug, customDomain, customDomainStatus, share })} className="hidden md:flex" /> : undefined}
         />
       }
     >
@@ -117,7 +125,12 @@ export function BrandSettingsPage() {
                   <span className="text-[11.5px] font-bold text-[var(--desk-text-body)] block">Logo</span>
                   <LogoField value={logoUrl} onChange={setLogoUrl} />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                {onePage ? (
+                  <p className="text-[12.5px] text-[var(--desk-text-muted)]">
+                    Your colours come from{' '}
+                    <Link to="/dashboard/profile" className="font-bold text-[var(--desk-pine-600)] underline">My profile</Link>, the page clients see.
+                  </p>
+                ) : <div className="grid grid-cols-2 gap-3">
                   <label className="p-[10px_12px] bg-[var(--desk-surface)] border border-[var(--desk-border)] rounded-[16px] flex items-center gap-2 cursor-pointer">
                     <input type="color" aria-label="Primary colour" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="h-9 w-9 rounded-[10px] border-none cursor-pointer p-0 shrink-0" />
                     <span><span className="text-[11px] font-bold text-[var(--desk-text-muted)] block">Primary</span><span className="text-[12px] font-mono font-bold text-[var(--desk-text)] uppercase">{primaryColor}</span></span>
@@ -126,7 +139,7 @@ export function BrandSettingsPage() {
                     <input type="color" aria-label="Accent colour" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="h-9 w-9 rounded-[10px] border-none cursor-pointer p-0 shrink-0" />
                     <span><span className="text-[11px] font-bold text-[var(--desk-text-muted)] block">Accent</span><span className="text-[12px] font-mono font-bold text-[var(--desk-text)] uppercase">{secondaryColor}</span></span>
                   </label>
-                </div>
+                </div>}
                 <div className="space-y-1.5"><label htmlFor="brand-name" className="text-[11.5px] font-bold text-[var(--desk-text-body)]">Practice name</label><input id="brand-name" type="text" value={practiceName} onChange={(e) => setPracticeName(e.target.value)} className={fieldCls} /></div>
                 <div className="space-y-1.5"><label htmlFor="brand-email" className="text-[11.5px] font-bold text-[var(--desk-text-body)]">Practice contact email</label><input id="brand-email" type="email" value={publicEmail} onChange={(e) => setPublicEmail(e.target.value)} className={fieldCls} /></div>
                 <button onClick={() => void handleSave()} disabled={saving} className="h-[42px] px-[15px] rounded-[13px] bg-[var(--desk-pine-600)] text-white text-[13px] font-semibold cursor-pointer disabled:opacity-60">{saving ? 'Saving…' : 'Save brand'}</button>

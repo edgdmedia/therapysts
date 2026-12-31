@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { UserPlus, MoreHorizontal, Info, X, Check, Mail, Loader2 } from 'lucide-react';
 import { Eyebrow, Card, StatusBadge, Button, useToast, Page, PageHeader, ResponsiveTable, byText, type Column } from '@therapysts/ui';
 import { useBrand } from '@therapysts/ui';
@@ -45,6 +45,18 @@ export function TeamSettingsPage({ staff, onRefresh }: TeamSettingsPageProps) {
   const primaryColor = brand.primaryColor || '#0F3A53';
 
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  // A solo owner whose profile is the practice's page: a second therapist changes that.
+  const [onePage, setOnePage] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api
+      .get<{ onePage?: boolean }>('/v1/tenant/brand')
+      .then((b) => live && setOnePage(b.onePage === true))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'THERAPIST' | 'RECEPTIONIST' | 'ADMIN'>('THERAPIST');
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -487,6 +499,12 @@ export function TeamSettingsPage({ staff, onRefresh }: TeamSettingsPageProps) {
                   Therapists can only open the clinical files of clients assigned to them. You can change this later.
                 </p>
               </div>
+
+              {onePage && inviteRole === 'THERAPIST' && (
+                <p className="text-xs font-medium leading-relaxed text-[var(--desk-text-body)]">
+                  Once they join, clients see your practice page at your practice address. Your own profile stays as it is.
+                </p>
+              )}
 
               {inviteSuccess && (
                 <div className="space-y-2">

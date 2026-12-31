@@ -172,13 +172,21 @@ export class TenantService {
    * §6.17: a solo practice using its owner's profile shows the owner's about,
    * headline, city and photo wherever its own field is empty. Fields the
    * practice has filled in always win. Returns only the filled-in values.
+   *
+   * Once the published profile is the practice's page, its words always win:
+   * they are the only ones the owner can still see and edit.
    */
-  async withSoloProfile(tenantId: bigint, fields: { welcomeMessage?: unknown; tagline?: unknown; city?: unknown; logoUrl?: unknown }): Promise<Record<string, string>> {
-    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { useProfileForPractice: true } });
-    if (!tenant?.useProfileForPractice) return {};
+  async withSoloProfile(tenantId: bigint, fields: { welcomeMessage?: unknown; tagline?: unknown; city?: unknown; logoUrl?: unknown }): Promise<Record<string, string | null>> {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { id: true, slug: true, isActive: true, homePage: true, useProfileForPractice: true },
+    });
+    if (!tenant) return {};
+    const onePage = (await this.resolvedHomePage(tenant)).homePage === 'PROFILE';
+    if (!onePage && !tenant.useProfileForPractice) return {};
     const owner = await this.soloOwner(tenantId);
     if (owner === null) return {};
-    const out: Record<string, string> = {};
+    const out: Record<string, string | null> = {};
     // §6.16 / shared-public-page task 6: the booking pages take the owner's
     // profile look, so booking from the profile and from the practice page
     // looks the same. The profile palette's accent, or the custom colour made
@@ -186,12 +194,13 @@ export class TenantService {
     // out button and link colours from it (tenantBrandStyle).
     const look = await this.prisma.practitionerProfile.findUnique({ where: { userId: owner }, select: { themeKey: true, brandColor: true } });
     if (look) out.primaryColor = themePalette(look.themeKey, look.brandColor).accent;
+    if (onePage) out.welcomeTitle = null;
     if (!this.personFacts) return out;
     const facts = (await this.personFacts.forUsers([owner])).get(owner.toString());
     if (!facts) return out;
     const empty = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
-    if (empty(fields.welcomeMessage) && facts.about) out.welcomeMessage = facts.about;
-    if (empty(fields.tagline) && facts.headline) out.tagline = facts.headline;
+    if ((onePage || empty(fields.welcomeMessage)) && facts.about) out.welcomeMessage = facts.about;
+    if ((onePage || empty(fields.tagline)) && facts.headline) out.tagline = facts.headline;
     if (empty(fields.city) && facts.city) out.city = facts.city;
     if (empty(fields.logoUrl) && facts.photoUrl) out.logoUrl = facts.photoUrl;
     return out;
@@ -697,13 +706,22 @@ homeHeroImageUrl: true,
         joinOpensMinutesBefore: true,
         // §6.16: what `/` shows while the practice is solo (null means the profile, once published).
         homePage: true,
+        isActive: true,
       },
     });
 
     if (!tenant) throw new NotFoundException('Practice tenant not found');
+    const { isActive: _isActive, ...brand } = tenant;
+    // One page for solo therapists: whether the owner's profile is the page
+    // clients see, and the one link to give them. A connected domain wins,
+    // since it opens that same page.
+    const home = await this.resolvedHomePage(tenant);
+    const onePage = home.homePage === 'PROFILE';
+    const ownDomain = Boolean(tenant.customDomain) && tenant.customDomainStatus === 'ACTIVE';
+    const share = home.homePage === 'PROFILE' && !ownDomain ? { kind: 'PROFILE' as const, handle: home.profileHandle } : { kind: 'PRACTICE' as const };
     // §6.17: whether the "use my profile" switch applies, and what it would fill in.
     const solo = (await this.soloOwner(tenantId)) !== null;
-    return { ...tenant, id: tenant.id.toString(), customDomainTarget: this.customDomainTarget(), solo, fromProfile: solo ? await this.withSoloProfile(tenantId, tenant) : {} };
+    return { ...brand, id: tenant.id.toString(), customDomainTarget: this.customDomainTarget(), solo, onePage, share, fromProfile: solo ? await this.withSoloProfile(tenantId, tenant) : {} };
   }
 
   /** The hostname practices point their CNAME at (origins.ts). */
