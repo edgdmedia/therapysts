@@ -151,6 +151,7 @@ test('the old /pricing answers a permanent redirect to the plans section', async
 test('the free resource form starts unticked and leads to the PDF', async ({ page, request }) => {
   await page.goto('/close-your-year-well', { waitUntil: 'load' });
   await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await expect(page.locator('main a[href$="/join"]')).toHaveCount(1);
   await page.getByLabel('Name').fill('Ada');
   await page.getByLabel('Email').fill('ada@example.com');
   await page.getByRole('button', { name: 'Get the PDF' }).click();

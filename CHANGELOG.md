@@ -24,6 +24,10 @@ the release reaches main, it is tagged on GitHub with these notes.
 
 ## Unreleased
 
+### Improved
+
+- **Close your year well**: the download page now shows what the reflection covers, with a preview of the page.
+
 ## [1.4.0] - 2026-12-31
 
 One page for therapists who work alone, and a calmer, clearer public website at therapysts.com.
