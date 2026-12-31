@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import SitePage from '../components/SitePage.astro';
+import { siteLinks } from '../lib/config';
 import { config as loadConfig } from '../lib/env';
 import { withinRateLimit, type RateLimiter } from '../lib/report';
 import { DOWNLOAD_MESSAGES, EMAIL_MAX, NAME_MAX, parseDownloadForm, sendDownload, type DownloadForm } from '../lib/resourceDownload';
@@ -12,6 +13,7 @@ import { DOWNLOAD_MESSAGES, EMAIL_MAX, NAME_MAX, parseDownloadForm, sendDownload
  */
 const SOURCE = 'close-your-year-well';
 const config = loadConfig();
+const links = siteLinks(Astro.url, config);
 Astro.response.headers.set('Cache-Control', 'no-store');
 
 let sent = false;
@@ -41,36 +43,71 @@ if (Astro.request.method === 'POST') {
   canonical={`${config.publicOrigin}/${SOURCE}`}
   image={`${config.publicOrigin}/og/${SOURCE}.png`}
 >
-  <main id="main" class="wrap">
-    {sent ? (
-      <section class="report card">
-        <h1>Your reflection is ready</h1>
-        <p>It’s a one-page PDF you can print and write on.</p>
-        <a class="btn" href={`/${SOURCE}.pdf`} download>Download the PDF</a>
-      </section>
-    ) : (
-      <form class="report card" method="post" action={`/${SOURCE}`}>
+  <main id="main" class="home">
+    <div class="resource">
+      <div class="resource-intro">
         <h1>Close your year well</h1>
-        <p>A free one-page reflection for therapists. Take 15 minutes for yourself. Your answers are for you alone.</p>
-        {error && <p class="error" role="alert">{error}</p>}
-        <label class="field">
-          <strong>Name</strong>
-          <input type="text" name="name" required maxlength={NAME_MAX} autocomplete="name" value={form?.name} />
-        </label>
-        <label class="field">
-          <strong>Email</strong>
-          <input type="email" name="email" required maxlength={EMAIL_MAX} autocomplete="email" value={form?.email} />
-        </label>
-        <label class="choice">
-          <input type="checkbox" name="updates" value="yes" checked={form?.marketingConsent} />
-          <span>Send me occasional Therapysts updates and resources.</span>
-        </label>
-        <div class="hp" aria-hidden="true">
-          <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+        <p class="lead">A free one-page reflection for therapists. Take 15 minutes for yourself. Your answers are for you alone.</p>
+      </div>
+
+      {sent ? (
+        <section class="resource-form report card">
+          <h2>Your reflection is ready</h2>
+          <p>It’s a one-page PDF. Print it, find a quiet 15 minutes, and write by hand.</p>
+          <a class="btn" href={`/${SOURCE}.pdf`} download>Download the PDF</a>
+        </section>
+      ) : (
+        <form class="resource-form report card" method="post" action={`/${SOURCE}`}>
+          <h2>Get your copy</h2>
+          {error && <p class="error" role="alert">{error}</p>}
+          <label class="field">
+            <strong>Name</strong>
+            <input type="text" name="name" required maxlength={NAME_MAX} autocomplete="name" value={form?.name} />
+          </label>
+          <label class="field">
+            <strong>Email</strong>
+            <input type="email" name="email" required maxlength={EMAIL_MAX} autocomplete="email" value={form?.email} />
+          </label>
+          <label class="choice">
+            <input type="checkbox" name="updates" value="yes" checked={form?.marketingConsent} />
+            <span>Send me occasional Therapysts updates and resources.</span>
+          </label>
+          <div class="hp" aria-hidden="true">
+            <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+          </div>
+          <button class="btn" type="submit">Get the PDF</button>
+          <p class="muted small">Free, with no account needed. We keep your details as our <a href={`${config.publicOrigin}/privacy#free-resources`}>privacy policy</a> explains.</p>
+        </form>
+      )}
+
+      <section class="resource-about" aria-labelledby="about-title">
+        <h2 id="about-title">Your clients get your attention all year. Give yourself 15 minutes of it.</h2>
+        <p>Six short questions help you put this year down and choose what you carry into the next one:</p>
+        <ul>
+          <li>the work you’re proud of, and what drained you most</li>
+          <li>one admin task to stop, simplify or hand off</li>
+          <li>whether your notes and follow-ups are up to date</li>
+          <li>who supports you, and when you’ll next talk to them</li>
+          <li>one boundary to keep in January</li>
+        </ul>
+        <p>It also points you to the ProQOL, a free self-check for people in helping work, if you want a closer look at how the work is affecting you.</p>
+        <p>What you write stays on your page. We never see it.</p>
+      </section>
+
+      <img class="resource-page" src="/home/close-your-year-well.png" width="827" height="1170" loading="lazy" alt="The one-page PDF: six questions, each with space to write an answer" />
+    </div>
+
+    <div class="close-frame">
+      <section class="home-close" aria-labelledby="next-title">
+        <div class="home-close-copy">
+          <h2 id="next-title">Is admin what you’re <em class="hl">letting go of?</em></h2>
+          <p class="lead">Therapysts Desk keeps online booking, payments in naira, session reminders, forms and client notes in one place. Start with a free professional profile, and add bookings when you’re ready.</p>
         </div>
-        <button class="btn" type="submit">Get the PDF</button>
-        <p class="muted small">We keep your details as our <a href={`${config.publicOrigin}/privacy#free-resources`}>privacy policy</a> explains.</p>
-      </form>
-    )}
+        <p class="cta-row">
+          <a class="btn btn-lg" href={links.profiles('/join')}>Create your free profile</a>
+          <a class="btn btn-lg btn-glass" href={links.deskHome}>See Therapysts Desk</a>
+        </p>
+      </section>
+    </div>
   </main>
 </SitePage>
