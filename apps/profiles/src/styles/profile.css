@@ -146,10 +146,10 @@ h1,h2,p{margin:0}
 .report legend{font-weight:700;margin-bottom:8px}
 .choice{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface);cursor:pointer}
 .choice:has(input:checked){border:2px solid var(--accent)}
-.choice input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+.choice input{flex-shrink:0;width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
 .choice>span{display:flex;flex-direction:column}
 .field{display:flex;flex-direction:column;gap:6px}
-.field textarea{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--ds-border-control,#7384A6);background:var(--surface);color:inherit;resize:vertical}
+.field input,.field textarea{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--ds-border-control,#7384A6);background:var(--surface);color:inherit;resize:vertical}
 .report .btn{align-self:flex-start}
 .error{padding:12px 14px;border-radius:12px;border:2px solid var(--ds-danger,#B42318);background:color-mix(in srgb,var(--ds-danger,#B42318) 8%,#FFFFFF);color:var(--text)}
 .notice{padding:12px 14px;border-radius:12px;border:1px solid var(--ds-border-control,#7384A6);background:var(--soft);color:var(--text)}

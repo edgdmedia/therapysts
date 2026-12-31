@@ -10,7 +10,7 @@ import { HANDLES } from './fixtures.mjs';
 // No /pricing: it is a 301 to the Desk home's plans section now (A4), checked
 // as a redirect below. On this site wrangler dev can't serve a page as the
 // app's host anyway, so the Desk home is covered through its copy at /desk.
-const URLS = ['/', '/desk', '/privacy', '/terms', ...HANDLES.map((h) => `/${h}`)];
+const URLS = ['/', '/desk', '/privacy', '/terms', '/close-your-year-well', ...HANDLES.map((h) => `/${h}`)];
 const BLOCKING = new Set(['serious', 'critical']);
 
 for (const path of URLS) {
@@ -35,7 +35,7 @@ for (const path of URLS) {
 
 // WCAG 1.4.10 reflow: no sideways scrolling on a phone. The privacy policy's
 // tables once made its page 560px wide at 390px.
-for (const path of ['/privacy', '/terms']) {
+for (const path of ['/privacy', '/terms', '/close-your-year-well']) {
   test(`${path} fits a phone screen without sideways scrolling`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path, { waitUntil: 'load' });
@@ -146,4 +146,18 @@ test('the old /pricing answers a permanent redirect to the plans section', async
   expect(res.status()).toBe(301);
   // Absolute, to the Desk home's plans section; the host comes from APP_URL, not this file.
   expect(res.headers().location).toMatch(/^https:\/\/[^/]+\/#pricing$/);
+});
+
+test('the free resource form starts unticked and leads to the PDF', async ({ page, request }) => {
+  await page.goto('/close-your-year-well', { waitUntil: 'load' });
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await page.getByLabel('Name').fill('Ada');
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByRole('button', { name: 'Get the PDF' }).click();
+
+  const link = page.getByRole('link', { name: 'Download the PDF' });
+  await expect(link).toBeVisible();
+  const pdf = await request.get(await link.getAttribute('href'));
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['content-type']).toContain('application/pdf');
 });

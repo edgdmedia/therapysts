@@ -24,6 +24,7 @@ const server = createServer((req, res) => {
   };
 
   if (path === '/v1/profiles/sitemap') return send(200, sitemap());
+  if (path === '/v1/resource-downloads' && req.method === 'POST') return send(202, { received: true });
   if (path === '/v1/billing/public-plans') return send(200, PLANS);
 
   const match = /^\/v1\/profiles\/([a-z0-9-]+)$/.exec(path);

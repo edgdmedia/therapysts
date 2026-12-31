@@ -10,6 +10,7 @@ export const GET: APIRoute = async () => {
   const entries = await sitemapEntries(cfg);
   const body =
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    `  <url><loc>${xml(`${cfg.publicOrigin}/close-your-year-well`)}</loc></url>\n` +
     entries.map((e) => `  <url><loc>${xml(`${cfg.publicOrigin}/${e.handle}`)}</loc><lastmod>${xml(e.updatedAt)}</lastmod></url>`).join('\n') +
     '\n</urlset>\n';
   return new Response(body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=600', 'cache-tag': SITEMAP_TAG } });

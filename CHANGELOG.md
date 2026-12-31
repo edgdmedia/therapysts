@@ -29,6 +29,7 @@ One page for therapists who work alone, and a calmer, clearer public website at 
 ### New
 
 - **Publish your page during setup**: practice setup now ends with your own page, asks only for what is missing, and publishes it with a Book button. You can also choose "Not now".
+- **Close your year well**: a free one-page reflection for therapists, to download from therapysts.com/close-your-year-well. You don't need an account.
 - **Reminders on your dashboard**: if your profile isn't live yet, the dashboard lists what is left to do. If it is live without a Book button, you can add one from there.
 
 ### Improved

@@ -1406,6 +1406,22 @@ model ProfileReport {
   @@index([profileId])
 }
 
+/// Someone who asked for a free resource on the public site. One row per
+/// submission, never merged, so every consent choice is kept with its date.
+/// The privacy policy promises deletion after 24 months, or on request.
+model ResourceDownload {
+  id               BigInt   @id @default(autoincrement())
+  name             String   @db.VarChar(120)
+  email            String   @db.VarChar(254)
+  /// Ticked "Send me occasional Therapysts updates and resources."
+  marketingConsent Boolean
+  /// Which resource page it came from, e.g. "close-your-year-well".
+  source           String   @db.VarChar(60)
+  createdAt        DateTime @default(now())
+
+  @@index([email])
+}
+
 /// §11.2 session plans: a client's paid sessions with one practitioner, some
 /// with times chosen later. First piece (6 Nov 2026): not-yet-scheduled
 /// sessions made by turning a booked session back into "not scheduled".
